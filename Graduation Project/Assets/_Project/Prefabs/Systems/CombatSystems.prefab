@@ -146,11 +146,11 @@ MonoBehaviour:
   highHealthThreshold: 0.8
   highHealthPenaltyChance: 0.12
   critKillBonusChance: 0.08
-  meleeKillBonusChance: 0.55
+  meleeKillBonusChance: 0.28
   pityThreshold: 4
   pityStepChance: 0.08
   minDropChance: 0
   maxDropChance: 0.9
   standardOrbHeal: 10
   heavyOrbHeal: 20
-  meleeExtraOrbChance: 0.5
+  meleeExtraOrbChance: 0.25

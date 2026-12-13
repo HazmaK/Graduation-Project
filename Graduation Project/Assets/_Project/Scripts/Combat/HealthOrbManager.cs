@@ -66,7 +66,7 @@ namespace RetroFPS.Combat
 
         [Tooltip("Yakın dövüş / İnfaz kılıcıyla öldürme ek bonus şansı (Glory Kill eşdeğeri; ana can kaynağı)")]
         [Range(0f, 0.8f)]
-        [SerializeField] private float meleeKillBonusChance = 0.55f;
+        [SerializeField] private float meleeKillBonusChance = 0.28f;
 
         [Header("Kötü Şans Koruması (Pity)")]
         [Tooltip("Kaç ardışık boş ölümden sonra şans artmaya başlar")]
@@ -91,7 +91,7 @@ namespace RetroFPS.Combat
 
         [Tooltip("Tier 1 düşmanı infaz edince ikinci küre çıkma olasılığı")]
         [Range(0f, 1f)]
-        [SerializeField] private float meleeExtraOrbChance = 0.50f;
+        [SerializeField] private float meleeExtraOrbChance = 0.25f;
 
         public float StandardOrbHeal => standardOrbHeal;
         public float HeavyOrbHeal => heavyOrbHeal;
