@@ -1,8 +1,8 @@
 # Oyuncu Canı, Overheal ve Ölüm (Player Health)
 
 > **Durum**: Taslak
-> **Kaynak**: koddan tersine belgeleme (2026-11-17)
-> **Değerler**: `Graduation Project/Assets/_Project/Prefabs/Player/Player.prefab:1081-1084`
+> **Kaynak**: koddan tersine belgeleme (2026-11-17, 2026-11-27'de zorluk çarpanı eklendi)
+> **Değerler**: `Graduation Project/Assets/_Project/Prefabs/Player/Player.prefab:915-918`
 > (betik varsayılanlarıyla aynı)
 > **Betik**: `Graduation Project/Assets/_Project/Scripts/Player/PlayerHealth.cs`
 > — aşağıdaki `:satır` gösterimleri bu dosyaya aittir.
@@ -26,18 +26,18 @@ Can geri çekilerek değil saldırarak kazanılır. Fazla can kısa süreli bir
 1. Simülasyon duraklatılmışsa ya da oyuncu ölüyse hasar yok.
 2. Oyuncu dokunulmazsa (dash) hasar yok.
 3. Karşı Hüküm saldırıyı savuşturursa hasar yok.
-4. Hasar DamageTaken stat'ından geçer ve candan düşülür.
+4. Hasar DamageTaken stat'ından geçer, zorluk çarpanıyla çarpılır ve candan düşülür.
+   (`:160`)
 5. Hasar geri bildirimi tetiklenir.
 6. Can 0'a inerse ölüm.
 
-**Savuşturulamaz hasar:** 3. adımı atlar; dokunulmazlık yine korur. Yalnızca
-Yargıç kullanıyor (5 saldırı: `Combat/Boss/JudgeShockLine.cs:122`,
+**Savuşturulamaz hasar:** 3. adımı atlar (`DamageTaken` stat'ı ve zorluk çarpanı yine uygulanır, `:189`); dokunulmazlık yine korur. Yargıç (5 saldırı: `Combat/Boss/JudgeShockLine.cs:122`,
 `JudgeScaleSweep.cs:147`, `JudgeGuillotineStrike.cs:130`, `JudgeBossAI.cs:666`,
-`:691`). (`:185-198`)
+`:691`) ve Araf boşluk düşüşü (`Run/Araf/ArafVoidFall.cs:102`) kullanır. (`:185-198`)
 
 **İyileşme** (`:208-234`): miktar HealReceived stat'ından geçer. Overheal izinliyse
 tavan = max(azami can, OverhealCap stat'ı); değilse azami can. Can zaten tavandaysa
-iyileşme reddedilir. Tavanı çağıran belirler (can küresi `Combat/HealthOrb.cs:312`,
+iyileşme reddedilir. Tavanı çağıran belirler (can küresi `Combat/HealthOrb.cs:325`,
 Kan Hasadı `Weapons/ExecutionerBladeWeapon.cs:506`, Araf sunağı
 `Run/Labyrinth/ArafRoom.cs:236`); varsayılan 125.
 
@@ -60,8 +60,11 @@ sahneyi yeniden yükler; aktif oda retry'ı üstlenebilir. (`:274-293`, `:327-34
 
 ## 4. Formulas
 
-- `alınanHasar = Stat(DamageTaken, hasar)`; `can = max(0, can − alınanHasar)`
-  **Örnek:** 100 can, 35 hasar, DamageTaken +%50 → 52.5 hasar → 47.5 can.
+- `alınanHasar = Stat(DamageTaken, hasar) × zorlukÇarpanı`; `can = max(0, can − alınanHasar)`
+  - `zorlukÇarpanı`: Kolay 0.6, Normal 1.0, Zor 1.3
+    (`Resources/Difficulty/DifficultyPreset_*.asset:15`, alan `playerDamageTakenMultiplier`)
+  **Örnek:** 100 can, 35 hasar, DamageTaken +%50, Normal → 52.5 hasar → 47.5 can.
+  Aynı vuruş Zor'da 68.25 hasar → 31.75 can.
 - `iyileşme = Stat(HealReceived, miktar)`; `can = min(tavan, can + iyileşme)`
 - **Overheal erimesi:** can → azami can, 3.5 can/sn.
   **Örnek:** 150 → 100 yaklaşık 14.3 sn.
@@ -79,12 +82,10 @@ sahneyi yeniden yükler; aktif oda retry'ı üstlenebilir. (`:274-293`, `:327-34
 
 ## 6. Dependencies
 
-- **Bağımlı olduğu:** dövüş çekirdeği (`IDamageable`), stat katmanı (MaxHealth,
-  DamageTaken, HealReceived, OverhealCap), oyuncu hareketi (dokunulmazlık), Karşı
-  Hüküm, duraklatma.
-- **Buna bağımlı:** koşu yapısı (ölüm sahibi), stat katmanı (koşul bağlamı),
-  düşmanlar ve Yargıç (hasar veren), can küresi, İnfazcı Kılıcı (Kan Hasadı), Araf
-  sunağı, HUD, hasar geri bildirimi.
+- **Bağımlı olduğu:** `Dövüş çekirdeği` (`IDamageable`), `Stat katmanı` (MaxHealth,
+  DamageTaken, HealReceived, OverhealCap), `Oyuncu hareketi` (dokunulmazlık), `Karşı Hüküm` (3. adım), `Girdi ve kontroller` (TrueDeath yeniden başlatma girişi), `Menü, pause, ayarlar, dil`, `Zorluk ayarı` (`Combat/Difficulty/GameDifficulty.cs`), `Kalıcı ilerleme (ruh cevheri)` (niyet).
+- **Buna bağımlı:** `Koşu yapısı` (ölüm sahibi), `Stat katmanı` (koşul bağlamı),
+  `Ghoul Stalker`, `Nişancı Göz`, `Kefaretçi`, `Boss çerçevesi + Yargıç`, `Aile boss'ları` (niyet), `Karşılaşma ve dalga direktörü` (DDA ölçümü), `Zorluk ayarı` (DDA ölçümü), `Karşı Hüküm`, `Can küresi ve cephane düşüşü`, `İnfazcı Kılıcı` (Kan Hasadı), `Araf labirenti` (sunak ve boşluk düşüşü), `Koşu özeti, zafer ekranı, jenerik` (TrueDeath görünümü), `HUD`, `Oyun hissi` (hasar geri bildirimi), `Ses`, `Atmosfer ve retro render`, `Öğretici` (niyet).
 
 ## 7. Tuning Knobs
 
@@ -93,6 +94,7 @@ Aralıklar ÖNERİ'dir: kodda tanımlı değildir, elle test edilmemiştir.
 | Değer | Prefab | Önerilen aralık | Etkisi |
 |---|---|---|---|
 | Azami can | 100 | 80 – 150 | Kaç vuruşta ölündüğü |
+| Zorluk hasar çarpanı | 0.6 / 1.0 / 1.3 | 0.5 – 1.6 | Zorluklar arası fark |
 | Otomatik yenilenme | kapalı | kapalı | Açılırsa "savaşarak kazan" ekonomisi bozulur |
 | Yenilenme gecikmesi | 4.5 sn | — | Kapalıyken etkisiz |
 | Yenilenme hızı | 12 can/sn | — | Kapalıyken etkisiz |
@@ -102,7 +104,8 @@ overheal tavanı 125 (`:208`), ölüm kamerası yüksekliği 0.40 ve açısı (`
 
 ## 8. Acceptance Criteria
 
-- 100 canlı oyuncu 35 hasar alınca 65 canı kalır.
+- Normal zorlukta 100 canlı oyuncu 35 hasar alınca 65 canı kalır; Kolay'da 79, Zor'da
+  54.5.
 - Dash sırasında alınan hasar canı değiştirmez.
 - Overheal kapalı iyileşme canı azami canın üstüne çıkarmaz.
 - 150 can, hasar almadan 14.3 sn (± 0.5) içinde 100'e iner.

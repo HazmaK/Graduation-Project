@@ -18,22 +18,40 @@ değil, bilinçli ve radikal oyun tarzı dönüşümleridir.
 
 ## 3. Detailed Rules
 
-- **Sunum Noktası:** Araf'ta temizlenen Combat veya Ambush odasından sonra altarda
-  sunulur (`Run/Labyrinth/ArafLabyrinthDirector.cs HandleRoomCleared`).
-- **Teklif Sınırı:** Koşu başına en fazla 2 teklif (`CardOfferRoller.MaxOffersPerVisit`).
-- **Teklif Akışı:** Her teklifte 2 farklı, daha önce görülmemiş ve sahip olunmamış
-  kart sunulur; oyuncu birini seçer veya teklifi reddeder.
-- **Kapasite:** Envanter azami 16 kart barındırabilir; stat sayfası toplamda azami
-  64 modifier destekler (`Core/Stats/StatSheet.cs:9`).
+- **Sunum Noktası:** Araf'ta temizlenen isteğe bağlı arena (`OptionalArena`) sonrasında
+  (`Run/Labyrinth/ArafLabyrinthDirector.cs:544-550`) veya mühür odasında mühür
+  alındığında (`Run/Labyrinth/ArafLabyrinthDirector.cs:563-599`) altarda sunulur.
+  Sunak doğduktan sonra 0.75 sn (`armDelay`) içinde tetiklenir
+  (`Run/Cards/ArafCardAltar.cs:12`, `:49`).
+- **Teklif Sınırı:** Ziyaret başına üst tavan 6 tekliftir (`CardOfferRoller.MaxOffersCap = 6`,
+  betik başlangıç varsayılanı 2; `Run/Cards/CardOfferRoller.cs:9`, `:15`).
+  `ArafLabyrinthDirector` sınırı toplam mühür + isteğe bağlı arena sayısına ayarlar
+  (`Run/Labyrinth/ArafLabyrinthDirector.cs:225`, `:557`); varsayılan Araf düzeninde
+  (3 mühür + 3 isteğe bağlı arena) bu sınır 6 tekliftir
+  (`Graduation Project/Assets/Scenes/Araf.unity:356`; `Graduation Project/Assets/_Project/Data/Araf/ArafTuning_Default.asset:30`, `:40`).
+- **Teklif Akışı:** Her teklifte en fazla 2 farklı, daha önce görülmemiş ve sahip
+  olunmamış kart sunulur (tek aday kalırsa 1 kart sunulur; `Run/Cards/CardOfferRoller.cs:44-49`,
+  `Run/Cards/CardOffer.cs:19`). Oyuncu 0.4 sn ölçeklenmemiş koruma süresi sonrası
+  birini seçer veya teklifi reddeder (`UI/HUD/Logic/CardOfferGate.cs:21`).
+- **Kapasite:** Envanter azami 16 kart barındırabilir (`Run/Cards/CardInventory.cs:10`);
+  stat sayfası toplamda azami 64 modifier destekler (`Core/Stats/StatSheet.cs:9`).
 - **Nadirlik ve Ağırlıklar:**
   - Sıradan (Common): Ağırlık 10
   - Nadir (Rare): Ağırlık 5
-  - Kadim (Relic): Ağırlık 1.5 (`CardCatalog` verisi)
-- **Çekiliş Algoritması:** Ağırlıklı rezervuar örnekleme: `toplam += w`; eğer
-  `Value01 × toplam < w` ise aday seçilir.
-  - Havuzda 7 Sıradan / 5 Nadir / 3 Kadim kartla slot başına olasılıklar: ≈ %70 Sıradan / ≈ %25 Nadir / ≈ %4.5 Kadim.
-  - Bir koşuda (toplam 4 slot) en az bir Kadim kart görme olasılığı: ≈ %17.
-- **Görsel Bildirim:** Teklif ekranında nadirlik etiketi ve renkli kenarlık yer alır:
+  - Kadim (Relic): Ağırlık 1.5 (`Run/Cards/CardCatalog.cs:11-13`; `Graduation Project/Assets/_Project/Data/Araf/Cards/CardCatalog_Default.asset:31-33`)
+- **Çekiliş Algoritması:** Ağırlıklı rezervuar örnekleme: aday ağırlığı
+  `w = katalogAğırlığı × nadirlikÇarpanı`; `toplam += w`; eğer `Value01 × toplam < w`
+  ise aday seçilir. Çarpanlarla aday çıkmazsa `(1, 1, 1)` yedek çekilişe düşer
+  (`Run/Cards/CardOfferRoller.cs:54-71`).
+  - Varsayılan Araf çarpanları `(common/rare/relic)`: isteğe bağlı arena uyanış
+    `0→(1,0,0)`, `1→(1,0.5,0)`, `2→(1,1,0)`, `3→(0.5,1.5,0.5)`; mühür sırası
+    `1.→(1,0,0)`, `2.→(1,1,0)`, `3.→(0.5,1.5,1)` (`Graduation Project/Assets/_Project/Data/Araf/ArafTuning_Default.asset:41-63`).
+  - Nötr çarpanlarla `(1, 1, 1)` havuzda 7 Sıradan / 5 Nadir / 3 Kadim kartla slot
+    başına olasılıklar (toplam ağırlık 99.5): ≈ %70.4 Sıradan / ≈ %25.1 Nadir / ≈ %4.5 Kadim;
+    4 slot için en az bir Kadim görme olasılığı ≈ %17. Varsayılan Araf'ta erken sunaklar
+    yalnız Sıradan veya Sıradan/Nadir açar ve ziyaret başına en fazla 6 teklif (12 slot) vardır.
+- **Görsel Bildirim:** Teklif ekranında nadirlik etiketi ve renkli kenarlık yer alır
+  (`UI/HUD/Views/CardOfferChoiceView.cs:14-16`, `:48-58`):
   - Sıradan: Kemik
   - Nadir: Mor
   - Kadim: Altın
@@ -78,7 +96,8 @@ Kart modifier'ları stat katmanı formülünü aynen işletir (ayrıntılar içi
 `sonuç = max(0, (taban + Σflat) × max(0, 1 + Σpercent) × Πmultiply)`
 
 - Seçilen kartın modifier'ları `StatSheet.BeginBatch()` / `EndBatch()` arasında
-  kaynak kimliği olarak `card.id` verilerek eklenir.
+  kaynak kimliği olarak sayısal sıra numarası (`_count + 1`, 1–16) verilerek eklenir
+  (`Run/Cards/CardInventory.cs:58-67`).
 - Koşullu modifier'lar (`BelowHalf`, `Overhealed`), `IStatContext` üzerinden canlı
   değerlendirilir.
 
@@ -93,10 +112,9 @@ Kart modifier'ları stat katmanı formülünü aynen işletir (ayrıntılar içi
 
 ## 6. Dependencies
 
-- **Bağımlı olduğu:** `design/gdd/stat-layer.md` (Stat katmanı), Araf labirenti
-  (`Run/Labyrinth/ArafLabyrinthDirector.cs`), Koşu yapısı (`RunState`), Seed'li rastgelelik.
-- **Buna bağımlı:** Kart seçim UI ekranı; stat katmanı üzerinden dolaylı olarak
-  oyuncu sağlığı, hareketi ve silah sistemleri.
+- **Bağımlı olduğu:** `Stat katmanı`, `Araf labirenti` (`Run/Labyrinth/ArafLabyrinthDirector.cs`),
+  `Koşu yapısı` (`RunState`), `Seed'li rastgelelik`, `Girdi ve kontroller` (`UI/HUD/Views/CardOfferView.cs:168`).
+- **Buna bağımlı:** `Stat katmanı` (değiştirici kaydı), `Araf labirenti` (sunak seçimi), `Koşu özeti, zafer ekranı, jenerik` (kart özeti), `Menü, pause, ayarlar, dil` (seçim anında duraklatma istisnası) ve kart seçim UI ekranı; `Stat katmanı` üzerinden dolaylı olarak `Oyuncu canı, overheal, ölüm`, `Oyuncu hareketi`, `İnfazcı Kılıcı` ve `Silah çekirdeği`.
 
 ## 7. Tuning Knobs
 
@@ -108,7 +126,7 @@ aralıklar `design/gdd/stat-layer.md` Bölüm 7'den alınmıştır):
 | Sıradan Ağırlığı | 10 | Sabit | Sıradan kart frekansı |
 | Nadir Ağırlığı | 5 | 3 – 6 | Nadir kart frekansı |
 | Kadim Ağırlığı | 1.5 | 1.0 – 2.0 | Kadim kartların çıkma sıklığı |
-| MaxOffersPerVisit | 2 | 1 – 3 | Araf ziyareti başına teklif adedi |
+| Ziyaret teklif tavanı (`MaxOffersCap`) | 6 (varsayılan 2; Araf'ta 6) | 1 – 3 | Araf ziyareti başına azami teklif (`Run/Cards/CardOfferRoller.cs:9`, `:15`) |
 | Envanter Kapasitesi | 16 | 12 – 16 | Koşu başına azami kart sayısı |
 
 Stat başına nihai değer için güvenli sınırlar (ÖNERİ - tabana oran):
@@ -144,3 +162,4 @@ Stat başına nihai değer için güvenli sınırlar (ÖNERİ - tabana oran):
 - **Denge geçişi 2026-11-20:** Çan Kulesi alınan hasar -%20 → -%10 (Nadir için
   fazla güçlüydü); Yaldızlı Damar fazla can sınırı +50 → +75 (Dolu Kadeh'in
   gerisinde kalıyordu).
+- **SORU:** Tek Araf ziyaretindeki kart teklif tavanı ziyaret başına 1–3 mü kalmalı, yoksa 6 sunağa kadar çıkabilmeli mi? Bu belgedeki denge aralığı ziyaret başına 1–3 teklif önerirken kodda 3 mühür + 3 isteğe bağlı arena ile 6 teklife kadar izin verilir; bkz. [araf-labyrinth.md](araf-labyrinth.md). (`Run/Labyrinth/ArafLabyrinthDirector.cs:548`)

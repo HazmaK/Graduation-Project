@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-11-17
-> **Last Updated**: 2026-11-17
+> **Last Updated**: 2026-11-27
 > **Source Concept**: design/game-brief.md
 
 ---
@@ -25,36 +25,37 @@ kodun durumunu gösterir (2026-11-17 taraması); GDD'ler koddan tersine belgelen
 |---|-------------|----------|----------|--------|------------|------------|
 | 1 | Dövüş çekirdeği | Core | MVP | Implemented | design/gdd/combat-core.md | — |
 | 2 | Stat katmanı | Core | MVP | Implemented | design/gdd/stat-layer.md | — |
-| 3 | Seed'li rastgelelik | Core | MVP | Implemented | — | — |
+| 3 | Seed'li rastgelelik | Core | MVP | Implemented | design/gdd/run-randomness.md | — |
 | 4 | Girdi ve kontroller | Core | MVP | Implemented | — | — |
 | 5 | Oyuncu hareketi | Gameplay | MVP | Implemented | design/gdd/player-movement.md | Girdi, Stat katmanı |
 | 6 | Oyuncu canı, overheal, ölüm | Gameplay | MVP | Implemented | design/gdd/player-health.md | Dövüş çekirdeği, Stat katmanı |
-| 7 | Karşı Hüküm (parry) | Gameplay | MVP | Implemented | — | Dövüş çekirdeği, Oyuncu canı, Girdi |
-| 8 | Silah çekirdeği (slot, cephane, viewmodel) | Gameplay | MVP | Implemented | — | Dövüş çekirdeği, Girdi, Stat katmanı |
-| 9 | Tekrarlı Arbalet | Gameplay | MVP | Implemented | — | Silah çekirdeği |
-| 10 | İnfazcı Kılıcı | Gameplay | MVP | Implemented | — | Silah çekirdeği, Oyuncu hareketi, Oyuncu canı |
-| 11 | Gotik Pompalı + Meat Hook | Gameplay | MVP | Implemented | — | Silah çekirdeği, Oyuncu hareketi |
-| 12 | Düşman YZ çekirdeği | Gameplay | MVP | Implemented | — | Dövüş çekirdeği |
-| 13 | Ghoul Stalker | Gameplay | MVP | Implemented | — | Düşman YZ çekirdeği |
-| 14 | Nişancı Göz | Gameplay | MVP | Implemented | — | Düşman YZ çekirdeği, Karşı Hüküm |
-| 15 | Kefaretçi | Gameplay | MVP | Implemented | — | Düşman YZ çekirdeği, Karşı Hüküm |
-| 16 | Karşılaşma ve dalga direktörü | Gameplay | MVP | Implemented | — | Dövüş çekirdeği, Seed'li rastgelelik, Düşmanlar |
-| 17 | Can küresi ve cephane düşüşü | Economy | MVP | Implemented | — | Dövüş çekirdeği, Oyuncu canı, Silah çekirdeği |
-| 18 | Koşu yapısı (kule, Araf hakkı, gerçek ölüm) | Progression | MVP | Kısmen — kat geçişi ve zafer EKSİK | — | Oyuncu canı, Karşılaşma, Seed'li rastgelelik |
-| 19 | Araf labirenti | Gameplay | Vertical Slice | Implemented | — | Koşu yapısı, Düşman YZ çekirdeği, Seed'li rastgelelik |
-| 20 | Lanet/lütuf kartları | Progression | Vertical Slice | Implemented | — | Stat katmanı, Araf labirenti, Koşu yapısı |
-| 21 | Boss çerçevesi + Yargıç | Gameplay | Vertical Slice | Implemented (prototip) | — | Dövüş çekirdeği, Koşu yapısı, Karşı Hüküm |
+| 7 | Karşı Hüküm (parry) | Gameplay | MVP | Implemented | design/gdd/counter-verdict.md | Dövüş çekirdeği, Oyuncu canı, Girdi |
+| 8 | Silah çekirdeği (slot, cephane, viewmodel) | Gameplay | MVP | Implemented | design/gdd/weapons-core.md | Dövüş çekirdeği, Girdi, Stat katmanı |
+| 9 | Tekrarlı Arbalet | Gameplay | MVP | Implemented | design/gdd/repeater-arbalest.md | Silah çekirdeği |
+| 10 | İnfazcı Kılıcı | Gameplay | MVP | Implemented | design/gdd/executioner-blade.md | Silah çekirdeği, Oyuncu hareketi, Oyuncu canı |
+| 11 | Gotik Pompalı + Meat Hook | Gameplay | MVP | Implemented | design/gdd/gothic-shotgun.md | Silah çekirdeği, Oyuncu hareketi |
+| 12 | Düşman YZ çekirdeği | Gameplay | MVP | Implemented | design/gdd/enemy-ai-core.md | Dövüş çekirdeği |
+| 13 | Ghoul Stalker | Gameplay | MVP | Implemented | design/gdd/ghoul-stalker.md | Düşman YZ çekirdeği |
+| 14 | Nişancı Göz | Gameplay | MVP | Implemented | design/gdd/nisanci-goz.md | Düşman YZ çekirdeği, Karşı Hüküm |
+| 15 | Kefaretçi | Gameplay | MVP | Implemented | design/gdd/kefaretci.md | Düşman YZ çekirdeği, Karşı Hüküm |
+| 16 | Karşılaşma ve dalga direktörü | Gameplay | MVP | Implemented | design/gdd/encounters-waves.md | Dövüş çekirdeği, Seed'li rastgelelik, Düşmanlar |
+| 17 | Can küresi ve cephane düşüşü | Economy | MVP | Implemented | design/gdd/drops.md | Dövüş çekirdeği, Oyuncu canı, Silah çekirdeği |
+| 18 | Koşu yapısı (kule, Araf hakkı, gerçek ölüm) | Progression | MVP | Kısmen — kat geçişi ve zafer EKSİK | design/gdd/run-structure.md | Oyuncu canı, Karşılaşma, Seed'li rastgelelik |
+| 19 | Araf labirenti | Gameplay | Vertical Slice | Implemented | design/gdd/araf-labyrinth.md | Koşu yapısı, Düşman YZ çekirdeği, Seed'li rastgelelik |
+| 20 | Lanet/lütuf kartları | Progression | Vertical Slice | Implemented | design/gdd/curse-cards.md | Stat katmanı, Araf labirenti, Koşu yapısı |
+| 21 | Boss çerçevesi + Yargıç | Gameplay | Vertical Slice | Implemented (prototip) | design/gdd/judge-boss.md | Dövüş çekirdeği, Koşu yapısı, Karşı Hüküm |
 | 22 | Aile boss'ları | Gameplay | Alpha | EKSİK | — | Boss çerçevesi, Hikâye sunumu |
 | 23 | Hikâye sunumu (2D giriş, boss diyaloğu) | Narrative | Alpha | EKSİK | — | Koşu yapısı |
 | 24 | Kalıcı ilerleme (ruh cevheri) | Progression | Full Vision | EKSİK — KARAR BEKLİYOR | — | Koşu yapısı, Koşu kaydı |
 | 25 | Öğretici | Meta | Alpha | EKSİK | — | Hareket, Silahlar, Karşı Hüküm |
-| 26 | Oyun hissi (kamera, hitstop, VFX, gore, hasar sayıları) | Gameplay | MVP | Implemented | — | Dövüş çekirdeği, Oyuncu hareketi |
+| 26 | Oyun hissi (kamera, hitstop, VFX, gore, hasar sayıları) | Gameplay | MVP | Implemented | design/gdd/game-feel.md | Dövüş çekirdeği, Oyuncu hareketi |
 | 27 | Ses | Audio | Vertical Slice | Kısmen — müzik ve AudioMixer EKSİK | — | Dövüş çekirdeği, Menü/ayarlar |
 | 28 | Atmosfer ve retro render | Gameplay | Vertical Slice | Implemented | — | — |
 | 29 | HUD | UI | Vertical Slice | Implemented | design/ux/hud.md | Oyuncu canı, Silahlar, Koşu yapısı, Boss |
 | 30 | Menü, pause, ayarlar, dil | UI | Vertical Slice | Implemented | design/ux/main-menu.md (pause için belge yok) | Girdi, Koşu yapısı |
 | 31 | Koşu özeti, zafer ekranı, jenerik | UI | Alpha | EKSİK | — | Koşu yapısı |
-| 32 | Koşu kaydı | Persistence | Full Vision | EKSİK (yalnızca ayarlar PlayerPrefs'te) | — | Koşu yapısı |
+| 32 | Koşu kaydı | Persistence | Full Vision | Kısmen — koşu kaydı ve kat özeti var (2026-11-27); kalıcı kayıt doğrulanmadı | design/gdd/run-structure.md (bölüm) | Koşu yapısı |
+| 33 | Zorluk ayarı (Kolay/Normal/Zor) | Core | MVP | Implemented (2026-11-27) | design/gdd/difficulty.md | Stat katmanı, Oyuncu canı, Düşmanlar, Karşılaşma |
 
 Not: brief ayrı bir sistem değildir (`design/game-brief.md`); onaylanan listedeki
 0 numara budur.
@@ -188,18 +189,21 @@ Not: brief ayrı bir sistem değildir (`design/game-brief.md`); onaylanan listed
 
 | Metric | Count |
 |--------|-------|
-| Total systems identified | 32 |
-| Design docs started | 4 (+ 2 UX belgesi: HUD, ana menü) |
+| Total systems identified | 33 |
+| Design docs started | 22 (+ 2 UX belgesi: HUD, ana menü) |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 4/19 |
-| Vertical Slice systems designed | 0/7 |
+| MVP systems designed | 18/20 (eksik: Girdi ve kontroller; Oyun hissi dahil) |
+| Vertical Slice systems designed | 3/7 (Araf, kartlar, Yargıç) |
 
 ---
 
 ## Next Steps
 
-- [ ] Sıradaki GDD: Karşı Hüküm (parry)
+- [x] MVP/VS sistemlerinin GDD'leri yazıldı (2026-11-27, koddan tersine belgeleme)
+- [x] Kalan GDD'ler: Girdi ve kontroller, Ses, Atmosfer, Menü/pause, Öğretici, Hikâye sunumu, Aile boss'ları, Kalıcı ilerleme, Koşu özeti/zafer
+- [x] GDD çapraz tutarlılık, bağımlılık yönleri ve açık sorular özeti güncellendi ([open-questions.md](open-questions.md))
+- [ ] Her GDD'nin "Açık Konular" bölümündeki SORU maddeleri kullanıcı kararı bekliyor (özet: `design/gdd/open-questions.md`)
 - [ ] Açık kararlar: Yargıç hangi aile üyesi, ana boss'un adı, kat sayısı, Araf'ın
       hikâyedeki anlamı, kalıcı ilerleme, hasar tipi/zırh
 - [ ] Her GDD tamamlanınca `/design-review`

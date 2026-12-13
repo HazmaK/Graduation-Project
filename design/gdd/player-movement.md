@@ -29,7 +29,7 @@ tehlikenin içinden geçer.
 sürtünme uygulanmaz (bunny-hop penceresi); yalnızca çarpma hızı > 3 m/s ya da
 havada kalma > 0.1 sn ise. (`:445-448`)
 
-**Hava:** aynı ivmelenme, hedef hız 3.5. Yatay hız 11.5 tavanını aşamaz; tavanın
+**Hava:** aynı ivmelenme formülü (ivme 4), hedef hız 3.5. Yatay hız 11.5 tavanını aşamaz; tavanın
 üstündeyse saniyede 2.5 m/s azalarak tavana iner. (`:499-511`)
 
 **Zıplama:** dikey hız 7.2. Tuş 0.15 sn önceden basılabilir; zeminden ayrıldıktan
@@ -38,9 +38,10 @@ havada kalma > 0.1 sn ise. (`:445-448`)
 **Yerçekimi:** 25; düşerken × 1.3 = 32.5. (`:532-533`)
 
 **Kayma:** yerdeyken, yatay hız > 6 iken çömelme tuşuna basılınca başlar. Hız en
-az 13'e çıkar, yön o anki hareket yönüdür, 0.85 sn sürer ve erken bitirilemez;
-sürtünme 3.2. Kapsül 2.0 → 1.0 m. Kayarken zıplanırsa hıza en fazla +1.5 eklenir.
-(`:411-413`, `:565-597`, `:543-550`)
+az 13'e çıkar, yön o anki hareket yönüdür, 0.85 sn sürer (tuş bırakılarak erken
+bitirilemez; zıplama, yetenek veya havalanma keser, süre bitiminde tuş basılıysa
+çömelmeye geçer); sürtünme 3.2. Kapsül 2.0 → 1.0 m. Kayarken zıplanırsa hıza en
+fazla +1.5 eklenir. (`:411-413`, `:565-597`, `:543-550`)
 
 **Çömelme:** hız ≤ 6 iken tuşa basılınca; tuş bırakılınca kalkar. (`:416-423`)
 
@@ -51,7 +52,7 @@ hızına ayarlanır. (`:639-679`, `:684-692`)
 
 **Kanca çekişi:** hedefe sabit hızla çekilir (en az 16); 2.0 m'de ya da 1.6 sn
 sonra biter. Space ile koparılırsa bakış yönüne hız × 0.95 + yukarı zıplama × 1.2
-ile fırlatılır. (`:705-782`)
+ile fırlatılır ve ardından kanca bitişi yatay hız kırpması uygulanır. (`:705-782`)
 
 **Atılma / çakılma / hız takviyesi:** dışarıdan tetiklenir. Çakılma yatay hızı
 keser ve sabit hızla aşağı indirir; yere değince hız sıfırlanır. Hız takviyesi
@@ -89,10 +90,8 @@ sayılır. (`:269-282`)
 
 ## 6. Dependencies
 
-- **Bağımlı olduğu:** stat katmanı (MoveSpeed, DashRechargeTime), duraklatma.
-- **Buna bağımlı:** İnfazcı Kılıcı (atılma, çakılma, hız takviyesi), Gotik Pompalı
-  (kanca, geri tepme itkisi), Kefaretçi (fırlatma), oyuncu canı (dokunulmazlık),
-  kamera hissi, HUD (dash şarjları), can küresi (dash'te çekim menzili).
+- **Bağımlı olduğu:** `Stat katmanı` (MoveSpeed, DashRechargeTime), `Girdi ve kontroller`, `Menü, pause, ayarlar, dil`, `Kalıcı ilerleme (ruh cevheri)` (niyet; dash açılımı).
+- **Buna bağımlı:** `Silah çekirdeği` (viewmodel olayları), `İnfazcı Kılıcı` (atılma, çakılma, hız takviyesi), `Gotik Pompalı + Meat Hook` (kanca, geri tepme itkisi), `Nişancı Göz` (tahmin hızı), `Kefaretçi` (fırlatma), `Oyuncu canı, overheal, ölüm` (dokunulmazlık), `Araf labirenti` (boşluk düşüşü ve portal), `Boss çerçevesi + Yargıç` (itki), `Oyun hissi` (kamera hissi), `Atmosfer ve retro render` (post-işlem olayları), `HUD` (dash şarjları), `Can küresi ve cephane düşüşü` (dash'te çekim menzili), `Öğretici` (niyet).
 
 ## 7. Tuning Knobs
 

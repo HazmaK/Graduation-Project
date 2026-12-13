@@ -40,8 +40,8 @@ Stat'ı okuyan sistemler:
 | MaxHealth, DamageTaken, HealReceived, OverhealCap | `Player/PlayerHealth.cs:40`, `:160`, `:189`, `:213`, `:216` |
 | MoveSpeed, DashRechargeTime | `Player/PlayerMovement.cs:124`, `:146`, `:687` |
 | FireRate, DamageDealt | `Weapons/RepeaterArbalestWeapon.cs:142-281`, `Weapons/GothicShotgunWeapon.cs:55-245` |
-| DamageDealt, MeleeDamage, HarvestHeal | `Weapons/ExecutionerBladeWeapon.cs:506`, `:572` |
-| AmmoPickupAmount | `Combat/AmmoPickup.cs:157` |
+| DamageDealt, MeleeDamage, HarvestHeal | `Weapons/ExecutionerBladeWeapon.cs:506`, `:576` |
+| AmmoPickupAmount | `Combat/AmmoPickup.cs:215` |
 | OrbDropChance | `Combat/HealthOrbManager.cs:205` |
 
 ## 4. Formulas
@@ -69,12 +69,20 @@ Stat'ı okuyan sistemler:
 - Bağlam atanmamışsa koşullu modifier'lar uygulanmaz.
   (`Core/Stats/StatSheet.cs:122-123`)
 - `Clear` bağlamı korur. (`Core/Stats/StatSheet.cs:88`)
+- `PlayerHealth.MaxHealth` en az 1 HP ile sınırlanır (`Player/PlayerHealth.cs:40`);
+  silah atış hızı böleni en az 0.05 ile sınırlanır
+  (`Weapons/RepeaterArbalestWeapon.cs:148`, `Weapons/GothicShotgunWeapon.cs:128`).
+- Araf yarası `SourceId = 1000` ile `MaxHealth` üzerine düz (`AddFlat`) ceza yazar
+  (`Run/Araf/ArafWound.cs:9`, `:16`).
 
 ## 6. Dependencies
 
-- **Bağımlı olduğu:** yok.
-- **Buna bağımlı:** oyuncu canı, oyuncu hareketi, üç silah, cephane ve can küresi
-  düşüşü, lanet/lütuf kartları, koşu yapısı (sayfanın sahibi `RunState`).
+- **Bağımlı olduğu:** yok (temel veri katmanı; koşullu modifier değerlendirmesi
+  Oyuncu canı, overheal, ölüm tarafından sağlanan `IStatContext` bağlamını okur).
+- **Buna bağımlı:** Oyuncu canı, overheal, ölüm; Oyuncu hareketi; Silah çekirdeği;
+  Tekrarlı Arbalet; İnfazcı Kılıcı; Gotik Pompalı + Meat Hook; Can küresi ve
+  cephane düşüşü; Lanet/lütuf kartları; Koşu yapısı (sayfanın sahibi `RunState`);
+  Araf labirenti (`ArafWound`); Kalıcı ilerleme (ruh cevheri) (niyet).
 
 ## 7. Tuning Knobs
 

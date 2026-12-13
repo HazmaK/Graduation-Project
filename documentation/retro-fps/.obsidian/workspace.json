@@ -4,17 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "4703ae0b69ac7abc",
+        "id": "b8aa10e51f699f84",
         "type": "tabs",
         "children": [
           {
-            "id": "a297e7c87c51299a",
+            "id": "56a46c588d5f4217",
             "type": "leaf",
             "state": {
-              "type": "empty",
+              "type": "graph",
               "state": {},
-              "icon": "lucide-file",
-              "title": "Yeni sekme"
+              "icon": "lucide-git-fork",
+              "title": "Grafik Görünümü"
             }
           }
         ]
@@ -184,8 +184,10 @@
       "bases:Yeni taban oluştur": false
     }
   },
-  "active": "a297e7c87c51299a",
+  "active": "56a46c588d5f4217",
   "lastOpenFiles": [
+    "Başlıksız.canvas",
+    "GameFeelArchitecture.md",
     "EnemyAIAndSpawning.md",
     "EnemyAIAndCombatFeel.md",
     "DualLoadoutAndWeapons.md",
