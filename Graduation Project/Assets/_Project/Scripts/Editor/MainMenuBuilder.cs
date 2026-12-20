@@ -22,7 +22,7 @@ namespace RetroFPS.Editor
         private const string GameplayPath = "Assets/Scenes/TestLevel_Gauntlet.unity";
         private const string Prefabs = "Assets/_Project/Prefabs/UI/MainMenu/";
         private const string Data = "Assets/_Project/Data/UI/";
-        private const string Materials = "Assets/_Project/Data/Materials/UI/";
+        private const string Materials = "Assets/_Project/Art/Materials/UI/";
         private const string ActionsPath = "Assets/InputSystem_Actions.inputactions";
         private static MenuTheme theme;
         private static StringTable strings;

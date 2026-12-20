@@ -9,7 +9,7 @@ namespace RetroFPS.Editor
     public static class HudPlaceholderArt
     {
         /// <summary>Gets the generated HUD texture folder.</summary>
-        public static string Folder => "Assets/_Project/Art/UI/CombatHud/Placeholder";
+        public static string Folder => "Assets/_Project/Art/Textures/UI/CombatHud";
 
         /// <summary>Creates missing/empty PNGs; overwrite also repairs textures left by a failed build.</summary>
         public static void Generate(bool overwrite = false)

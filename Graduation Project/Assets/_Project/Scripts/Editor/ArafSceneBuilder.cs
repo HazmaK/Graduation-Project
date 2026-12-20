@@ -24,7 +24,7 @@ namespace RetroFPS.Editor
         private const string ScenePath = "Assets/Scenes/Araf.unity";
         private const string TowerPath = "Assets/Scenes/TestLevel_Gauntlet.unity";
         private const string DirectorPath = "Assets/_Project/Prefabs/Systems/RunDirector.prefab";
-        private const string MatDir = "Assets/_Project/Data/Materials/Araf";
+        private const string MatDir = "Assets/_Project/Art/Materials/Araf";
         private const string ArafPrefabDir = "Assets/_Project/Prefabs/Araf";
         private const string KitPrefabDir = ArafPrefabDir + "/Kit";
         private const string RoomPrefabDir = ArafPrefabDir + "/Rooms";
@@ -36,7 +36,7 @@ namespace RetroFPS.Editor
         private const string DebrisMonolithPrefabPath = KitPrefabDir + "/Debris_Monolith.prefab";
         private const string SkyMatPath = MatDir + "/Mat_Araf_Sky.mat";
         private const string ArafDataDir = "Assets/_Project/Data/Araf";
-        private const string SkyTexPath = ArafDataDir + "/Tex_Araf_Sky.png";
+        private const string SkyTexPath = "Assets/_Project/Art/Textures/Araf/Tex_Araf_Sky.png";
         private const string ArafAudioDir = "Assets/_Project/Art/Audio/Araf";
         private const string SealBeaconClipPath = ArafAudioDir + "/Sfx_Araf_SealBeacon.wav";
         private const string AwakeningStingClipPath = ArafAudioDir + "/Sfx_Araf_AwakeningSting.wav";
@@ -1060,8 +1060,8 @@ namespace RetroFPS.Editor
             rimGo.transform.localRotation = Quaternion.LookRotation(-sunDir, Vector3.up);
             Light rimLight = rimGo.AddComponent<Light>();
             rimLight.type = LightType.Directional;
-            rimLight.color = new Color(0.82f, 0.75f, 1f);
-            rimLight.intensity = 1.65f;
+            rimLight.color = new Color(0.90f, 0.88f, 0.98f);
+            rimLight.intensity = 1.55f;
             rimLight.shadows = LightShadows.Soft;
             rimLight.shadowStrength = 0.55f;
         }
@@ -1255,9 +1255,17 @@ namespace RetroFPS.Editor
             importer.SaveAndReimport();
         }
 
-        private static Texture2D EnsureSkyTexture()
+        [MenuItem("RetroFPS/Araf/Rebuild Skybox (4K Crisp)", false, 26)]
+        public static void RebuildSkyboxMenu()
         {
-            if (!RegenerateSky && File.Exists(SkyTexPath))
+            EnsureSkyTexture(true);
+            AssetDatabase.SaveAssets();
+            Debug.Log("<color=green>[ArafSceneBuilder]</color> Araf 4K gökyüzü dokusu yeniden üretildi: " + SkyTexPath);
+        }
+
+        private static Texture2D EnsureSkyTexture(bool forceRegenerate = false)
+        {
+            if (!forceRegenerate && !RegenerateSky && File.Exists(SkyTexPath))
             {
                 // Var olan doku da aynı içe aktarma ayarlarından geçer.
                 AssetDatabase.ImportAsset(SkyTexPath, ImportAssetOptions.ForceSynchronousImport);
@@ -1266,8 +1274,8 @@ namespace RetroFPS.Editor
                 if (existing != null) return existing;
             }
 
-            const int width = 2048;
-            const int height = 1024;
+            const int width = 4096;
+            const int height = 2048;
             Color[] pixels = new Color[width * height];
 
             Color horizonCol = new Color(0.20f, 0.10f, 0.32f);
@@ -1311,7 +1319,7 @@ namespace RetroFPS.Editor
             }
 
             System.Random rng = new System.Random(198307);
-            const int starCount = 450;
+            const int starCount = 900;
             for (int s = 0; s < starCount; s++)
             {
                 float y = Mathf.Lerp(0.03f, 0.995f, (float)rng.NextDouble());
@@ -1325,16 +1333,16 @@ namespace RetroFPS.Editor
 
                 int cx = Mathf.FloorToInt(su * width);
                 int cy = Mathf.Clamp(Mathf.FloorToInt(sv * height), 0, height - 1);
-                float starRadiusDeg = Mathf.Lerp(0.08f, 0.16f, (float)rng.NextDouble());
-                float starBrightness = Mathf.Lerp(0.25f, 0.90f, (float)rng.NextDouble()) * Smoothstep(0.02f, 0.16f, y);
+                float starRadiusDeg = Mathf.Lerp(0.045f, 0.095f, (float)rng.NextDouble());
+                float starBrightness = Mathf.Lerp(0.25f, 0.92f, (float)rng.NextDouble()) * Smoothstep(0.02f, 0.16f, y);
                 Color starTint = Color.Lerp(new Color(0.85f, 0.80f, 1.0f), new Color(1.0f, 0.88f, 0.96f), (float)rng.NextDouble());
 
-                for (int dy = -2; dy <= 2; dy++)
+                for (int dy = -3; dy <= 3; dy++)
                 {
                     int py = cy + dy;
                     if (py < 0 || py >= height) continue;
                     float v = (py + 0.5f) / height;
-                    for (int dx = -3; dx <= 3; dx++)
+                    for (int dx = -5; dx <= 5; dx++)
                     {
                         int px = (cx + dx + width) % width;
                         float u = (px + 0.5f) / width;
@@ -1360,12 +1368,12 @@ namespace RetroFPS.Editor
             const float coronaWidthDeg = 3f;
             Color coronaCol = new Color(1.0f, 0.45f, 1.0f);
 
-            for (int dy = -80; dy <= 80; dy++)
+            for (int dy = -160; dy <= 160; dy++)
             {
                 int py = sunCy + dy;
                 if (py < 0 || py >= height) continue;
                 float v = (py + 0.5f) / height;
-                for (int dx = -100; dx <= 100; dx++)
+                for (int dx = -200; dx <= 200; dx++)
                 {
                     int px = (sunCx + dx + width) % width;
                     float u = (px + 0.5f) / width;
@@ -1384,6 +1392,15 @@ namespace RetroFPS.Editor
                 }
             }
 
+            // Subtle dithering eliminates 8-bit color banding across dark twilight gradients.
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float d = ((float)rng.NextDouble() + (float)rng.NextDouble() - 1f) * (0.75f / 255f);
+                Color c = pixels[i];
+                pixels[i] = new Color(Mathf.Clamp01(c.r + d), Mathf.Clamp01(c.g + d), Mathf.Clamp01(c.b + d), 1f);
+            }
+
+            EnsureFolder("Assets/_Project/Art/Textures/Araf");
             Texture2D tex = new Texture2D(width, height, TextureFormat.RGB24, false);
             try
             {
@@ -1410,7 +1427,10 @@ namespace RetroFPS.Editor
                 || importer.alphaSource != TextureImporterAlphaSource.None
                 || importer.wrapModeU != TextureWrapMode.Repeat
                 || importer.wrapModeV != TextureWrapMode.Clamp
-                || importer.maxTextureSize != 2048;
+                || importer.mipmapEnabled
+                || importer.filterMode != FilterMode.Bilinear
+                || importer.textureCompression != TextureImporterCompression.CompressedHQ
+                || importer.maxTextureSize != 4096;
             if (!dirty) return;
             importer.textureType = TextureImporterType.Default;
             importer.textureShape = TextureImporterShape.Texture2D;
@@ -1418,7 +1438,10 @@ namespace RetroFPS.Editor
             importer.alphaSource = TextureImporterAlphaSource.None;
             importer.wrapModeU = TextureWrapMode.Repeat;
             importer.wrapModeV = TextureWrapMode.Clamp;
-            importer.maxTextureSize = 2048;
+            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            importer.maxTextureSize = 4096;
             importer.SaveAndReimport();
         }
 
@@ -1426,11 +1449,11 @@ namespace RetroFPS.Editor
         {
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.10f, 0.05f, 0.16f);
+            RenderSettings.fogColor = new Color(0.09f, 0.075f, 0.12f);
             RenderSettings.fogStartDistance = 20f;
             RenderSettings.fogEndDistance = 140f;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.24f, 0.19f, 0.36f);
+            RenderSettings.ambientLight = new Color(0.21f, 0.20f, 0.26f);
 
             Shader skyShader = Shader.Find("Skybox/Panoramic");
             if (skyShader != null)

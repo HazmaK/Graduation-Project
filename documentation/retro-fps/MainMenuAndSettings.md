@@ -119,7 +119,7 @@ flowchart LR
 - **KONTROLLER ekranı (tuş atama) ayrıdır.** Bu menüde yoktur.
 - **Müzik sesi bağlanacak kaynak yok.** Müzik ayarı kaydedilir ama etkisi yoktur.
 - **SFX yalnızca `CombatAudio`'ya bağlı.** `EncounterArea`, `WaveSpawnDirector` ve `OccultSpawnTelegraph` kendi AudioSource'larını kullanır, ayar bu kaynaklara uygulanmaz.
-- **Yer tutucu font ve sanat.** Görseller `Placeholder` klasöründedir.
+- **Yer tutucu font ve sanat.** Görseller `Assets/_Project/Art/Textures/UI/MainMenu` klasöründedir.
 
 ## 7. PAYLAŞILAN AYARLAR PANELİ VE OYUN İÇİ DURAKLATMA (2026-11-15)
 - Ayarlar paneli artık `Prefabs/UI/Shared/SettingsPanel.prefab` olarak tek asset'tir. Ana menü ve oyun içi duraklatma menüsü aynı prefab'ı iç içe kullanır. Dil satırı her iki menüde de ilk sıradadır.

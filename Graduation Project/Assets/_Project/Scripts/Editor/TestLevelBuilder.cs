@@ -19,14 +19,14 @@ namespace RetroFPS.Editor
     public static class TestLevelBuilder
     {
         private const string ScenePath = "Assets/Scenes/TestLevel_Gauntlet.unity";
-        private const string MatDir = "Assets/_Project/Data/Materials/Level";
-        private const string TexDir = "Assets/_Project/Data/Textures/Level";
+        private const string MatDir = "Assets/_Project/Art/Materials/Level";
+        private const string TexDir = "Assets/_Project/Art/Textures/Environment";
         private const string WaveDir = "Assets/_Project/Data/Waves";
         private const string GhoulPath = "Assets/_Project/Prefabs/Enemies/Enemy_Ghoul_Stalker.prefab";
         private const string EyePath = "Assets/_Project/Prefabs/Enemies/Enemy_FlyingEye_Watcher.prefab";
         private const string PlayerPath = "Assets/_Project/Prefabs/Player/Player.prefab";
         private const string SystemsPath = "Assets/_Project/Prefabs/Systems/CombatSystems.prefab";
-        private const string GatePath = "Assets/_Project/Data/Materials/Mat_ArenaGate.mat";
+        private const string GatePath = "Assets/_Project/Art/Materials/Level/Mat_ArenaGate.mat";
 
         private const float WallT = 0.6f;     // duvar kalınlığı
         private const float DoorW = 5f;       // kapı/koridor genişliği
@@ -714,8 +714,8 @@ namespace RetroFPS.Editor
 
         private static void EnsureFolders()
         {
-            Directory.CreateDirectory(Path.Combine(Application.dataPath, "_Project/Data/Materials/Level"));
-            Directory.CreateDirectory(Path.Combine(Application.dataPath, "_Project/Data/Textures/Level"));
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "_Project/Art/Materials/Level"));
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "_Project/Art/Textures/Environment"));
             AssetDatabase.Refresh();
         }
 

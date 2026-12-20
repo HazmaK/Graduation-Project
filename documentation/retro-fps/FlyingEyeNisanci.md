@@ -164,7 +164,7 @@ Enemy_FlyingEye_Watcher          (CharacterController, FlyingEyeAI, FlyingEyeVie
     └─ AimLine                   (LineRenderer, 2 nokta, dünya uzayı, genişlik 0.04, kapalı)
 ```
 
-- Placeholder malzemeler: `Assets/_Project/Art/Enemies/FlyingEye/Placeholder/Mat_Eye_ChargeOrb.mat`, `Mat_Eye_AimLine.mat` (URP Unlit). Çalışma anında oluşturulmaz.
+- Placeholder malzemeler: `Assets/_Project/Art/Materials/Enemies/FlyingEye/Mat_Eye_ChargeOrb.mat`, `Mat_Eye_AimLine.mat` (URP Unlit). Çalışma anında oluşturulmaz.
 - `Pupil_Head` yerine `Pupil_Visual` kullanılır; collider `Hitbox_Pupil`'a taşınmıştır.
 
 ---

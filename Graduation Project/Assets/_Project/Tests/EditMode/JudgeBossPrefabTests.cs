@@ -11,7 +11,7 @@ namespace RetroFPS.Tests
         private const string PrefabPath = "Assets/_Project/Prefabs/Enemies/Boss_Judge.prefab";
         private const string ConfigPath = "Assets/_Project/Data/Boss/JudgeBossConfig.asset";
         private const string ProjectilePath = "Assets/_Project/Prefabs/Enemies/Sword_Judge.prefab";
-        private const string MaterialDir = "Assets/_Project/Data/Materials/Boss/";
+        private const string MaterialDir = "Assets/_Project/Art/Materials/Boss/";
 
         private static GameObject Prefab()
         {

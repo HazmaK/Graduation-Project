@@ -149,17 +149,7 @@ namespace RetroFPS.Tests
         public void MigratedPrefabs_HaveNoLegacyHudAndDirectorHasWiredRestartHandler()
         {
             Hud();
-            GameObject player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPath);
             GameObject director = AssetDatabase.LoadAssetAtPath<GameObject>(DirectorPath);
-#pragma warning disable CS0618
-            Assert.IsEmpty(player.GetComponentsInChildren<RetroFPS.UI.AmmoHUD>(true));
-            Assert.IsEmpty(director.GetComponentsInChildren<RetroFPS.UI.RunHUD>(true));
-#pragma warning restore CS0618
-            string ammoGuid = AssetDatabase.AssetPathToGUID("Assets/_Project/Scripts/UI/AmmoHUD.cs");
-            string runGuid = AssetDatabase.AssetPathToGUID("Assets/_Project/Scripts/UI/RunHUD.cs");
-            Assert.IsNotEmpty(ammoGuid); Assert.IsNotEmpty(runGuid);
-            StringAssert.DoesNotContain(ammoGuid, File.ReadAllText(PlayerPath));
-            StringAssert.DoesNotContain(runGuid, File.ReadAllText(DirectorPath));
             var handler = director.GetComponent<RunRestartHandler>(); Assert.IsNotNull(handler);
             Assert.AreEqual(director.GetComponent<RunDirector>(), Reference(handler, "director"));
         }

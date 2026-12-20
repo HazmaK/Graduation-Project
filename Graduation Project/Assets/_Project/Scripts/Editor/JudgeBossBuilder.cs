@@ -14,7 +14,7 @@ namespace RetroFPS.Editor
     public static class JudgeBossBuilder
     {
         private const string ConfigPath = "Assets/_Project/Data/Boss/JudgeBossConfig.asset";
-        private const string MaterialDir = "Assets/_Project/Data/Materials/Boss";
+        private const string MaterialDir = "Assets/_Project/Art/Materials/Boss";
         private const string PrefabPath = "Assets/_Project/Prefabs/Enemies/Boss_Judge.prefab";
         private const string ProjectilePath = "Assets/_Project/Prefabs/Enemies/Sword_Judge.prefab";
         private const string ScenePath = "Assets/Scenes/TestLevel_Gauntlet.unity";
@@ -67,7 +67,7 @@ namespace RetroFPS.Editor
                 SceneManager.SetActiveScene(scratch);
                 EnemyProjectile projectile = BuildProjectile(steel, robe);
                 GameObject prefab = BuildPrefab(config, projectile, robe, phase2, kneeling, mask, trim, steel, marker);
-                Material bone = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Data/Materials/Araf/Mat_Araf_Bone.mat")
+                Material bone = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/Araf/Mat_Araf_Bone.mat")
                     ?? MaterialAsset("Mat_Judge_Bone", new Color(0.55f, 0.5f, 0.42f), Color.black);
                 GameObject cachePrefab = BuildAmmoCachePrefab(bone, mask);
                 AssetDatabase.SaveAssets();

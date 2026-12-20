@@ -13,7 +13,7 @@ namespace RetroFPS.Editor
     {
         private const string EnemyPath = "Assets/_Project/Prefabs/Enemies/Enemy_Penitent_Kefaretci.prefab";
         private const string GhoulPath = "Assets/_Project/Prefabs/Enemies/Enemy_Ghoul_Stalker.prefab";
-        private const string MaterialDirectory = "Assets/_Project/Art/Enemies/Penitent/Placeholder";
+        private const string MaterialDirectory = "Assets/_Project/Art/Materials/Enemies/Penitent";
         // Editor-only authoring dimensions; gameplay tuning lives on the runtime components.
         private const float FaceRadius = 0.07f;
         [SerializeField, Tooltip("Placeholder visor opening height in metres.")] private float slitHeight = 0.09f;

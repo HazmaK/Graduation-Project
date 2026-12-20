@@ -623,7 +623,7 @@ namespace RetroFPS.Editor
             // Editör derlendiğinde düşman materyallerini ve prefablardaki referansları otomatik onar
             EditorApplication.delayCall += () =>
             {
-                if (Application.isPlaying) return;
+                if (Application.isPlaying || Application.isBatchMode) return;
                 RepairAllEnemyMaterialsAndPrefabs(false);
             };
         }
@@ -636,7 +636,7 @@ namespace RetroFPS.Editor
 
         public static void RepairAllEnemyMaterialsAndPrefabs(bool showDialog)
         {
-            const string matFolder = "Assets/_Project/Materials/Enemies";
+            const string matFolder = "Assets/_Project/Art/Materials/Enemies";
             Material skin = CreateOrLoadPersistentMaterial(matFolder, "Mat_Ghoul_Skin", new Color(0.14f, 0.15f, 0.16f), 0.15f);
             Material armor = CreateOrLoadPersistentMaterial(matFolder, "Mat_Ghoul_Armor", new Color(0.18f, 0.14f, 0.14f), 0.25f, 0.5f);
             Material claw = CreateOrLoadPersistentMaterial(matFolder, "Mat_Ghoul_Claw", new Color(0.40f, 0.10f, 0.10f), 0.30f);
@@ -690,8 +690,12 @@ namespace RetroFPS.Editor
                 EditorUtility.SetDirty(eye.gameObject);
             }
 
-            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-            EditorSceneManager.SaveOpenScenes();
+            var activeScene = EditorSceneManager.GetActiveScene();
+            if (activeScene.IsValid() && !string.IsNullOrEmpty(activeScene.path) && (ghouls.Length > 0 || eyes.Length > 0))
+            {
+                EditorSceneManager.MarkSceneDirty(activeScene);
+                EditorSceneManager.SaveOpenScenes();
+            }
             AssetDatabase.SaveAssets();
 
             Debug.Log("<color=green><b>[RetroFPS]</b> Düşman prefabları ve sahnedeki tüm düşmanlar eksiksiz 3D uzuvlar (kollar, bacaklar, pençeler) ve kalıcı URP materyalleriyle donatıldı!</color>");
@@ -699,7 +703,7 @@ namespace RetroFPS.Editor
             {
                 EditorUtility.DisplayDialog(
                     "Düşman Uzuvları ve Materyalleri Onarıldı!",
-                    "Prefablar ve sahnedeki tüm düşmanların kollar, bacaklar, pençeler, omuzlar ve kafaları eksiksiz oluşturuldu ve Assets/_Project/Materials/Enemies altındaki kalıcı materyallere bağlandı.\n\nArtık düşmanlar eksiksiz ve doğal görünecektir!",
+                    "Prefablar ve sahnedeki tüm düşmanların kollar, bacaklar, pençeler, omuzlar ve kafaları eksiksiz oluşturuldu ve Assets/_Project/Art/Materials/Enemies altındaki kalıcı materyallere bağlandı.\n\nArtık düşmanlar eksiksiz ve doğal görünecektir!",
                     "Harika!"
                 );
             }
@@ -707,13 +711,17 @@ namespace RetroFPS.Editor
 
         private static Material CreateOrLoadPersistentMaterial(string folder, string matName, Color color, float smoothness = 0.15f, float metallic = 0f, bool unlit = false)
         {
-            if (!AssetDatabase.IsValidFolder("Assets/_Project/Materials"))
+            if (!AssetDatabase.IsValidFolder("Assets/_Project/Art"))
             {
-                AssetDatabase.CreateFolder("Assets/_Project", "Materials");
+                AssetDatabase.CreateFolder("Assets/_Project", "Art");
+            }
+            if (!AssetDatabase.IsValidFolder("Assets/_Project/Art/Materials"))
+            {
+                AssetDatabase.CreateFolder("Assets/_Project/Art", "Materials");
             }
             if (!AssetDatabase.IsValidFolder(folder))
             {
-                AssetDatabase.CreateFolder("Assets/_Project/Materials", "Enemies");
+                AssetDatabase.CreateFolder("Assets/_Project/Art/Materials", "Enemies");
             }
 
             string path = $"{folder}/{matName}.mat";
@@ -750,7 +758,7 @@ namespace RetroFPS.Editor
                 AssetDatabase.CreateFolder("Assets/_Project/Prefabs", "Enemies");
             }
 
-            const string matFolder = "Assets/_Project/Materials/Enemies";
+            const string matFolder = "Assets/_Project/Art/Materials/Enemies";
             Material skin = CreateOrLoadPersistentMaterial(matFolder, "Mat_Ghoul_Skin", new Color(0.14f, 0.15f, 0.16f), 0.15f);
             Material armor = CreateOrLoadPersistentMaterial(matFolder, "Mat_Ghoul_Armor", new Color(0.18f, 0.14f, 0.14f), 0.25f, 0.5f);
             Material claw = CreateOrLoadPersistentMaterial(matFolder, "Mat_Ghoul_Claw", new Color(0.40f, 0.10f, 0.10f), 0.30f);

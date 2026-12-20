@@ -214,7 +214,7 @@ Sıra önemlidir:
 
 - `Assets/_Project/Data/Araf/Cards/` — `Card_<id>.asset` (6 adet) ve `CardCatalog_Default.asset`.
 - `Assets/_Project/Prefabs/Araf/CardAltar.prefab` — `ArafCardAltar` + `SphereCollider` (trigger, yarıçap 1.6), bone pedestal, aktif kart görünümü ve kırmızı ışık; `armDelay = 0.75`.
-- `Assets/_Project/Data/Materials/Araf/Mat_Araf_CardGlow.mat` — emisif kart materyali.
+- `Assets/_Project/Art/Materials/Araf/Mat_Araf_CardGlow.mat` — emisif kart materyali.
 - `Assets/Scenes/Araf.unity` — `ArafLabyrinthDirector` üzerinde `cardCatalog` ve `cardAltarPrefab` atanır (`WireArafScene`).
 
 ---

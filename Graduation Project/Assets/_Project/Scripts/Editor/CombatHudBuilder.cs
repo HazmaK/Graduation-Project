@@ -854,9 +854,6 @@ namespace RetroFPS.Editor
         private static void WirePlayerPrefab(GameObject player)
         {
             WirePlayer(player);
-#pragma warning disable CS0618
-            foreach (RetroFPS.UI.AmmoHUD legacy in player.GetComponents<RetroFPS.UI.AmmoHUD>()) Object.DestroyImmediate(legacy);
-#pragma warning restore CS0618
         }
 
         private static void WirePlayer(GameObject player)
@@ -918,9 +915,6 @@ namespace RetroFPS.Editor
 
         private static void WireDirectorPrefab(GameObject root)
         {
-#pragma warning disable CS0618
-            foreach (RetroFPS.UI.RunHUD legacy in root.GetComponents<RetroFPS.UI.RunHUD>()) Object.DestroyImmediate(legacy);
-#pragma warning restore CS0618
             var handler = Component<RunRestartHandler>(root); Set(handler, "director", root.GetComponent<RunDirector>());
         }
 

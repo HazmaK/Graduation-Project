@@ -16,7 +16,7 @@ namespace RetroFPS.Editor
         private const string PrefabRoot = "Assets/_Project/Prefabs/Araf/Dungeon";
         private const string MeshRoot = PrefabRoot + "/Meshes";
         private const string CatalogPath = "Assets/_Project/Data/Araf/ArafModuleCatalog_Default.asset";
-        private const string MaterialRoot = "Assets/_Project/Data/Materials/Araf";
+        private const string MaterialRoot = "Assets/_Project/Art/Materials/Araf";
         private const string ScenePath = "Assets/Scenes/Araf.unity";
         private const float Height = 5f;
         private const float WallThickness = 0.6f;

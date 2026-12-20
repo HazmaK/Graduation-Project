@@ -16,11 +16,22 @@ namespace RetroFPS.Editor
         private const string PrefabRoot = "Assets/_Project/Prefabs/Araf/Dungeon/Exterior";
         private const string MeshRoot = "Assets/_Project/Prefabs/Araf/Dungeon/Meshes/Exterior";
         private const string CatalogPath = "Assets/_Project/Data/Araf/ArafModuleCatalog_Default.asset";
-        private const string MaterialRoot = "Assets/_Project/Data/Materials/Araf";
+        private const string MaterialRoot = "Assets/_Project/Art/Materials/Araf";
         private const float RoofY = 5.6f;
 
         [MenuItem("RetroFPS/Araf/Build Exterior Silhouettes (Missing Only)", false, 25)]
-        private static void BuildMissing()
+        private static void BuildMissing() => BuildDefault(false);
+
+        [MenuItem("RetroFPS/Araf/Rebuild Exterior Silhouettes (Overwrite)", false, 27)]
+        private static void RebuildExterior()
+        {
+            if (EditorUtility.DisplayDialog("Rebuild Araf exterior silhouettes?",
+                "Overwrite all nine exterior prefabs and update the default catalog? Room and corridor prefabs will stay unchanged.",
+                "Rebuild", "Cancel"))
+                BuildDefault(true);
+        }
+
+        private static void BuildDefault(bool overwrite)
         {
             Material wall = LoadMaterial("Wall");
             Material pillar = LoadMaterial("Pillar");
@@ -32,7 +43,7 @@ namespace RetroFPS.Editor
                 catalog = ScriptableObject.CreateInstance<ArafModuleCatalog>();
                 AssetDatabase.CreateAsset(catalog, CatalogPath);
             }
-            BuildAndWire(catalog, wall, pillar, stone);
+            BuildAndWire(catalog, wall, pillar, stone, overwrite);
         }
 
         /// <summary>Builds missing silhouettes and wires the catalog; overwrite is explicitly opt-in.</summary>
@@ -46,6 +57,7 @@ namespace RetroFPS.Editor
             Scene preview = EditorSceneManager.NewPreviewScene();
             try
             {
+                Material cliffMaterial = null;
                 SerializedObject settings = new SerializedObject(catalog);
                 Wire("corridorRoofShortPrefab", "Exterior_Roof_CorridorShort", 0);
                 Wire("corridorRoofLongPrefab", "Exterior_Roof_CorridorLong", 1);
@@ -62,7 +74,7 @@ namespace RetroFPS.Editor
 
                 void Wire(string propertyName, string id, int design)
                 {
-                    GameObject prefab = BuildPrefab(id, design, wall, pillar, stone, overwrite, preview);
+                    GameObject prefab = BuildPrefab(id, design, wall, pillar, overwrite, preview, ref cliffMaterial);
                     SerializedProperty property = settings.FindProperty(propertyName);
                     if (overwrite || property.objectReferenceValue == null)
                         property.objectReferenceValue = prefab;
@@ -72,7 +84,7 @@ namespace RetroFPS.Editor
         }
 
         private static GameObject BuildPrefab(string id, int design, Material wall, Material pillar,
-            Material stone, bool overwrite, Scene preview)
+            bool overwrite, Scene preview, ref Material cliffMaterial)
         {
             string path = PrefabRoot + "/" + id + ".prefab";
             GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -113,9 +125,21 @@ namespace RetroFPS.Editor
                 }
                 else if (cliff)
                 {
-                    Geometry rock = new Geometry(2f);
-                    Cliff(rock, design - 5);
-                    AddMesh(root, id, "Stone", rock, stone, ShadowCastingMode.Off);
+                    root.layer = 0;
+                    if (cliffMaterial == null) cliffMaterial = ArafPlaceholderTextures.ApplyCliff();
+                    string size = design == 5 ? "Small" : design == 6 ? "Medium" : "Large";
+                    string modelPath = "Assets/_Project/Art/Models/Araf/Cliffs/Araf_Cliff_" + size + ".fbx";
+                    Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(modelPath);
+                    if (mesh != null)
+                        AttachMesh(root, "Stone", mesh, cliffMaterial, ShadowCastingMode.Off, true);
+                    else
+                    {
+                        if (System.IO.File.Exists(modelPath))
+                            throw new InvalidOperationException("No imported cliff mesh in " + modelPath);
+                        Geometry rock = new Geometry(2f);
+                        Cliff(rock, design - 5);
+                        AddMesh(root, id, "Stone", rock, cliffMaterial, ShadowCastingMode.Off, true);
+                    }
                 }
                 else Arch(masonry, trim);
 
@@ -227,7 +251,7 @@ namespace RetroFPS.Editor
         }
 
         private static void AddMesh(GameObject root, string id, string suffix, Geometry geometry,
-            Material material, ShadowCastingMode shadows)
+            Material material, ShadowCastingMode shadows, bool addCollider = false)
         {
             Mesh generated = geometry.ToMesh(id + "_" + suffix);
             string path = MeshRoot + "/" + generated.name + ".asset";
@@ -244,7 +268,13 @@ namespace RetroFPS.Editor
                 Object.DestroyImmediate(generated);
             }
             AssetDatabase.SaveAssetIfDirty(mesh);
-            GameObject child = new GameObject(suffix) { layer = 2, isStatic = true };
+            AttachMesh(root, suffix, mesh, material, shadows, addCollider);
+        }
+
+        private static void AttachMesh(GameObject root, string suffix, Mesh mesh, Material material,
+            ShadowCastingMode shadows, bool addCollider = false)
+        {
+            GameObject child = new GameObject(suffix) { layer = addCollider ? 0 : 2, isStatic = true };
             child.transform.SetParent(root.transform, false);
             // Meshes are already combined; exclude BatchingStatic to avoid duplicating them at runtime.
             GameObjectUtility.SetStaticEditorFlags(child, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
@@ -253,6 +283,12 @@ namespace RetroFPS.Editor
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = shadows;
             renderer.receiveShadows = true;
+            if (addCollider)
+            {
+                MeshCollider collider = child.AddComponent<MeshCollider>();
+                collider.sharedMesh = mesh;
+                collider.convex = false;
+            }
         }
 
         private static Material LoadMaterial(string suffix)

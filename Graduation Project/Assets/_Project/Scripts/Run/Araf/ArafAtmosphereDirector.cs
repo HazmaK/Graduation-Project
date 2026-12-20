@@ -12,7 +12,7 @@ namespace RetroFPS.Run.Araf
         [SerializeField] private AudioSource stingSource;
         [SerializeField] private AudioClip awakeningSting;
         [SerializeField] private float fogLerpSeconds = 3f;
-        [SerializeField] private Color arafAmbientLight = new Color(0.24f, 0.19f, 0.36f);
+        [SerializeField] private Color arafAmbientLight = new Color(0.21f, 0.20f, 0.26f);
         [SerializeField, Min(150f)] private float arafFarClipPlane = 450f;
 
         private ArafLevel _level;

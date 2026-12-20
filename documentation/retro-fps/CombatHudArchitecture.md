@@ -98,7 +98,7 @@ flowchart LR
 - **Ölüm kartı yalnızca Gerçek Ölüm'de açılır** (`RunEvents.OnTrueDeath`). `PlayerHealth.OnDied`, FallingToAraf ve InAraf kartı açmaz.
 - **Araf'ta dalga bloğu gizlidir** ve duyuru kuyruğu temizlenir.
 - **Yeniden başlatma tek yoldan.** HUD `NewRunRequested` gönderir, `RunRestartHandler` `RunDirector.RestartRun()` çağırır. Kaydedilmiş kule sahnesi yüklenir. Gerçek Ölüm için `RetryInterceptor` kullanılmaz.
-- **Eski HUD'lar.** `AmmoHUD` ve `RunHUD` `[Obsolete]` işaretlidir. `mert_level` hâlâ bunları kullandığı için silinmedi.
+- **Eski HUD'lar.** `Scripts/UI/AmmoHUD.cs` ve `Scripts/UI/RunHUD.cs` kaldırıldı ve yerlerini `UI/HUD/` altındaki UGUI CombatHud bileşenleri (`WeaponAmmoHudView`, `EncounterRunHudView`) aldı.
 - **Debug HUD.** `PlayerDebugHUD` varsayılan olarak kapalıdır. F2 ile açılır ve seed, kat ve süreyi gösterir.
 
 ## 5. YENİDEN ÜRETME

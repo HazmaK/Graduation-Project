@@ -344,51 +344,56 @@ namespace RetroFPS.Run.Labyrinth
         {
             GameObject roof;
             GameObject cliff;
-            bool longCorridor = false;
+            Bounds bounds = placed.Spec.LocalBounds;
+            float terraceHalfWidth;
             switch (placed.Spec.Kind)
             {
                 case DungeonModuleKind.Hub:
                 case DungeonModuleKind.CalmRoom:
                     roof = moduleCatalog.SmallUpperFloorPrefab;
                     cliff = moduleCatalog.CliffMediumPrefab;
+                    terraceHalfWidth = 7.8f;
                     break;
                 case DungeonModuleKind.OptionalArena:
                     roof = moduleCatalog.MediumUpperFloorPrefab;
                     cliff = moduleCatalog.CliffLargePrefab;
+                    terraceHalfWidth = 15f;
                     break;
                 case DungeonModuleKind.SealArena:
                     roof = moduleCatalog.LargeUpperFloorPrefab;
                     cliff = moduleCatalog.CliffLargePrefab;
+                    terraceHalfWidth = 15f;
                     break;
                 case DungeonModuleKind.Corridor:
-                    Vector3 size = placed.Spec.LocalBounds.size;
-                    longCorridor = Mathf.Max(size.x, size.z) > 8f;
+                    Vector3 size = bounds.size;
+                    bool longCorridor = Mathf.Max(size.x, size.z) > 8f;
                     roof = longCorridor ? moduleCatalog.CorridorRoofLongPrefab : moduleCatalog.CorridorRoofShortPrefab;
                     cliff = moduleCatalog.CliffSmallPrefab;
+                    terraceHalfWidth = 4.2f;
                     break;
                 default:
                     return;
             }
 
             const float roofBaseY = 5.55f;
-            const float cliffBaseY = -0.55f;
+            const float cliffTopY = -0.5f;
             Vector3 position = placed.LocalPosition;
             Quaternion rotation = placed.LocalRotation;
             float roofScale = placed.Spec.Kind == DungeonModuleKind.Corridor ? 1f : cosmeticRng.Range(0.88f, 1.18f);
             Vector3 roofPos = position + Vector3.up * (roofBaseY * (1f - roofScale));
             Place(roof, exteriorRoot, exteriorRoot, roofPos, rotation, new Vector3(1f, roofScale, 1f));
 
-            // Two 6 m cliff tops cover the full length of a rotated 12 m corridor.
-            Vector3 offset = longCorridor ? rotation * (Vector3.forward * 3f) : Vector3.zero;
-            float cliffScaleA = cosmeticRng.Range(0.85f, 1.25f);
-            Vector3 cliffPosA = position - offset + Vector3.up * (cliffBaseY * (1f - cliffScaleA));
-            Place(cliff, exteriorRoot, exteriorRoot, cliffPosA, rotation, new Vector3(1f, cliffScaleA, 1f));
-            if (longCorridor)
-            {
-                float cliffScaleB = cosmeticRng.Range(0.85f, 1.25f);
-                Vector3 cliffPosB = position + offset + Vector3.up * (cliffBaseY * (1f - cliffScaleB));
-                Place(cliff, exteriorRoot, exteriorRoot, cliffPosB, rotation, new Vector3(1f, cliffScaleB, 1f));
-            }
+            // build_cliffs.py guarantees a flat square inside the irregular rim.
+            // Fit both local axes before rotation, including the full length of long corridors.
+            Vector3 half = bounds.extents;
+            float margin = Mathf.Max(1.2f, Mathf.Min(half.x, half.z) * 0.25f);
+            float depthScale = cosmeticRng.Range(0.85f, 1.25f);
+            Vector3 scale = new Vector3((half.x + margin) / terraceHalfWidth, depthScale,
+                (half.z + margin) / terraceHalfWidth);
+            // Stagger overlapping rims slightly within the 0.6 m floor slab to avoid z-fighting.
+            float surfaceY = bounds.min.y + cliffTopY - 0.005f * (placed.Index % 12);
+            Vector3 center = new Vector3(bounds.center.x, surfaceY - cliffTopY * depthScale, bounds.center.z);
+            Place(cliff, exteriorRoot, exteriorRoot, position + rotation * center, rotation, scale);
         }
 
         private void BuildDungeonRoom(ArafDungeonModule module, PlacedModule placed, Transform root, int index)

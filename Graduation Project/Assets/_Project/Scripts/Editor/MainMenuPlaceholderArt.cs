@@ -9,7 +9,7 @@ namespace RetroFPS.Editor
     public static class MainMenuPlaceholderArt
     {
         /// <summary>Folder containing replaceable generated PNGs.</summary>
-        public static string Folder => "Assets/_Project/Art/UI/MainMenu/Placeholder";
+        public static string Folder => "Assets/_Project/Art/Textures/UI/MainMenu";
 
         /// <summary>Creates all missing textures and normalizes their UI import settings.</summary>
         public static void Generate()

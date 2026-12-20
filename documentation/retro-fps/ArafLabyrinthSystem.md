@@ -265,8 +265,8 @@ ArafArenaEnemyActivator düşman davranışı bağdaştırıcısıdır (bağland
 - Açık: gerçek girdiyle elle oynanış testi yapılmadı (betikli ışınlama/öldürme). Düşman AI oturumunun `IHuntableEnemy`'si bağlanınca yalnızca `ArafArenaEnemyActivator` değişecek.
 
 ### Yer tutucu dokular (2026-11-27)
-- `ArafPlaceholderTextures` (Editor) 128 px nokta filtreli PNG üretir: `Data/Araf/Textures/Tex_Araf_Floor.png`, `Tex_Araf_Wall.png`, `Tex_Araf_DoorStone.png`. **Dosya varsa üzerine yazmaz**: kullanıcı dokusu aynı adla konur. Menü: `RetroFPS/Araf/Apply Placeholder Textures`; ArafSceneBuilder da çağırır.
-- Shader `RetroFPS/Araf/TriplanarLit` (`Art/Shaders/Araf_TriplanarLit.shader`): dünya uzayı triplanar URP Lit (Forward+, UniversalForwardOnly). Kit parçaları ölçeklenmiş küp olduğu için UV yerine dünya konumu; `_TileSize` = doku başına metre (zemin/duvar 4 m, kapı 2 m → 32 px/m).
+- `ArafPlaceholderTextures` (Editor) 128 px nokta filtreli PNG üretir: `Art/Textures/Araf/Tex_Araf_Floor.png`, `Tex_Araf_Wall.png`, `Tex_Araf_DoorStone.png`. **Dosya varsa üzerine yazmaz**: kullanıcı dokusu aynı adla konur. Menü: `RetroFPS/Araf/Apply Placeholder Textures`; ArafSceneBuilder da çağırır.
+- *(Güncelleme: `Art/Shaders/Araf_TriplanarLit.shader` kullanılmadığı için kaldırıldı; yerine aşağıdaki bölümde anlatılan standart URP Lit taş materyalleri kullanılmaktadır.)*
 - Araf kit/oda parçaları `Mat_Araf_Wall` kullanır. `Mat_Araf_Bone` kuledeki `Judge_ArenaAmmoCache`'te de kullanıldığı için dokusuz URP Lit bırakıldı (kule değişmesin).
 - Doğrulama: derleme temiz, materyaller bağlı, kule rengi aynı. Kanıt `production/qa/evidence/araf-tex-0*.png`. Araf genel olarak karanlık; ışıksız koridorlarda dokular zor okunuyor (ışık seviyesi konusu).
 
@@ -276,7 +276,7 @@ ArafArenaEnemyActivator düşman davranışı bağdaştırıcısıdır (bağland
 
 This replaces the placeholder texture generation and triplanar material setup described above for the modular dungeon. `ArafPlaceholderTextures.Apply(wall, floor, doorStone)` binds existing main-world maps; `ApplyAll()` also creates missing Araf materials, including Ceiling and Pillar, and saves only the materials it updates. The existing Apply Placeholder Textures menu calls `ApplyAll()`.
 
-All textures are under `Assets/_Project/Materials/MaterialTests/`; each set uses `<stem>.png`, `<stem>_n.png`, and `<stem>_AO.png`.
+All textures are under `Assets/_Project/Art/Textures/Environment/`; each set uses `<stem>.png`, `<stem>_n.png`, and `<stem>_AO.png`.
 
 | Araf material | Texture stem | Smoothness | RGB tint |
 | --- | --- | --- | --- |
@@ -335,6 +335,7 @@ Mevcut Araf oynanış mantığının tamamı (Merkez Hub + 3 Kanat + yüzen ada 
 - **Düzenlenebilir Placeholder Prefab Aracı (`Scripts/Editor/ArafDungeonPrefabBuilder.cs`):**
   - `RetroFPS/Araf/Build Dungeon Prefabs (Missing Only)` — `Prefabs/Araf/Dungeon/` altında 13 düzenlenebilir `.prefab` (`Visual/` / `Sockets/` / `Anchors/` hiyerarşisi) ve `Data/Araf/ArafModuleCatalog_Default.asset` üretir; **var olan (kullanıcı tarafından düzenlenmiş) prefabların asla üzerine yazmaz**.
   - `RetroFPS/Araf/Wire Modular Dungeon To Araf Scene` — `Araf.unity` içindeki `ArafLabyrinthDirector.moduleCatalog` alanına kataloğu bağlar.
-  - Çalışma zamanında (`moduleCatalog != null`) kodla hiçbir model üretilmez veya ölçeklenmez; yalnızca prefablar `Vector3.one` ile `Instantiate` edilir. `moduleCatalog == null` iken eski ızgara yolu geriye dönük uyumluluk için korunur.
+  - Modüler yolda oynanabilir modüller birim ölçekte kalır. `BuildModuleExterior` her modülün altına tek bir dekoratif kaya yerleştirir. `moduleCatalog == null` iken eski ızgara yolu geriye dönük uyumluluk için korunur.
+  - `AssetCreation/Araf/build_cliffs.py` ile üretilen Small, Medium ve Large FBX modellerinin Y = −0,50 m düzlemindeki güvenli kare yarı genişlikleri sırasıyla 4,2 / 7,8 / 15 m’dir. Kaya, yerel sınırların her kenarında en az 1,2 m pay bırakacak şekilde ölçeklenir ve modülle birlikte döner. Kaya tepesi 0,6 m kalınlığındaki zemine 4,5–10 cm girer.
 - **Sistem Entegrasyonu:** `ArafLabyrinthDirector`, `ArafThreatPlanner` (`PickDungeonPatrolModules`, `PickDungeonWaveModules`), `ArafIslandThreatPlanner` (`ArafDungeonWorldLayout` aşırı yüklemesi), `ArafThreatDirector`, `ArafSafeGround` ve `ArafVoidFall` modüler dungeon modunu sıfır GC ile destekler.
 - **Doğrulama:** `ArafDungeonGeneratorTests` (determinizm, 1.000 seed stres testi, 0 çakışma, `<0.001 m` soket hizalama, saf ağaç, 0 B GC `BuildReturnPath`) ve `ArafDungeonThreatPlannerTests` (devriye/dalga/ada planlayıcıları, 0 B GC) — 7/7 NUnit testi geçti; `Gemini Hydrogen High` çapraz inceleme PASS.

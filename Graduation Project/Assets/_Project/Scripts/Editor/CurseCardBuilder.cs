@@ -16,7 +16,7 @@ namespace RetroFPS.Editor
         private const string CardDir = "Assets/_Project/Data/Araf/Cards";
         private const string CatalogPath = CardDir + "/CardCatalog_Default.asset";
         private const string PrefabPath = "Assets/_Project/Prefabs/Araf/CardAltar.prefab";
-        private const string MaterialDir = "Assets/_Project/Data/Materials/Araf";
+        private const string MaterialDir = "Assets/_Project/Art/Materials/Araf";
         private const string ScenePath = "Assets/Scenes/Araf.unity";
 
         /// <summary>Updates card assets and the altar, then wires the Araf scene.</summary>

@@ -71,6 +71,7 @@ tags:
 
 ## 5. SİNAPTİK BİLGİ MERKEZİ BAĞLANTILARI
 Herhangi bir sisteme müdahale etmeden önce ilgili sinaptik düğümü mutlaka inceleyin:
+- [[ProjectFileMap]] ➔ Tüm repo ve Unity `Assets/_Project/` klasör / varlık haritası
 - [[CodebaseDependencyGraph]] ➔ Tüm C# scriptlerinin bağımlılık ve olay haritası
 - [[PlayerSubsystemArchitecture]] ➔ Oyuncu hareket, kamera, can ve parry mimarisi
 - [[WeaponArsenalArchitecture]] ➔ Silah tabanı, viewmodel ve silah değiştirici

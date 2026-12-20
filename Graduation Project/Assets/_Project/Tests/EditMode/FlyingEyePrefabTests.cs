@@ -139,7 +139,7 @@ namespace RetroFPS.Tests.EditMode
         {
             Assert.That(renderer, Is.Not.Null);
             Assert.That(renderer.sharedMaterial, Is.Not.Null);
-            Assert.That(AssetDatabase.GetAssetPath(renderer.sharedMaterial), Does.StartWith("Assets/_Project/Art/Enemies/FlyingEye/Placeholder/"));
+            Assert.That(AssetDatabase.GetAssetPath(renderer.sharedMaterial), Does.StartWith("Assets/_Project/Art/Materials/Enemies/FlyingEye/"));
             Assert.That(renderer.sharedMaterial.shader.name, Is.EqualTo("Universal Render Pipeline/Unlit"));
         }
     }

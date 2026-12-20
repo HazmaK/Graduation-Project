@@ -11,7 +11,7 @@ namespace RetroFPS.Editor
     public static class FlyingEyeBuilder
     {
         private const string PrefabPath = "Assets/_Project/Prefabs/Enemies/Enemy_FlyingEye_Watcher.prefab";
-        private const string MaterialDirectory = "Assets/_Project/Art/Enemies/FlyingEye/Placeholder";
+        private const string MaterialDirectory = "Assets/_Project/Art/Materials/Enemies/FlyingEye";
         private static readonly string[] ArtNames =
         {
             "Body_Sclera", "Eye_Iris", "Pupil_Visual", "Horn_Top", "Horn_L", "Horn_R",

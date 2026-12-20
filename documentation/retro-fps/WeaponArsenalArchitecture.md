@@ -119,7 +119,7 @@ namespace RetroFPS
 - **Cephane Türleri (`AmmoType`):** `Bolts` (Arbalest, Max 120, Başlangıç 60) ve `Shells` (Pompalı, Max 32, Başlangıç 16).
 - **Kuru Tetik (Dry Fire):** Cephane tükendiğinde silah ateş etmez; boş tetik düşme sesi (`CombatAudio.PlayDryFire`) çalar.
 - **Dinamik Düşüş Döngüsü (`EnemyAmmoDropper`):** DOOM Eternal esintili kaynak mekaniği; kritik veya yakın dövüşle öldürülen düşmanlar daha bol cephane düşürür. Oyuncunun hangi cephanesi azsa düşüş algoritması o türe öncelik tanır.
-- **Arayüz (`AmmoHUD`):** Ekranın sağ alt köşesinde aktif silahın cephane sayısını, parlayan retro renk paletini ve doluluk barını sıfır GC tahsisiyle sunar.
+- **Arayüz (`UI/HUD/`):** Eski `Scripts/UI/AmmoHUD.cs` kaldırıldı ve yerini UGUI CombatHud (`UI/HUD/` altındaki `WeaponAmmoHudView`) aldı (bkz. [[CombatHudArchitecture]]). Ekranın sağ alt köşesinde aktif silahın cephane sayısını, parlayan retro renk paletini ve doluluk barını sıfır GC tahsisiyle sunar.
 
 ### 4. `ExecutionerBladeWeapon.cs` (Cellat Kılıcı - Slot 2)
 Tempo ve infaz odaklı yakın dövüş silahıdır; ücretsiz DPS, dokunulmazlık, ücretsiz iyileşme döngüsü veya kalıcı sersemletme sunmaz. Hareket hızı, ateşli silahlarla hedef yumuşatma ve yükseklik üzerinden ödüllendirir. İç durumu `BladeComboState`, `BladeSpeedEdge`, `SlamImpactScaling` ve `BloodHarvestTracker` POCO sınıflarında tutulur.
@@ -175,7 +175,7 @@ Tempo ve infaz odaklı yakın dövüş silahıdır; ücretsiz DPS, dokunulmazlı
 - **Recoil Spring (Dinamik Yay):** `AddRecoil` / `AddDamageFlinch` altı `Spring`'in yer değiştirmesini ekler; yaylar `recoilFrequency = 9 Hz`, `recoilDamping = 0.5` ile hafif overshoot yaparak döner.
 - **Dikey Atalet, İniş ve Equip:** Havadaki dikey hıza göre ofset, `OnLanded`/`OnJumped` ile çökme, `OnEquip` → `PlayEquip()` ile 0.16s'lik aşağıdan kalkış animasyonu. Tüm ofsetler `ComposePose()` içinde tek seferde transform'a yazılır. Ayrıntı: [[GameFeelArchitecture]].
 - **Kılıç Savuruşları (`MeleeSwingCurve.cs`, 2026-11-20):** Beş `TriggerMelee*` çağrısı artık birer `SwingProfile` oynatır (Inspector: "Melee Swings"). Profil üç anahtardan oluşur — `chamber` (hazırlık), `contact` (temas, yolun ortası), `follow` (savuruş sonu) — her anahtar kamera uzayında **rest'e göre sap ofseti + bıçak yönü**dür. Fazlar: windup (o anki pozdan hazırlığa, ani zıplama yok) → strike (easeOutCubic, temastan geçen eğri) → hold → recovery (rest'e easeInOutCubic). Bıçağın kendi ekseni etrafındaki dönüşü yazılmaz: kesici kenar (+X) her anahtarda hareket yönüne çevrilir; `roll` yassı yüzü göstermek için ek açı verir. Yaylar kameranın önünden geçecek şekilde tasarlandı ki temas anında bıçak nişangahın içinden geçsin. Saf C# (`MeleeSwingCurve`), testler: `MeleeSwingCurveTests`. Dikkat: profiller `Player.prefab`'a serileşir; koddaki varsayılanı değiştirmek prefabı güncellemez.
-- **Kılıç modeli:** `Prefabs/Weapons/sword1.fbx` (Maya'da 3.86 cm çıktı → import Scale Factor 26 ≈ 1 m), `Weapon_Greatsword/Model` ölçek 0.8, sap merkezi silah orijininde. Rest: (0.22, −0.29, 0.55).
+- **Kılıç modeli:** `Art/Models/Weapons/sword1.fbx` (Maya'da 3.86 cm çıktı → import Scale Factor 26 ≈ 1 m), `Weapon_Greatsword/Model` ölçek 0.8, sap merkezi silah orijininde. Rest: (0.22, −0.29, 0.55).
 
 ---
 

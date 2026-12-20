@@ -112,14 +112,14 @@ stateDiagram-v2
 
 ### Otomatik Kurulum: `ArafSceneBuilder` (Editor)
 - Menü: **RetroFPS ▸ Build Araf Scene + RunDirector** (`Scripts/Editor/ArafSceneBuilder.cs`, `BuildAll()`; idempotent, tekrar çalıştırılabilir).
-- Üretir: `Assets/_Project/Prefabs/Systems/RunDirector.prefab` (RunDirector + ArafTransition), `Assets/_Project/Data/Materials/Araf/` (Bone, Floor, emisif Portal), `Assets/Scenes/Araf.unity` (Araf artık prosedürel labirent — ayrıntılar [[ArafLabyrinthSystem]]; portal yalnızca çıkış odasında, muhafızlar ölünce açılır), Build Settings kaydı ve `TestLevel_Gauntlet`'e RunDirector örneği.
+- Üretir: `Assets/_Project/Prefabs/Systems/RunDirector.prefab` (RunDirector + ArafTransition), `Assets/_Project/Art/Materials/Araf/` (Bone, Floor, emisif Portal), `Assets/Scenes/Araf.unity` (Araf artık prosedürel labirent — ayrıntılar [[ArafLabyrinthSystem]]; portal yalnızca çıkış odasında, muhafızlar ölünce açılır), Build Settings kaydı ve `TestLevel_Gauntlet`'e RunDirector örneği.
 - Düşmanlar Araf'ta `WaveSpawnDirector` olmadan, kendi idle/patrol durumlarıyla çalışır.
 - **Doğrulama (2026-11-11, Play Mode):** İlk ölüm → `InAraf` (Y≈1000, aktif sahne Araf, kızıl sis) → portal → `Tower`; ikinci ölüm → `TrueDeath`. Karşılaşma ortasında ölüm → kaçışta oyuncu odanın `retryCheckpoint`'inde dirilir, karşılaşma 1. dalgadan yeniden başlar ve `RunEvents.ActiveEncounter` olarak yeniden kaydolur.
 
 ### Faz 2 — Araf Sınavı (2026-11-11)
 - **Araf Labirenti:** Araf artık prosedürel labirent — ayrıntılar [[ArafLabyrinthSystem]]; portal yalnızca çıkış odasında, muhafızlar ölünce açılır. Eski `ArafTrial` ve aday noktaları kaldırılmıştır.
 - **Elit Ölçeklendirme (`IEliteScalable`):** `Core/Interfaces` altında; `BasicEnemyAI` ve `FlyingEyeAI` uygular: hasar ×1.4, hız ×1.4, can ×1.25; temel değerler saklanır, üst üste binmez, `OnSpawnFromDirector`'da sıfırlanır.
-- **Run Arayüzü (`RunHUD`):** `Scripts/UI/RunHUD.cs` (OnGUI, sıfır GC); Araf hakkı (HAZIR/KULLANILDI), Araf'tayken görev metni; F3 ile seed / kat / run süresi debug paneli.
+- **Run Arayüzü (`RunHUD` — kaldırıldı):** Eski `Scripts/UI/RunHUD.cs` (OnGUI) kaldırıldı ve yerini `UI/HUD/` altındaki UGUI CombatHud (`EncounterRunHudView`) aldı (bkz. [[CombatHudArchitecture]]).
 
 ### Sonraki Fazlar
 - **Faz 2:** Tamamlandı (Seed'li `RunRandom`, `WaveSetPool`, `RunHUD`).

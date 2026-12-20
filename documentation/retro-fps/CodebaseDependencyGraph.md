@@ -89,7 +89,7 @@ flowchart TD
     subgraph UI_SYS["🖥️ Arayüz Katmanı"]
         HUD["CrosshairHUD (Dinamik Nişangah)"]
         DebugHUD["PlayerDebugHUD (Hız, State, FPS)"]
-        AmmoHUD["AmmoHUD (Retro Cephane Paneli)"]
+        AmmoHUD["WeaponAmmoHudView (UI/HUD/, eski AmmoHUD kaldırıldı)"]
     end
 
     subgraph LOC["🌐 Yerelleştirme Sözleşmesi (Core)"]
@@ -186,7 +186,7 @@ flowchart TD
 | **Encounter** | `WaveSpawnDirector`, `EncounterArea`, `EncounterTriggerVolume`, `EncounterSpawnPoint`, `OccultSpawnTelegraph` | `IEncounterEnemy`, `CombatAudio` | `OnWaveStarted`, `OnWaveCompleted`, `OnEncounterCleared` |
 | **Feedback/VFX**| `CombatVFXManager`, `BloodDecalManager`, `HitstopManager`, `DamageNumberSystem`, `CombatAudio`, `ParryVFX` | Yok (Statik Tekil Yönetici / Olay Temelli Dinleyici) | Bağımsız havuzlanmış parçacık ve ses üretimi |
 | **Pickups/Loot**| `HealthOrb`, `HealthOrbManager`, `EnemyHealthDropper`, `AmmoPickup`, `EnemyAmmoDropper` | `PlayerHealth`, `PlayerAmmoInventory`, `DamageNumberSystem`, `CombatAudio` | `TryDropOrbs`, `OnHealed`, `SpawnHealNumber`, `AddAmmo` |
-| **UI** | `CrosshairHUD`, `PlayerDebugHUD`, `AmmoHUD` | `WeaponController`, `PlayerMovement`, `PlayerHealth`, `PlayerAmmoInventory`, `CombatAudio` | `WeaponController.OnWeaponHit`, `CombatEvents.OnEnemyKilled`, `PlayerAmmoInventory.OnAmmoChanged` dinler |
+| **UI** | `CrosshairHUD`, `PlayerDebugHUD`, `UI/HUD/` (`WeaponAmmoHudView`; eski `AmmoHUD` kaldırıldı) | `WeaponController`, `PlayerMovement`, `PlayerHealth`, `PlayerAmmoInventory`, `CombatAudio` | `WeaponController.OnWeaponHit`, `CombatEvents.OnEnemyKilled`, `PlayerAmmoInventory.OnAmmoChanged` dinler |
 
 ---
 

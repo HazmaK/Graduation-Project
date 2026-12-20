@@ -22,7 +22,7 @@ MonoBehaviour:
   - 115
   - 90
   - 70
-  fogColor: {r: 0.1, g: 0.05, b: 0.16, a: 1}
+  fogColor: {r: 0.09, g: 0.075, b: 0.12, a: 1}
   debrisCount: 40
   debrisMargin: 25
   debrisShellThickness: 60
