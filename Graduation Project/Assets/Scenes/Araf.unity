@@ -20,7 +20,7 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 20
   m_LinearFogEnd: 140
-  m_AmbientSkyColor: {r: 0.09, g: 0.06, b: 0.14, a: 1}
+  m_AmbientSkyColor: {r: 0.24, g: 0.19, b: 0.36, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
@@ -336,6 +336,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e90112ac2ada9cb4ab048bbbca1648d8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Run.Labyrinth.ArafLabyrinthDirector
+  moduleCatalog: {fileID: 11400000, guid: f132956df5eb3f2478df2c22e4a1f525, type: 2}
+  dungeonSettings:
+    wingCount: 3
+    wingHeightOffsets:
+    - 2.4
+    - -3.2
+    - 4
+    hubCalmRooms: 2
+    hubCorridorBudget: 4
+    wingCalmRooms: 1
+    wingOptionalArenas: 1
+    wingCorridorBudget: 6
+    minSealDepth: 3
+    maxRetries: 24
+    overlapTolerance: 0.05
+    platformsMin: 4
+    platformsMax: 6
+    platformSize: 5
+    gapMin: 2
+    gapMax: 3.5
+    maxRisePerHop: 0.8
+    lateralJitter: 1.5
   world:
     hub:
       width: 7
@@ -510,17 +532,17 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 0.55, g: 0.42, b: 0.9, a: 1}
-  m_Intensity: 0.35
+  m_Color: {r: 0.82, g: 0.75, b: 1, a: 1}
+  m_Intensity: 1.65
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 0
+    m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 1
+    m_Strength: 0.55
     m_Bias: 0.05
     m_NormalBias: 0.4
     m_NearPlane: 0.2

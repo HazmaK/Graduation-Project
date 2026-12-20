@@ -10,6 +10,8 @@ namespace RetroFPS.Run.Labyrinth
     [DisallowMultipleComponent]
     public class ArafLabyrinthDirector : MonoBehaviour
     {
+        [SerializeField] private ArafModuleCatalog moduleCatalog;
+        [SerializeField] private ArafDungeonSettings dungeonSettings = new ArafDungeonSettings();
         [SerializeField] private ArafWorldSettings world = new ArafWorldSettings();
         [SerializeField, HideInInspector] private LabyrinthSettings settings = new LabyrinthSettings();
         [SerializeField] private LabyrinthKit kit;
@@ -26,6 +28,8 @@ namespace RetroFPS.Run.Labyrinth
         [SerializeField] private float eliteHealth = 1.25f;
         [SerializeField] private bool logGeneration = true;
 
+        private ArafDungeonWorldLayout _dungeonWorld;
+        private int[] _slotModuleIndices;
         private ArafWorldLayout _world;
         private LabyrinthLayout _layout;
         private Transform[] _sectionRoots;
@@ -53,8 +57,14 @@ namespace RetroFPS.Run.Labyrinth
 
         /// <summary>Üretilen çok bölümlü Araf dünyası; üretilmeden önce null.</summary>
         public ArafWorldLayout World => _world;
+        public ArafDungeonWorldLayout DungeonWorld => _dungeonWorld;
+        public bool IsModularDungeon => _dungeonWorld != null;
+        public DungeonSectionLayout GetDungeonSection(int section)
+            => IsModularDungeon && (uint)section < (uint)SectionCount ? _dungeonWorld.GetSection(section) : null;
+        public int GetSlotModuleIndex(int globalSlot)
+            => _slotModuleIndices != null && (uint)globalSlot < (uint)_slotModuleIndices.Length ? _slotModuleIndices[globalSlot] : -1;
         /// <summary>Dünyadaki bölüm sayısı (merkez dahil).</summary>
-        public int SectionCount => _world != null ? _world.SectionCount : 0;
+        public int SectionCount => IsModularDungeon ? _dungeonWorld.SectionCount : _world != null ? _world.SectionCount : 0;
         /// <summary>Belirtilen bölümün labirent yerleşimini döndürür.</summary>
         public LabyrinthLayout GetSectionLayout(int section)
             => _world != null && (uint)section < (uint)_world.SectionCount ? _world.GetSection(section).Layout : null;
@@ -73,7 +83,7 @@ namespace RetroFPS.Run.Labyrinth
         public float VoidHeightLocal => _worldBoundsLocal.min.y - 12f;
         /// <summary>Oyuncunun Araf'ta doğacağı dünya konumu.</summary>
         public Vector3 EntryPositionWorld
-            => _world != null ? _entryPositionWorld : (level != null && level.EntryPoint != null ? level.EntryPoint.position : transform.position);
+            => IsModularDungeon || _world != null ? _entryPositionWorld : (level != null && level.EntryPoint != null ? level.EntryPoint.position : transform.position);
 
         /// <summary>Üretilen merkez labirent hücre yerleşimi.</summary>
         public LabyrinthLayout Layout => _layout;
@@ -106,7 +116,9 @@ namespace RetroFPS.Run.Labyrinth
         private void Start()
         {
             if (level == null) level = GetComponent<ArafLevel>();
-            if (level == null || level.ContentRoot == null || kit == null || roomTable == null || world == null)
+            bool modular = moduleCatalog != null;
+            if (level == null || level.ContentRoot == null || roomTable == null ||
+                (modular ? dungeonSettings == null : kit == null || world == null))
             {
                 Debug.LogWarning("[ArafLabyrinthDirector] Seviye, içerik kökü, parça kiti, oda tablosu veya dünya ayarları eksik.", this);
                 return;
@@ -124,6 +136,11 @@ namespace RetroFPS.Run.Labyrinth
             }
 
             RunRandom layoutRng = RunEvents.GetStream(RunStream.ArafLayout);
+            if (modular)
+            {
+                StartModularDungeon(layoutRng, maxAwakening);
+                return;
+            }
             _world = ArafWorldGenerator.Generate(world, layoutRng);
             _layout = _world.Hub.Layout;
 
@@ -176,21 +193,7 @@ namespace RetroFPS.Run.Labyrinth
             _seals = new ArafSealTracker(pickedCount);
             _awakening = new ArafAwakening(maxAwakening);
 
-            Transform parent = level.ContentRoot.transform;
-            Transform previous = parent.Find("Labyrinth_Generated");
-            if (previous != null)
-            {
-                previous.gameObject.SetActive(false);
-                Destroy(previous.gameObject);
-            }
-            _generated = new GameObject("Labyrinth_Generated").transform;
-            _generated.SetParent(parent, false);
-            _generated.SetPositionAndRotation(transform.position, transform.rotation);
-
-            _slots = new ArafRoomSlot[totalRooms];
-            _slotBeacons = new ArafSealBeacon[totalRooms];
-            _slotLightPillars = new ArafSealLightPillar[totalRooms];
-            _sealRooms = new ArafSealRoom[totalRooms];
+            CreateGeneratedRoot(totalRooms);
 
             for (int s = 0; s < sectionCount; s++)
             {
@@ -232,6 +235,241 @@ namespace RetroFPS.Run.Labyrinth
             BuildHubPortal();
             MoveEntryPoint();
 
+            FinishGeneration(sectionCount);
+        }
+
+        private void CreateGeneratedRoot(int totalRooms)
+        {
+            Transform parent = level.ContentRoot.transform;
+            Transform previous = parent.Find("Labyrinth_Generated");
+            if (previous != null)
+            {
+                previous.gameObject.SetActive(false);
+                Destroy(previous.gameObject);
+            }
+            _generated = new GameObject("Labyrinth_Generated").transform;
+            _generated.SetParent(parent, false);
+            _generated.SetPositionAndRotation(transform.position, transform.rotation);
+
+            _slots = new ArafRoomSlot[totalRooms];
+            _slotBeacons = new ArafSealBeacon[totalRooms];
+            _slotLightPillars = new ArafSealLightPillar[totalRooms];
+            _sealRooms = new ArafSealRoom[totalRooms];
+        }
+
+        private void StartModularDungeon(RunRandom layoutRng, int maxAwakening)
+        {
+            DungeonModuleSet moduleSet = moduleCatalog.BuildModuleSet();
+            _dungeonWorld = ArafDungeonGenerator.Generate(dungeonSettings, moduleSet, layoutRng);
+            _worldBoundsLocal = _dungeonWorld.WorldBoundsLocal;
+            _sectionRoots = new Transform[SectionCount];
+            for (int s = 0; s < SectionCount; s++) _totalRooms += GetDungeonSection(s).RoomCount;
+
+            _slotSections = new int[_totalRooms];
+            _slotLocalIndices = new int[_totalRooms];
+            _slotModuleIndices = new int[_totalRooms];
+            _isSealSlot = new bool[_totalRooms];
+            int pickedCount = 0, slot = 0;
+            for (int s = 0; s < SectionCount; s++)
+            {
+                DungeonSectionLayout section = GetDungeonSection(s);
+                for (int r = 0; r < section.RoomCount; r++, slot++)
+                {
+                    int index = section.GetRoomModuleIndex(r);
+                    _slotSections[slot] = s;
+                    _slotLocalIndices[slot] = r;
+                    _slotModuleIndices[slot] = index;
+                    _isSealSlot[slot] = index == section.SealRoomModuleIndex;
+                    if (_isSealSlot[slot]) pickedCount++;
+                    if (section.GetModule(index).Spec.Kind == DungeonModuleKind.OptionalArena) _optionalArenaCount++;
+                }
+            }
+
+            _roomsRng = RunEvents.GetStream(RunStream.ArafRooms);
+            _seals = new ArafSealTracker(pickedCount);
+            _awakening = new ArafAwakening(maxAwakening);
+            RunEvents.CurrentRun?.CardOffers.ConfigureVisit(_seals.Total + _optionalArenaCount);
+            CreateGeneratedRoot(_totalRooms);
+
+            RunRandom cosmeticRng = RunEvents.GetStream(RunStream.Cosmetic);
+            slot = 0;
+            for (int s = 0; s < SectionCount; s++)
+            {
+                DungeonSectionLayout section = GetDungeonSection(s);
+                Transform root = new GameObject($"Section_{s}").transform;
+                root.SetParent(_generated, false);
+                root.localPosition = section.Origin;
+                _sectionRoots[s] = root;
+                Transform exteriorRoot = new GameObject("Exterior").transform;
+                exteriorRoot.SetParent(root, false);
+                for (int i = 0; i < section.ModuleCount; i++)
+                {
+                    PlacedModule placed = section.GetModule(i);
+                    BuildModuleExterior(placed, exteriorRoot, cosmeticRng);
+                    GameObject instance = Place(placed.Spec.Prefab.gameObject, root, root,
+                        placed.LocalPosition, placed.LocalRotation, Vector3.one);
+                    ArafDungeonModule module = instance.GetComponent<ArafDungeonModule>();
+                    for (int k = 0; k < placed.SocketCount; k++)
+                    {
+                        if (placed.Spec.GetSocket(k).Role == DungeonSocketRole.IslandMouth ||
+                            (placed.Index == 0 && k == section.EntranceMouthSocketIndex))
+                        {
+                            Place(moduleCatalog.IslandMouthArchPrefab, exteriorRoot, root, placed.GetSocketLocalPosition(k),
+                                Quaternion.LookRotation(Direction(placed.GetSocketWorldDir(k))), Vector3.one);
+                            continue;
+                        }
+                        if (placed.IsSocketConnected(k)) continue;
+                        Place(moduleCatalog.CapWallPrefab, instance.transform, root, placed.GetSocketLocalPosition(k),
+                            Quaternion.LookRotation(Direction(placed.GetSocketWorldDir(k))), Vector3.one);
+                    }
+                    if (section.IsHub && i == 0) BuildDungeonPortal(module, placed, root);
+                    if (slot < _totalRooms && _slotSections[slot] == s && _slotModuleIndices[slot] == i)
+                        BuildDungeonRoom(module, placed, root, slot++);
+                }
+            }
+
+            Transform islands = new GameObject("Islands").transform;
+            islands.SetParent(_generated, false);
+            for (int c = 0; c < _dungeonWorld.ChainCount; c++)
+            {
+                ArafIslandChain chain = _dungeonWorld.GetChain(c);
+                for (int p = 0; p < chain.PlatformCount; p++)
+                    Place(moduleCatalog.IslandPlatformPrefab, islands, _generated, chain.GetPlatform(p).Center,
+                        Quaternion.identity, Vector3.one);
+            }
+            FinishGeneration(SectionCount);
+        }
+
+        private void BuildModuleExterior(PlacedModule placed, Transform exteriorRoot, RunRandom cosmeticRng)
+        {
+            GameObject roof;
+            GameObject cliff;
+            bool longCorridor = false;
+            switch (placed.Spec.Kind)
+            {
+                case DungeonModuleKind.Hub:
+                case DungeonModuleKind.CalmRoom:
+                    roof = moduleCatalog.SmallUpperFloorPrefab;
+                    cliff = moduleCatalog.CliffMediumPrefab;
+                    break;
+                case DungeonModuleKind.OptionalArena:
+                    roof = moduleCatalog.MediumUpperFloorPrefab;
+                    cliff = moduleCatalog.CliffLargePrefab;
+                    break;
+                case DungeonModuleKind.SealArena:
+                    roof = moduleCatalog.LargeUpperFloorPrefab;
+                    cliff = moduleCatalog.CliffLargePrefab;
+                    break;
+                case DungeonModuleKind.Corridor:
+                    Vector3 size = placed.Spec.LocalBounds.size;
+                    longCorridor = Mathf.Max(size.x, size.z) > 8f;
+                    roof = longCorridor ? moduleCatalog.CorridorRoofLongPrefab : moduleCatalog.CorridorRoofShortPrefab;
+                    cliff = moduleCatalog.CliffSmallPrefab;
+                    break;
+                default:
+                    return;
+            }
+
+            const float roofBaseY = 5.55f;
+            const float cliffBaseY = -0.55f;
+            Vector3 position = placed.LocalPosition;
+            Quaternion rotation = placed.LocalRotation;
+            float roofScale = placed.Spec.Kind == DungeonModuleKind.Corridor ? 1f : cosmeticRng.Range(0.88f, 1.18f);
+            Vector3 roofPos = position + Vector3.up * (roofBaseY * (1f - roofScale));
+            Place(roof, exteriorRoot, exteriorRoot, roofPos, rotation, new Vector3(1f, roofScale, 1f));
+
+            // Two 6 m cliff tops cover the full length of a rotated 12 m corridor.
+            Vector3 offset = longCorridor ? rotation * (Vector3.forward * 3f) : Vector3.zero;
+            float cliffScaleA = cosmeticRng.Range(0.85f, 1.25f);
+            Vector3 cliffPosA = position - offset + Vector3.up * (cliffBaseY * (1f - cliffScaleA));
+            Place(cliff, exteriorRoot, exteriorRoot, cliffPosA, rotation, new Vector3(1f, cliffScaleA, 1f));
+            if (longCorridor)
+            {
+                float cliffScaleB = cosmeticRng.Range(0.85f, 1.25f);
+                Vector3 cliffPosB = position + offset + Vector3.up * (cliffBaseY * (1f - cliffScaleB));
+                Place(cliff, exteriorRoot, exteriorRoot, cliffPosB, rotation, new Vector3(1f, cliffScaleB, 1f));
+            }
+        }
+
+        private void BuildDungeonRoom(ArafDungeonModule module, PlacedModule placed, Transform root, int index)
+        {
+            ArafRoomRole role = _isSealSlot[index] ? ArafRoomRole.SealArena :
+                module.Kind == DungeonModuleKind.OptionalArena ? ArafRoomRole.OptionalArena : ArafRoomRole.Calm;
+            if (!module.TryGetComponent(out ArafRoomSlot slot)) slot = module.gameObject.AddComponent<ArafRoomSlot>();
+            _slots[index] = slot;
+            int connected = 0;
+            for (int k = 0; k < placed.SocketCount; k++)
+                if (placed.IsSocketConnected(k)) connected++;
+            var doors = new Doorway[connected];
+            var barriers = role == ArafRoomRole.Calm ? Array.Empty<GameObject>() : new GameObject[connected];
+            int d = 0;
+            for (int k = 0; k < placed.SocketCount; k++)
+            {
+                if (!placed.IsSocketConnected(k)) continue;
+                LabyrinthDir dir = placed.GetSocketWorldDir(k);
+                Vector3 point = placed.GetSocketLocalPosition(k);
+                Quaternion rotation = Quaternion.LookRotation(Direction(dir));
+                doors[d] = new Doorway(default, dir, point, rotation);
+                if (role != ArafRoomRole.Calm)
+                    barriers[d] = Place(moduleCatalog.DoorBarrierPrefab, slot.transform, root, point, rotation, Vector3.one);
+                d++;
+            }
+            slot.Initialize(index, new RoomSlotInfo(_slotLocalIndices[index], default, placed.Depth,
+                placed.LocalPosition, doors), barriers);
+
+            ArafArena arena = null;
+            if (role != ArafRoomRole.Calm && module.TryGetComponent(out arena))
+            {
+                float eyeHeight = Mathf.Min(_tuning != null ? _tuning.EyeHoverHeight : 3f, module.LocalBounds.max.y - 1.5f);
+                arena.Configure(role, roomTable.ArenaWaves, _awakeningProvider,
+                    eliteDamage, eliteSpeed, eliteHealth, _roomsRng, eyeHeight);
+                arena.OnStarted += HandleArenaStarted;
+                arena.OnCleared += HandleArenaCleared;
+            }
+            if (_isSealSlot[index])
+            {
+                if (module.TryGetComponent(out ArafSealRoom sealRoom))
+                {
+                    _sealRooms[index] = sealRoom;
+                    sealRoom.OnSealTaken += HandleSealTaken;
+                }
+                if (sealBeaconPrefab != null)
+                    _slotBeacons[index] = Instantiate(sealBeaconPrefab, slot.transform.position, slot.transform.rotation, slot.transform);
+                if (sealLightPillarPrefab != null)
+                {
+                    Transform anchor = module.LightPillarAnchor;
+                    Vector3 position = anchor != null ? anchor.position :
+                        slot.transform.TransformPoint(Vector3.up * (module.LocalBounds.max.y + 0.05f));
+                    _slotLightPillars[index] = Instantiate(sealLightPillarPrefab, position,
+                        anchor != null ? anchor.rotation : slot.transform.rotation, slot.transform);
+                }
+            }
+            module.TryGetComponent(out ArafRoom room);
+            slot.SetRoom(room, arena, role);
+            if (room != null) room.Activate(null, eliteDamage, eliteSpeed, eliteHealth);
+        }
+
+        private void BuildDungeonPortal(ArafDungeonModule hub, PlacedModule placed, Transform root)
+        {
+            Vector3 position = hub.PortalAnchor != null ? hub.PortalAnchor.position : hub.transform.position;
+            Quaternion facing = hub.transform.rotation;
+            for (int k = 0; k < placed.SocketCount; k++)
+            {
+                if (!placed.IsSocketConnected(k) && placed.Spec.GetSocket(k).Role != DungeonSocketRole.IslandMouth) continue;
+                facing = root.rotation * Quaternion.LookRotation(Direction(placed.GetSocketWorldDir(k)));
+                break;
+            }
+            if (hubPortalPrefab != null)
+            {
+                _hubPortal = Instantiate(hubPortalPrefab, position, facing, root);
+                _hubPortal.SetSealed(_seals == null || !_seals.IsComplete);
+            }
+            _entryPositionWorld = position + facing * Vector3.forward * 2.2f + Vector3.up * 0.1f;
+            if (level.EntryPoint != null) level.EntryPoint.SetPositionAndRotation(_entryPositionWorld, facing);
+        }
+
+        private void FinishGeneration(int sectionCount)
+        {
             RunEvents.RaiseArafSealsChanged(0, _seals.Total);
             RunEvents.RaiseArafAwakeningChanged(0);
 
@@ -661,11 +899,22 @@ namespace RetroFPS.Run.Labyrinth
 
         private void OnDrawGizmosSelected()
         {
-            if (_world == null && (world == null || world.Hub == null)) return;
+            if (!IsModularDungeon && _world == null && (world == null || world.Hub == null)) return;
             Matrix4x4 previous = Gizmos.matrix;
             Gizmos.matrix = transform.localToWorldMatrix;
             float wallHeight = kit != null ? kit.WallHeight : 5f;
-            if (_world != null)
+            if (IsModularDungeon)
+            {
+                Gizmos.color = Color.yellow;
+                Gizmos.DrawWireCube(_worldBoundsLocal.center, _worldBoundsLocal.size);
+                for (int s = 0; s < SectionCount; s++)
+                {
+                    DungeonSectionLayout section = GetDungeonSection(s);
+                    Gizmos.color = section.IsHub ? Color.green : Color.cyan;
+                    Gizmos.DrawWireCube(section.WorldBoundsLocal.center, section.WorldBoundsLocal.size);
+                }
+            }
+            else if (_world != null)
             {
                 Gizmos.color = Color.yellow;
                 Gizmos.DrawWireCube(_worldBoundsLocal.center, _worldBoundsLocal.size);

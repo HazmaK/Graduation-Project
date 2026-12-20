@@ -1,5 +1,6 @@
 using RetroFPS.Run.Labyrinth;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace RetroFPS.Run.Araf
 {
@@ -11,10 +12,17 @@ namespace RetroFPS.Run.Araf
         [SerializeField] private AudioSource stingSource;
         [SerializeField] private AudioClip awakeningSting;
         [SerializeField] private float fogLerpSeconds = 3f;
+        [SerializeField] private Color arafAmbientLight = new Color(0.24f, 0.19f, 0.36f);
+        [SerializeField, Min(150f)] private float arafFarClipPlane = 450f;
 
         private ArafLevel _level;
         private bool _inAraf;
         private bool _lerping;
+        private bool _hasSavedAmbient;
+        private AmbientMode _savedAmbientMode;
+        private Color _savedAmbientLight;
+        private Camera _savedCamera;
+        private float _savedFarClipPlane;
         private int _awakening;
         private float _elapsed;
         private float _fromStart;
@@ -39,6 +47,8 @@ namespace RetroFPS.Run.Araf
         private void OnDisable()
         {
             Unsubscribe();
+            RestoreAmbient();
+            RestoreFarClip();
             _inAraf = false;
             _lerping = false;
         }
@@ -64,12 +74,49 @@ namespace RetroFPS.Run.Araf
             GetFog(tuning, _awakening, out _toStart, out _toEnd);
             RenderSettings.fogStartDistance = _toStart;
             RenderSettings.fogEndDistance = _toEnd;
+            if (!_hasSavedAmbient)
+            {
+                _savedAmbientMode = RenderSettings.ambientMode;
+                _savedAmbientLight = RenderSettings.ambientLight;
+                _hasSavedAmbient = true;
+            }
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = arafAmbientLight;
+            ApplyFarClip();
         }
 
         private void HandleEscaped()
         {
+            RestoreAmbient();
+            RestoreFarClip();
             _inAraf = false;
             _lerping = false;
+        }
+
+        private void ApplyFarClip()
+        {
+            if (_savedCamera != null) return;
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            _savedCamera = cam;
+            _savedFarClipPlane = cam.farClipPlane;
+            if (cam.farClipPlane > arafFarClipPlane)
+                cam.farClipPlane = arafFarClipPlane;
+        }
+
+        private void RestoreFarClip()
+        {
+            if (_savedCamera == null) return;
+            _savedCamera.farClipPlane = _savedFarClipPlane;
+            _savedCamera = null;
+        }
+
+        private void RestoreAmbient()
+        {
+            if (!_hasSavedAmbient) return;
+            RenderSettings.ambientMode = _savedAmbientMode;
+            RenderSettings.ambientLight = _savedAmbientLight;
+            _hasSavedAmbient = false;
         }
 
         private void HandleAwakening(int level)

@@ -269,3 +269,72 @@ ArafArenaEnemyActivator düşman davranışı bağdaştırıcısıdır (bağland
 - Shader `RetroFPS/Araf/TriplanarLit` (`Art/Shaders/Araf_TriplanarLit.shader`): dünya uzayı triplanar URP Lit (Forward+, UniversalForwardOnly). Kit parçaları ölçeklenmiş küp olduğu için UV yerine dünya konumu; `_TileSize` = doku başına metre (zemin/duvar 4 m, kapı 2 m → 32 px/m).
 - Araf kit/oda parçaları `Mat_Araf_Wall` kullanır. `Mat_Araf_Bone` kuledeki `Judge_ArenaAmmoCache`'te de kullanıldığı için dokusuz URP Lit bırakıldı (kule değişmesin).
 - Doğrulama: derleme temiz, materyaller bağlı, kule rengi aynı. Kanıt `production/qa/evidence/araf-tex-0*.png`. Araf genel olarak karanlık; ışıksız koridorlarda dokular zor okunuyor (ışık seviyesi konusu).
+
+---
+
+### Main-world stone materials (2026-12-20)
+
+This replaces the placeholder texture generation and triplanar material setup described above for the modular dungeon. `ArafPlaceholderTextures.Apply(wall, floor, doorStone)` binds existing main-world maps; `ApplyAll()` also creates missing Araf materials, including Ceiling and Pillar, and saves only the materials it updates. The existing Apply Placeholder Textures menu calls `ApplyAll()`.
+
+All textures are under `Assets/_Project/Materials/MaterialTests/`; each set uses `<stem>.png`, `<stem>_n.png`, and `<stem>_AO.png`.
+
+| Araf material | Texture stem | Smoothness | RGB tint |
+| --- | --- | --- | --- |
+| Mat_Araf_Wall | Stone_tiled_bricks_26 | 0.095 | 0.78, 0.74, 0.86 |
+| Mat_Araf_Floor | Stone_tiled_bricks_12 | 0.02 | 0.68, 0.64, 0.78 |
+| Mat_Araf_Ceiling | Patterned_stone_06 | 0.04 | 0.66, 0.62, 0.76 |
+| Mat_Araf_Pillar | Patterned_stone_08 | 0 | 0.78, 0.74, 0.86 |
+| Mat_Araf_DoorStone | Stone_09 | 0.095 | 0.80, 0.76, 0.88 |
+
+Materials use standard `Universal Render Pipeline/Lit`, normal and occlusion maps/keywords, bump and occlusion strength 1, metallic 0, and texture scale (1,1). Shared texture import settings are preserved; Tower `Mat_L_*` materials are skipped, and `Mat_Araf_Bone` is not loaded by this workflow.
+
+`ArafDungeonPrefabBuilder.BuildAll` calls `ApplyAll()` before loading these five materials. Ceilings use Ceiling; corner and seal pillars use Pillar; walls/caps use Wall; floors use Floor; door barriers, island platforms, covers, plinths and pedestals use DoorStone. Box meshes retain metric UVs and calculated tangents: 3 m per tile by default, 2 m for door barriers. Existing prefabs remain protected by the Missing Only workflow; changed material assignments and UV meshes take effect on newly generated or explicitly rebuilt prefabs.
+
+Validation: both editor scripts compiled together using the installed Unity 6000.5.5f1 Roslyn compiler and the project's generated editor references/defines with `/warnaserror+`; exit code 0, no diagnostics. This is compilation evidence; no prefab regeneration or visual playtest was performed.
+
+### Height maps and modular torch lighting (2026-12-20)
+
+`Bind` now takes an explicit height texture path, binds `_ParallaxMap` with the same tiling as the other maps, enables `_PARALLAXMAP`, and sets `_Parallax` to 0.015 (floor: 0.01). All five filenames were checked on disk:
+
+| Material | Exact height filename |
+| --- | --- |
+| Wall | `Stone_tiled_bricks_26_H.png` |
+| Floor | `Stone_tiled_bricks_12_H 1.png` |
+| DoorStone | `Stone_09_H.png` |
+| Ceiling | `Patterned_stone_06_H.png` |
+| Pillar | `Patterned_stone_08_H.png` |
+
+The existing wall/floor map tiling (3,3) is preserved; other materials use (1,1). Tower `Mat_L_*` materials are still skipped before loading textures or modifying shader properties.
+
+`ArafDungeonPrefabBuilder` creates editable `Visual/Lighting` hierarchies for every room and corridor. Fixtures use collider-free box meshes, dark `Mat_Araf_TorchBracket` stone, emissive URP Lit `Mat_Araf_TorchFlame` violet flames, and shadowless point lights. Seal pillar braziers use a separate emissive `Mat_Araf_TorchEmberCrimson` asset so the crimson tint persists in saved prefabs.
+
+| Module | Fixtures and point lights (range / intensity) |
+| --- | --- |
+| Short | East wall, z=0; 11 / 3.2 |
+| Long | West z=-3, East z=3; 11 / 3.2 |
+| TurnL / JunctionT | North wall, x=0; 11 / 3.2 |
+| Cross | Hanging brazier (0,4.3,0); 12 / 3.5 |
+| Hub | Four corner-adjacent sconces (North/South x=+-4.8); 14 / 3.6. Crimson-violet accent (0,4.2,0); 10 / 2.4 |
+| Shrine | East/West wall; 12 / 3.2. Lilac altar glow (0,2.8,0); 12 / 3.8 |
+| Ossuary | North/East/West wall; 12 / 3.2 |
+| OptionalArena | East/West z=+-4; 16 / 4.2. Center fill (0,4.5,0); 18 / 2.6 |
+| SealArena | North x=+-6, East/West z=+-6; 18 / 4.8. Crimson pillar braziers (+-2.6,4.35,1.5); 12 / 3.5. Center fill (0,4.6,0); 22 / 3 |
+
+Wall fixture roots sit at y=2.7, `WallThickness + 0.08` inward from the module's outer edge and face inward. A builder guard rejects any sconce overlapping a doorway's clear opening. Fixture backplates leave 0.02 m clearance from the inner wall face.
+
+Application: run Apply Placeholder Textures to update existing materials; explicitly Rebuild Dungeon Prefabs to regenerate existing placeholders with lighting. Missing Only retains its protection of existing prefab edits. No scene changes are required by the builder update.
+
+Validation: the two updated editor scripts compiled together with the installed Unity 6000.5.5f1 Roslyn compiler, generated editor references/defines/analyzers, and `/warnaserror+`, with no diagnostics. Generated response file and assembly: `Graduation Project/Temp/ArafLightingVerification/`. Prefab regeneration and visual playtesting were not performed.
+
+## Modüler Prefab Dungeon Sistemi (2026-12-20 — Kodlandı ve Doğrulandı)
+
+Mevcut Araf oynanış mantığının tamamı (Merkez Hub + 3 Kanat + yüzen ada parkurları, 3 mühür, Uyanış 0–3, Araf Yarası, dalgalı arenalar, Shrine/Ossuary sakin odaları, kart sunakları, ses/ışık işaretçileri, boşluğa düşme, menekşe atmosfer/sis, çalışma zamanı NavMesh) korunarak geometri üretimi **soket tabanlı düzenlenebilir prefab dungeon** mimarisine geçirildi.
+
+- **Sözleşme ve Modül Katmanı (`Scripts/Run/Labyrinth/Dungeon/`):** `DungeonModuleKind`, `DungeonSocketRole`, `SocketSpec`, `ModuleSpec`, `DungeonModuleSet`, `ArafDoorSocket` (6×5 m kapı kesiti, 90° saat yönünde hizalama), `ArafDungeonModule` (yerel AABB, soketler, devriye/sunak/portal/ışık sütunu ankrajları), `ArafModuleCatalog` (`ScriptableObject`).
+- **Saf C# Ağaç Üreteci (`ArafDungeonGenerator`, `ArafDungeonLayout`, `ArafDungeonSettings`):** Hub + 3 yüzen ada zinciri + 3 kanat saf ağaç (döngüsüz) dungeon üretimi; farklı oda boyutları (12×12, 18×18, 24×24 m) ve farklı koridor uzunlukları (6 m, 12 m, L, T, 4-yön); global AABB çakışma kontrolü, backtracking/retry ve kanat başına en derin dalda 1 `SealArena` garantisi; sıfır GC `DungeonSectionLayout.BuildReturnPath`.
+- **Düzenlenebilir Placeholder Prefab Aracı (`Scripts/Editor/ArafDungeonPrefabBuilder.cs`):**
+  - `RetroFPS/Araf/Build Dungeon Prefabs (Missing Only)` — `Prefabs/Araf/Dungeon/` altında 13 düzenlenebilir `.prefab` (`Visual/` / `Sockets/` / `Anchors/` hiyerarşisi) ve `Data/Araf/ArafModuleCatalog_Default.asset` üretir; **var olan (kullanıcı tarafından düzenlenmiş) prefabların asla üzerine yazmaz**.
+  - `RetroFPS/Araf/Wire Modular Dungeon To Araf Scene` — `Araf.unity` içindeki `ArafLabyrinthDirector.moduleCatalog` alanına kataloğu bağlar.
+  - Çalışma zamanında (`moduleCatalog != null`) kodla hiçbir model üretilmez veya ölçeklenmez; yalnızca prefablar `Vector3.one` ile `Instantiate` edilir. `moduleCatalog == null` iken eski ızgara yolu geriye dönük uyumluluk için korunur.
+- **Sistem Entegrasyonu:** `ArafLabyrinthDirector`, `ArafThreatPlanner` (`PickDungeonPatrolModules`, `PickDungeonWaveModules`), `ArafIslandThreatPlanner` (`ArafDungeonWorldLayout` aşırı yüklemesi), `ArafThreatDirector`, `ArafSafeGround` ve `ArafVoidFall` modüler dungeon modunu sıfır GC ile destekler.
+- **Doğrulama:** `ArafDungeonGeneratorTests` (determinizm, 1.000 seed stres testi, 0 çakışma, `<0.001 m` soket hizalama, saf ağaç, 0 B GC `BuildReturnPath`) ve `ArafDungeonThreatPlannerTests` (devriye/dalga/ada planlayıcıları, 0 B GC) — 7/7 NUnit testi geçti; `Gemini Hydrogen High` çapraz inceleme PASS.

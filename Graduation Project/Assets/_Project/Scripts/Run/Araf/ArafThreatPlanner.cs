@@ -7,6 +7,89 @@ namespace RetroFPS.Run.Araf
     /// <summary>Plans deterministic threat cells using only caller-owned buffers.</summary>
     public static class ArafThreatPlanner
     {
+        public static int PickDungeonPatrolModules(DungeonSectionLayout section, Vector3 avoidLocal,
+            float minDistance, RunRandom rng, int[] results, int count)
+        {
+            if (section == null || rng == null || results == null || count <= 0) return 0;
+            int limit = Math.Min(count, results.Length);
+            float distance = Mathf.Max(0f, minDistance);
+            int first = section.EntranceMouthSocketIndex >= 0 ? 1 : 0;
+            int picked = 0;
+            while (picked < limit)
+            {
+                int best = -1, ties = 0;
+                float bestDistance = -1f;
+                for (int i = first; i < section.ModuleCount; i++)
+                {
+                    PlacedModule module = section.GetModule(i);
+                    if (!EligibleCorridor(module, avoidLocal, distance * distance)) continue;
+                    float nearest = float.MaxValue;
+                    for (int j = 0; j < picked; j++)
+                    {
+                        Vector3 delta = module.LocalPosition - section.GetModule(results[j]).LocalPosition;
+                        nearest = Mathf.Min(nearest, delta.sqrMagnitude);
+                    }
+                    if (nearest == 0f) continue;
+                    if (nearest > bestDistance)
+                    {
+                        bestDistance = nearest;
+                        best = i;
+                        ties = 1;
+                    }
+                    else if (nearest == bestDistance && rng.Range(0, ++ties) == 0) best = i;
+                }
+                if (best < 0) break;
+                results[picked++] = best;
+            }
+            return picked;
+        }
+
+        public static int PickDungeonWaveModules(DungeonSectionLayout section, int[] path, int pathLength,
+            Vector3 avoidLocal, float minDistance, RunRandom rng, int[] results, int count)
+        {
+            if (section == null || path == null || results == null || rng == null || count <= 0) return 0;
+            int length = Math.Min(pathLength, path.Length);
+            if (length <= 0) return 0;
+            int limit = Math.Min(count, results.Length);
+            float distance = Mathf.Max(0f, minDistance);
+            int picked = 0;
+            for (int pass = 0; pass < 2 && picked < limit; pass++)
+            {
+                int begin = pass == 0 ? Mathf.CeilToInt((length - 1) * 0.3f) : 0;
+                int end = pass == 0 ? Mathf.FloorToInt((length - 1) * 0.85f) : length - 1;
+                while (picked < limit)
+                {
+                    int best = -1, bestGap = 0, ties = 0;
+                    for (int i = begin; i <= end; i++)
+                    {
+                        int index = path[i];
+                        if (index <= 0 || index >= section.ModuleCount) continue;
+                        PlacedModule module = section.GetModule(index);
+                        if (!EligibleCorridor(module, avoidLocal, distance * distance)) continue;
+                        // Each edge of a return path decreases depth by one.
+                        int gap = int.MaxValue;
+                        for (int j = 0; j < picked; j++)
+                            gap = Math.Min(gap, Math.Abs(module.Depth - section.GetModule(results[j]).Depth));
+                        if (gap == 0) continue;
+                        if (gap > bestGap)
+                        {
+                            best = index;
+                            bestGap = gap;
+                            ties = 1;
+                        }
+                        else if (gap == bestGap && rng.Range(0, ++ties) == 0) best = index;
+                    }
+                    if (best < 0) break;
+                    results[picked++] = best;
+                }
+            }
+            return picked;
+        }
+
+        private static bool EligibleCorridor(PlacedModule module, Vector3 avoidLocal, float minSquared)
+            => module.Spec.Kind == DungeonModuleKind.Corridor &&
+               (module.LocalPosition - avoidLocal).sqrMagnitude >= minSquared;
+
         /// <summary>Picks distinct eligible corridors, maximizing minimum Manhattan grid distance to prior picks; ties use rng.</summary>
         public static int PickPatrolCells(LabyrinthLayout layout, Vector3 avoidLocal, float minDistance,
             RunRandom rng, GridPos[] results, int count)

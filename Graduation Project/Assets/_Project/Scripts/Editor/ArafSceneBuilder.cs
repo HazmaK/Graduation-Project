@@ -1060,9 +1060,10 @@ namespace RetroFPS.Editor
             rimGo.transform.localRotation = Quaternion.LookRotation(-sunDir, Vector3.up);
             Light rimLight = rimGo.AddComponent<Light>();
             rimLight.type = LightType.Directional;
-            rimLight.color = new Color(0.55f, 0.42f, 0.9f);
-            rimLight.intensity = 0.35f;
-            rimLight.shadows = LightShadows.None;
+            rimLight.color = new Color(0.82f, 0.75f, 1f);
+            rimLight.intensity = 1.65f;
+            rimLight.shadows = LightShadows.Soft;
+            rimLight.shadowStrength = 0.55f;
         }
 
         private static Vector3 SunDirection()
@@ -1429,7 +1430,7 @@ namespace RetroFPS.Editor
             RenderSettings.fogStartDistance = 20f;
             RenderSettings.fogEndDistance = 140f;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.09f, 0.06f, 0.14f);
+            RenderSettings.ambientLight = new Color(0.24f, 0.19f, 0.36f);
 
             Shader skyShader = Shader.Find("Skybox/Panoramic");
             if (skyShader != null)

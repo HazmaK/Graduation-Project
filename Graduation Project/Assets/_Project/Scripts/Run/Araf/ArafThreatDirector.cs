@@ -30,6 +30,8 @@ namespace RetroFPS.Run.Araf
         private ArafTuning _tuning;
         private GridPos[] _cellBuffer = new GridPos[DefaultCellBufferCapacity];
         private GridPos[] _pathBuffer = new GridPos[DefaultCellBufferCapacity];
+        private int[] _moduleBuffer = new int[64];
+        private int[] _modulePathBuffer = new int[64];
         private const int MaxTrackedWaveEnemies = 24;
         private const float WaveRealertInterval = 0.5f;
         private const float WaveSharedCellOffset = 1.5f;
@@ -135,6 +137,17 @@ namespace RetroFPS.Run.Araf
         private void HandleNavMeshReady()
         {
             if (_initialPatrolsSpawned) return;
+            if (labyrinth.IsModularDungeon)
+            {
+                int capacity = _moduleBuffer.Length;
+                for (int i = 0; i < labyrinth.SectionCount; i++)
+                    capacity = Mathf.Max(capacity, labyrinth.GetDungeonSection(i).ModuleCount);
+                if (capacity > _moduleBuffer.Length)
+                {
+                    _moduleBuffer = new int[capacity];
+                    _modulePathBuffer = new int[capacity];
+                }
+            }
             _initialPatrolsSpawned = true;
             SpawnPatrols(0);
         }
@@ -148,7 +161,7 @@ namespace RetroFPS.Run.Araf
 
         private void SpawnIslandThreats(int awakeningLevel)
         {
-            if (awakeningLevel <= 0 || labyrinth == null || labyrinth.World == null
+            if (awakeningLevel <= 0 || labyrinth == null || (!labyrinth.IsModularDungeon && labyrinth.World == null)
                 || labyrinth.GeneratedRoot == null || _islandSlots == null) return;
             int eyes = islandEyePrefab == null ? 0 : Mathf.Max(0, _tuning != null
                 ? _tuning.GetIslandEyesAddedAtLevel(awakeningLevel)
@@ -162,9 +175,13 @@ namespace RetroFPS.Run.Araf
                 if (IsIslandSlotAlive(i)) alive++;
             int count = (int)System.Math.Min((long)eyes + penitents, _islandSlots.Length - alive);
             RunRandom rng = RunEvents.GetStream(RunStream.ArafThreat);
-            Vector3 avoidLocal = GetAvoidLocal(labyrinth.World.Hub.Layout, labyrinth.transform);
-            int picked = ArafIslandThreatPlanner.PickPlatforms(labyrinth.World, count, avoidLocal,
-                GetMinSpawnDistance(), rng, _islandChainBuffer, _islandPlatformBuffer);
+            bool modular = labyrinth.IsModularDungeon;
+            Vector3 avoidLocal = GetAvoidLocal(modular ? null : labyrinth.World.Hub.Layout, labyrinth.transform);
+            int picked = modular
+                ? ArafIslandThreatPlanner.PickPlatforms(labyrinth.DungeonWorld, count, avoidLocal,
+                    GetMinSpawnDistance(), rng, _islandChainBuffer, _islandPlatformBuffer)
+                : ArafIslandThreatPlanner.PickPlatforms(labyrinth.World, count, avoidLocal,
+                    GetMinSpawnDistance(), rng, _islandChainBuffer, _islandPlatformBuffer);
             Transform player = GetPlayerTransform();
             int spawned = 0;
             for (int i = 0; i < picked; i++)
@@ -174,8 +191,9 @@ namespace RetroFPS.Run.Araf
                     if (!IsIslandSlotAlive(s)) { slot = s; break; }
                 if (slot < 0) break;
                 bool eye = i < eyes;
-                Vector3 local = labyrinth.World.GetChain(_islandChainBuffer[i])
-                    .GetPlatform(_islandPlatformBuffer[i]).Center;
+                int chainIndex = _islandChainBuffer[i];
+                ArafIslandChain chain = modular ? labyrinth.DungeonWorld.GetChain(chainIndex) : labyrinth.World.GetChain(chainIndex);
+                Vector3 local = chain.GetPlatform(_islandPlatformBuffer[i]).Center;
                 local += Vector3.up * (eye ? (_tuning != null ? _tuning.EyeHoverHeight : 3f) : SpawnHeightOffset);
                 Vector3 position = labyrinth.transform.TransformPoint(local);
                 GameObject instance = SpawnEnemy(eye ? islandEyePrefab : islandPenitentPrefab,
@@ -224,7 +242,7 @@ namespace RetroFPS.Run.Araf
                 return;
             }
 
-            EnsureCellBuffers();
+            if (!labyrinth.IsModularDungeon) EnsureCellBuffers();
             float minDistance = GetMinSpawnDistance();
             RunRandom rng = RunEvents.GetStream(RunStream.ArafThreat);
 
@@ -237,16 +255,20 @@ namespace RetroFPS.Run.Araf
                 if (sectionCount <= 0) continue;
                 LabyrinthLayout layout = labyrinth.GetSectionLayout(section);
                 Transform root = labyrinth.GetSectionRoot(section);
-                if (layout == null || root == null) continue;
+                DungeonSectionLayout dungeon = labyrinth.GetDungeonSection(section);
+                if ((layout == null && dungeon == null) || root == null) continue;
                 Vector3 avoidLocal = GetAvoidLocal(layout, root);
-                int picked = ArafThreatPlanner.PickPatrolCells(layout, avoidLocal, minDistance, rng, _cellBuffer, sectionCount);
+                int picked = dungeon != null
+                    ? ArafThreatPlanner.PickDungeonPatrolModules(dungeon, avoidLocal, minDistance, rng, _moduleBuffer, sectionCount)
+                    : ArafThreatPlanner.PickPatrolCells(layout, avoidLocal, minDistance, rng, _cellBuffer, sectionCount);
                 for (int i = 0; i < picked; i++)
                 {
                     int slotIndex = FindFreePatrolSlot();
                     if (slotIndex < 0) break;
 
-                    GridPos cell = _cellBuffer[i];
-                    Vector3 worldPos = CellToWorldSpawn(layout, root, cell);
+                    Vector3 worldPos = dungeon != null
+                        ? ModuleToWorldSpawn(dungeon.GetModule(_moduleBuffer[i]), root, rng)
+                        : CellToWorldSpawn(layout, root, _cellBuffer[i]);
                     Quaternion rot = root.rotation * Quaternion.Euler(0f, rng.Range(0f, 360f), 0f);
                     GameObject instance = SpawnEnemy(patrolEnemyPrefab, worldPos, rot, out IEncounterEnemy enemy);
                     if (instance == null) continue;
@@ -272,13 +294,17 @@ namespace RetroFPS.Run.Araf
             LabyrinthLayout layout = labyrinth.GetSectionLayout(section);
             Transform root = labyrinth.GetSectionRoot(section);
             int localSlot = labyrinth.GetSlotLocalIndex(sealSlotIndex);
-            if (layout == null || root == null || localSlot < 0 || localSlot >= layout.RoomCount) return;
+            DungeonSectionLayout dungeon = labyrinth.GetDungeonSection(section);
+            if (root == null || localSlot < 0) return;
+            if (dungeon == null && (layout == null || localSlot >= layout.RoomCount)) return;
 
             int waveSize = GetWaveSize(awakeningLevel);
             if (waveSize <= 0) return;
 
-            EnsureCellBuffers();
-            int pathLength = ArafThreatPlanner.BuildReturnPath(layout, localSlot, _pathBuffer);
+            if (!labyrinth.IsModularDungeon) EnsureCellBuffers();
+            int pathLength = dungeon != null
+                ? dungeon.BuildReturnPath(labyrinth.GetSlotModuleIndex(sealSlotIndex), _modulePathBuffer)
+                : ArafThreatPlanner.BuildReturnPath(layout, localSlot, _pathBuffer);
             if (pathLength <= 0)
             {
                 Debug.Log($"[ArafThreatDirector] Level {awakeningLevel} wave skipped: empty return path from slot {sealSlotIndex}.", this);
@@ -289,20 +315,24 @@ namespace RetroFPS.Run.Araf
             float minDistance = GetMinSpawnDistance();
             RunRandom rng = RunEvents.GetStream(RunStream.ArafThreat);
 
-            int picked = ArafThreatPlanner.PickWaveCells(layout, _pathBuffer, pathLength, avoidLocal, minDistance, rng, _cellBuffer, waveSize);
+            int picked = dungeon != null
+                ? ArafThreatPlanner.PickDungeonWaveModules(dungeon, _modulePathBuffer, pathLength, avoidLocal,
+                    minDistance, rng, _moduleBuffer, waveSize)
+                : ArafThreatPlanner.PickWaveCells(layout, _pathBuffer, pathLength, avoidLocal, minDistance, rng, _cellBuffer, waveSize);
             if (picked <= 0)
             {
                 Debug.Log($"[ArafThreatDirector] Level {awakeningLevel} wave skipped: no eligible cells on return path from slot {sealSlotIndex}.", this);
                 return;
             }
             Transform player = GetPlayerTransform();
-            float sharedOffset = Mathf.Min(WaveSharedCellOffset, layout.CellSize * 0.3f);
+            float sharedOffset = dungeon != null ? WaveSharedCellOffset : Mathf.Min(WaveSharedCellOffset, layout.CellSize * 0.3f);
             int spawned = 0;
             // Kısa yollarda hücre yetmezse kalan düşmanlar aynı hücrelere küçük kaydırmalarla yerleşir.
             for (int i = 0; i < waveSize; i++)
             {
-                GridPos cell = _cellBuffer[i % picked];
-                Vector3 worldPos = CellToWorldSpawn(layout, root, cell);
+                Vector3 worldPos = dungeon != null
+                    ? ModuleToWorldSpawn(dungeon.GetModule(_moduleBuffer[i % picked]), root, rng)
+                    : CellToWorldSpawn(layout, root, _cellBuffer[i % picked]);
                 int ring = i / picked;
                 if (ring > 0)
                 {
@@ -406,6 +436,14 @@ namespace RetroFPS.Run.Araf
             return instance;
         }
 
+        private static Vector3 ModuleToWorldSpawn(PlacedModule module, Transform root, RunRandom rng)
+        {
+            Vector3 local = module.LocalPosition;
+            int count = module.Spec.PatrolPointCount;
+            if (count > 0) local += module.LocalRotation * module.Spec.GetPatrolPoint(rng.Range(0, count));
+            return root.TransformPoint(local) + Vector3.up * SpawnHeightOffset;
+        }
+
         private Vector3 CellToWorldSpawn(LabyrinthLayout layout, Transform root, GridPos cell)
         {
             Vector3 local = layout.CellToLocal(cell.X, cell.Y);
@@ -444,7 +482,7 @@ namespace RetroFPS.Run.Araf
                 return root.InverseTransformPoint(_level.EntryPoint.position);
             }
 
-            return layout.StartLocalPosition;
+            return layout != null ? layout.StartLocalPosition : root.InverseTransformPoint(labyrinth.EntryPositionWorld);
         }
 
         private Transform GetPlayerTransform()

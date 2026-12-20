@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 724034c5e3e67d14abc1a88a9e54b32a, type: 3}
+  m_Name: ArafModuleCatalog_Default
+  m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Run.Labyrinth.ArafModuleCatalog
+  hubModule: {fileID: 7989923108221740164, guid: 90b9911f92ed890438157a8a2987de56, type: 3}
+  corridors:
+  - {fileID: 4970627095256832184, guid: 8dc702df3c364784d9a6423744593efd, type: 3}
+  - {fileID: 3251261982699554417, guid: 06b97743c8e1ec34687844fa41afbe2e, type: 3}
+  - {fileID: 1815280577256957162, guid: 621d8716a55371643a4afba3d13da72b, type: 3}
+  - {fileID: 2011746576545078035, guid: d95322f88e709724d880ee198157a530, type: 3}
+  - {fileID: 1618198658692179055, guid: 3bcfdf93380a8314cb3126faee94d771, type: 3}
+  - {fileID: 2924824178438351707, guid: f146f58b04df590498c8953cf20c7851, type: 3}
+  - {fileID: 5294328472128964319, guid: 211f8e7771a950a40997cd811b7fafa2, type: 3}
+  calmRooms:
+  - {fileID: 4667391161986106113, guid: d6745a1d2dcb3504994c530c7fd9865d, type: 3}
+  - {fileID: 3617078230287911749, guid: 2f2addc36e5b99742829bde60be04e1b, type: 3}
+  optionalArenas:
+  - {fileID: 2020733717795852536, guid: 76c8997def875fe42be4372158a4c74e, type: 3}
+  sealArenas:
+  - {fileID: 8939861892720170772, guid: 2b347e18fbbd12b45bf2bd2b38930643, type: 3}
+  capWallPrefab: {fileID: 1100794704122007550, guid: 5b45090f389f39743ae2914109500f10, type: 3}
+  doorBarrierPrefab: {fileID: 3939983384473414105, guid: 3caa02fdf484c504e9a355ac2b6e1f31, type: 3}
+  islandPlatformPrefab: {fileID: 890837781835490679, guid: ed6159c1ae7df4e4fab0cd932694eb4c, type: 3}
+  corridorRoofShortPrefab: {fileID: 8994507775800067882, guid: 5df6d00d2bac1e8468eaae4a35e1bef8, type: 3}
+  corridorRoofLongPrefab: {fileID: 8841247004291019468, guid: 931a8d1c0b4a794479463ee5e37557d1, type: 3}
+  smallUpperFloorPrefab: {fileID: 169009885008059900, guid: 452a47dfd2b874b46841defcf9a5f6a6, type: 3}
+  mediumUpperFloorPrefab: {fileID: 2431926550740655434, guid: 346a26e7266609f4da056db8dcd18ae1, type: 3}
+  largeUpperFloorPrefab: {fileID: 1743805688322966626, guid: 593374d2ce9458a4ab2ac69c2fa531b3, type: 3}
+  cliffSmallPrefab: {fileID: 6091253176760656455, guid: cf7d5c645ce04f440b21ec897c1b1fa6, type: 3}
+  cliffMediumPrefab: {fileID: 4522857452482629888, guid: 0b1b4b58b7e5fbc42b6b93a8b856737b, type: 3}
+  cliffLargePrefab: {fileID: 6572365603862063825, guid: 4cd41821053023548a0b36c3ade48f0e, type: 3}
+  islandMouthArchPrefab: {fileID: 1046484763160138360, guid: 4135bb5360ae6c44090acea62b4402a7, type: 3}

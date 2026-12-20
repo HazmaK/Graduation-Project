@@ -54,7 +54,7 @@ namespace RetroFPS.Run.Araf
 
         private void TryCreateTrigger()
         {
-            if (_trigger != null || labyrinth == null || labyrinth.World == null
+            if (_trigger != null || labyrinth == null || (labyrinth.World == null && !labyrinth.IsModularDungeon)
                 || labyrinth.GeneratedRoot == null || !labyrinth.GeneratedRoot.gameObject.activeInHierarchy) return;
 
             Bounds bounds = labyrinth.WorldBoundsLocal;

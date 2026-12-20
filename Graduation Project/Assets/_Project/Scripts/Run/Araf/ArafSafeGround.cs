@@ -47,7 +47,7 @@ namespace RetroFPS.Run.Araf
         private void Update()
         {
             if (RunEvents.CurrentRun == null || RunEvents.CurrentRun.Phase != RunPhase.InAraf
-                || labyrinth == null || labyrinth.World == null)
+                || labyrinth == null || (labyrinth.World == null && !labyrinth.IsModularDungeon))
             {
                 _groundedSeconds = 0f;
                 return;
