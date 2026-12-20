@@ -100,32 +100,32 @@ namespace RetroFPS.Editor
             try
             {
                 GameObject hub = BuildPrefab("Hub", "Dungeon_Hub", DungeonModuleKind.Hub, 12f, 12f, 1f,
-                    "NEWS", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph);
+                    "NEWS", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron);
                 GameObject[] corridors =
                 {
                     BuildPrefab("Corridors", "Dungeon_Corridor_Short", DungeonModuleKind.Corridor, 6f, 6f, 1.2f,
-                        "NS", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph),
+                        "NS", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron),
                     BuildPrefab("Corridors", "Dungeon_Corridor_Long", DungeonModuleKind.Corridor, 6f, 12f, 1f,
-                        "NS", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph),
+                        "NS", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron),
                     BuildPrefab("Corridors", "Dungeon_Corridor_Short_Windowed", DungeonModuleKind.Corridor, 6f, 6f, 1.1f,
                         "NS", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron, glass),
                     BuildPrefab("Corridors", "Dungeon_Corridor_Long_Windowed", DungeonModuleKind.Corridor, 6f, 12f, 1.1f,
                         "NS", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron, glass),
                     BuildPrefab("Corridors", "Dungeon_Corridor_TurnL", DungeonModuleKind.Corridor, 6f, 6f, 1f,
-                        "SE", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph),
+                        "SE", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron),
                     BuildPrefab("Corridors", "Dungeon_Corridor_JunctionT", DungeonModuleKind.Corridor, 6f, 6f, 1.2f,
-                        "SEW", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph),
+                        "SEW", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron),
                     BuildPrefab("Corridors", "Dungeon_Corridor_Cross", DungeonModuleKind.Corridor, 6f, 6f, 0.8f,
-                        "NESW", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph)
+                        "NESW", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron)
                 };
                 GameObject shrine = BuildPrefab("Rooms", "Dungeon_Room_Shrine", DungeonModuleKind.CalmRoom, 12f, 12f, 1f,
-                    "S", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph);
+                    "S", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron);
                 GameObject ossuary = BuildPrefab("Rooms", "Dungeon_Room_Ossuary", DungeonModuleKind.CalmRoom, 12f, 12f, 1.5f,
-                    "S", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph);
+                    "S", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron);
                 GameObject optional = BuildPrefab("Rooms", "Dungeon_Arena_Optional", DungeonModuleKind.OptionalArena, 18f, 18f, 1f,
-                    "S", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph);
+                    "S", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron);
                 GameObject seal = BuildPrefab("Rooms", "Dungeon_Arena_Seal", DungeonModuleKind.SealArena, 24f, 24f, 1f,
-                    "S", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph);
+                    "S", overwriteExisting, preview, wall, floor, ceiling, pillar, stone, portal, telegraph, iron);
                 GameObject cap = BuildKit("Dungeon_Cap_Wall", overwriteExisting, preview, wall, rune);
                 GameObject barrier = BuildKit("Dungeon_DoorBarrier", overwriteExisting, preview, stone, rune);
                 GameObject island = BuildKit("Dungeon_IslandPlatform", overwriteExisting, preview, stone, rune);
@@ -165,7 +165,7 @@ namespace RetroFPS.Editor
         private static GameObject BuildPrefab(string folder, string id, DungeonModuleKind kind,
             float width, float depth, float weight, string directions, bool overwrite, Scene preview,
             Material wall, Material floor, Material ceiling, Material pillar, Material stone, Material portal, Material telegraph,
-            Material windowIron = null, Material windowGlass = null)
+            Material iron, Material windowGlass = null)
         {
             string path = PrefabRoot + "/" + folder + "/" + id + ".prefab";
             GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -184,10 +184,11 @@ namespace RetroFPS.Editor
                 foreach (char dir in "NESW")
                 {
                     if (windowGlass != null && (dir == 'E' || dir == 'W'))
-                        BuildWindowedWall(visual, dir, width, depth, wall, pillar, windowIron, windowGlass);
+                        BuildWindowedWall(visual, dir, width, depth, wall, pillar, iron, windowGlass);
                     else
                         BuildWall(visual, dir, width, depth, directions, wall, pillar);
                 }
+                new Architecture(visual, pillar, stone, iron).Build(id, kind, width, depth, directions, windowGlass != null);
                 BuildLighting(visual, id, width, depth, directions);
                 ArafDoorSocket[] socketRefs = new ArafDoorSocket[directions.Length];
                 for (int i = 0; i < directions.Length; i++)
@@ -245,12 +246,6 @@ namespace RetroFPS.Editor
                             lightPillar.localPosition = new Vector3(0f, 5.05f, 0f);
                             BuildSeal(root, visual, room, arena, altar, pillar, stone, portal);
                         }
-                        else
-                        {
-                            Cube(visual, "Cover_L", new Vector3(-2.6f, 0.45f, -1.8f), new Vector3(1.2f, 0.9f, 1.6f), stone, true, 2f);
-                            Cube(visual, "Cover_R", new Vector3(2.6f, 0.45f, 1.8f), new Vector3(1.2f, 0.9f, 1.6f), stone, true, 2f);
-                            Cube(visual, "Cover_C", new Vector3(0f, 0.4f, -2.8f), new Vector3(1.4f, 0.8f, 0.8f), stone, true, 2f);
-                        }
                     }
                 }
                 ConfigureModule(module, kind, new Bounds(new Vector3(0f, 2.5f, 0f), new Vector3(width, Height, depth)),
@@ -258,6 +253,310 @@ namespace RetroFPS.Editor
                 return SavePrefab(root, path);
             }
             finally { Object.DestroyImmediate(root); }
+        }
+
+        // Editor-only kit. Each wall faces local +Z into the room, with its origin on the inner face.
+        private sealed class Architecture
+        {
+            private readonly Transform root;
+            private readonly Material pillar;
+            private readonly Material stone;
+            private readonly Material iron;
+            private static readonly int[] Sides = { -1, 1 };
+
+            internal Architecture(Transform visual, Material pillar, Material stone, Material iron)
+            {
+                root = Child(visual, "Architecture");
+                this.pillar = pillar;
+                this.stone = stone;
+                this.iron = iron;
+            }
+
+            private static Transform Group(Transform parent, string name, float x, float z, float yaw = 0f)
+            {
+                Transform group = Child(parent, name);
+                group.localPosition = new Vector3(x, 0f, z);
+                group.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                return group;
+            }
+
+            private Transform Detail(Transform parent, string name, float x, float y, float z,
+                float width, float height, float depth, Material material = null)
+            {
+                return Cube(parent, name, new Vector3(x, y, z), new Vector3(width, height, depth),
+                    material ?? pillar, false, material == stone ? 2f : 1f).transform;
+            }
+
+            internal void Build(string id, DungeonModuleKind kind, float width, float depth, string openings, bool windowed)
+            {
+                float halfX = width * 0.5f - WallThickness;
+                float halfZ = depth * 0.5f - WallThickness;
+                foreach (char dir in "NESW")
+                {
+                    bool end = dir == 'N' || dir == 'S';
+                    Transform face = Child(root, "Interior_" + dir);
+                    face.localPosition = Direction(dir) * (end ? halfZ : halfX);
+                    face.localRotation = Quaternion.LookRotation(-Direction(dir));
+                    float half = end ? halfX : halfZ;
+                    if (openings.IndexOf(dir) >= 0)
+                    {
+                        Door(face, half);
+                        continue;
+                    }
+                    Trim(face, 0f, half * 2f);
+                    if (kind == DungeonModuleKind.CalmRoom)
+                    {
+                        bool vault = id == "Dungeon_Room_Ossuary";
+                        foreach (int side in Sides)
+                            Niche(face, side * 2.65f, vault);
+                    }
+                    if (kind == DungeonModuleKind.SealArena)
+                    {
+                        float spacing = end ? 7.4f : 5.5f;
+                        for (int i = -1; i <= 1; i++)
+                            Pier(face, i * spacing, end ? 0.84f : 0.5f, 0.52f, 4.2f);
+                    }
+                }
+
+                switch (kind)
+                {
+                    case DungeonModuleKind.Corridor:
+                        Corridor(halfX, halfZ, openings, windowed);
+                        break;
+                    case DungeonModuleKind.Hub:
+                        Court(3.7f, 0.75f, 1.12f, 5f, 0.6f, false);
+                        Border(5.4f, 0.08f, 0.26f, stone);
+                        Border(4.88f, 0.045f, 0.09f, pillar);
+                        break;
+                    case DungeonModuleKind.CalmRoom:
+                        if (id == "Dungeon_Room_Shrine")
+                        {
+                            Detail(root, "AltarStep", 0, 0.06f, 0, 4.4f, 0.12f, 4.4f, stone);
+                            Detail(root, "AltarDais", 0, 0.18f, 0, 3.2f, 0.12f, 3.2f);
+                            Court(2f, 0.42f, 0.64f, 4.5f, 0.7f, false);
+                        }
+                        else
+                        {
+                            foreach (int side in Sides)
+                                Arch(root, 0, side * 2.5f, halfX * 2f, 5f, 0.65f);
+                            Border(5.6f, 0.035f, 0.18f, stone);
+                        }
+                        break;
+                    case DungeonModuleKind.OptionalArena:
+                        Court(6.2f, 0.95f, 1.35f, 5f, 0.6f, true);
+                        Border(14.4f, 0.01f, 0.2f, pillar);
+                        Cover("Cover_L", -2.6f, -1.8f, 1.2f, 0.9f, 1.6f);
+                        Cover("Cover_R", 2.6f, 1.8f, 1.2f, 0.9f, 1.6f);
+                        Cover("Cover_C", 0, -2.8f, 1.4f, 0.8f, 0.8f);
+                        break;
+                    case DungeonModuleKind.SealArena:
+                        Cathedral(halfX, halfZ);
+                        break;
+                }
+            }
+
+            private void Trim(Transform face, float x, float length)
+            {
+                Detail(face, "Plinth", x, 0.12f, 0.05f, length, 0.24f, 0.1f);
+                Detail(face, "CorniceBed", x, 4.79f, 0.04f, length, 0.1f, 0.08f);
+                Detail(face, "CorniceCrown", x, 4.92f, 0.07f, length, 0.16f, 0.14f);
+            }
+
+            private void Door(Transform face, float half)
+            {
+                const float clear = DoorWidth * 0.5f - WallThickness;
+                float length = half - clear;
+                // A six-metre module has no return beside the opening. Keep its entire moulding on the lintel.
+                foreach (int side in Sides)
+                {
+                    if (length > 0f)
+                    {
+                        Trim(face, side * (clear + length * 0.5f), length);
+                        Detail(face, "JambCorbel", side * (clear + 0.12f), 4.075f, 0.09f, 0.24f, 0.55f, 0.18f, stone);
+                        Detail(face, "JambCap", side * (clear + 0.2f), 4.5f, 0.15f, 0.4f, 0.3f, 0.3f);
+                    }
+                    Detail(face, "Springer", side * 2.18f, 4.73f, 0.1f, 0.44f, 0.14f, 0.2f, stone);
+                }
+                Arch(face, 0, 0.16f, clear * 2f, 5f, 0.34f);
+            }
+
+            // Stepped haunches support two pitched voussoirs. The ridge key conceals the joint.
+            private void Arch(Transform parent, float x, float z, float span, float top, float rise, float yaw = 0f)
+            {
+                Transform bay = Group(parent, "PointedArch", x, z, yaw);
+                float run = span * 0.5f;
+                float slope = rise * 0.52f;
+                float thickness = rise * 0.32f;
+                float pitch = Mathf.Atan2(slope, run);
+                float length = Mathf.Sqrt(run * run + slope * slope) - thickness * Mathf.Tan(pitch);
+                foreach (int side in Sides)
+                {
+                    Detail(bay, "Haunch", side * run * 0.88f, top - rise * 0.72f, 0,
+                        run * 0.24f, rise * 0.56f, 0.28f);
+                    Detail(bay, "RakingRib", side * run * 0.5f, top - rise * 0.46f, 0,
+                        length, thickness, 0.24f, stone).localRotation =
+                        Quaternion.Euler(0, 0, -side * pitch * Mathf.Rad2Deg);
+                }
+                Detail(bay, "Keystone", 0, top - rise * 0.25f, 0, 0.32f, rise * 0.5f, 0.32f);
+            }
+
+            private void Pier(Transform face, float x, float width, float depth, float height)
+            {
+                Detail(face, "Pilaster", x, height * 0.5f, depth * 0.5f, width, height, depth);
+                Detail(face, "Impost", x, height + 0.12f, depth * 0.55f, width + 0.12f, 0.24f, depth * 1.1f, stone);
+            }
+
+            private void Corridor(float halfX, float halfZ, string openings, bool windowed)
+            {
+                if (openings != "NS")
+                {
+                    foreach (int side in Sides)
+                        Detail(root, "GroinRib", 0, 4.875f, 0, 6.5f, 0.25f, 0.22f).localRotation =
+                            Quaternion.Euler(0, side * 45f, 0);
+                    Boss();
+                    return;
+                }
+                bool longBay = halfZ > 3f;
+                if (longBay || !windowed) Transverse(0f);
+                if (longBay || windowed)
+                {
+                    float spacing = windowed ? halfZ - 0.3f : 3f;
+                    Transverse(-spacing);
+                    Transverse(spacing);
+                }
+                if (longBay)
+                    Detail(root, "Spine", 0, 4.91f, 0, 0.18f, 0.18f, halfZ * 2f);
+                else if (windowed) Boss();
+
+                void Transverse(float z)
+                {
+                    Arch(root, 0, z, halfX * 2f, 5f, 0.45f);
+                    foreach (int side in Sides)
+                    {
+                        Transform support = Group(root, "RibSupport", side * halfX, z, -side * 90f);
+                        Detail(support, "Pilaster", 0, 2.3f, 0.13f, 0.28f, 4.6f, 0.26f);
+                        Detail(support, "Corbel", 0, 4.1f, 0.18f, 0.32f, 0.4f, 0.36f, stone);
+                        Detail(support, "Abacus", 0, 4.425f, 0.26f, 0.38f, 0.25f, 0.52f);
+                    }
+                }
+            }
+
+            private void Boss()
+            {
+                Detail(root, "Boss", 0, 4.85f, 0, 0.9f, 0.3f, 0.9f, stone);
+                Detail(root, "Diamond", 0, 4.66f, 0, 0.56f, 0.08f, 0.56f).localRotation = Quaternion.Euler(0, 45, 0);
+            }
+
+            private void Niche(Transform face, float x, bool vault)
+            {
+                Transform bay = Group(face, vault ? "OssuaryShelves" : "ChapelNiche", x, 0);
+                float half = vault ? 1.8f : 1.15f;
+                foreach (int side in Sides) Pier(bay, side * half, 0.24f, 0.36f, 3.25f);
+                Arch(bay, 0, 0.22f, half * 2f, 4.5f, 1.1f);
+                Detail(bay, "NicheSill", 0, 0.5f, 0.225f, half * 2f + 0.3f, 0.18f, 0.45f, stone);
+                if (!vault) return;
+                Detail(bay, "Divider", 0, 1.96f, 0.18f, 0.16f, 2.74f, 0.36f);
+                for (int i = 1; i <= 3; i++)
+                    Detail(bay, "Shelf", 0, 0.5f + i * 0.94f, 0.225f, half * 2f, 0.12f, 0.45f, stone);
+                for (int i = -4; i <= 4; i++)
+                    if (i != 0) Detail(bay, "Grate", i * 0.36f, 1.94f, 0.39f, 0.05f, 2.78f, 0.05f, iron);
+                Detail(bay, "Rail", 0, 1.91f, 0.41f, half * 2f, 0.065f, 0.06f, iron);
+            }
+
+            private void Border(float size, float height, float width, Material material)
+            {
+                foreach (int side in Sides)
+                {
+                    float offset = side * (size - width) * 0.5f;
+                    Detail(root, "Border", 0, height * 0.5f, offset, size, height, width, material);
+                    Detail(root, "Border", offset, height * 0.5f, 0, width, height, size - 2f * width, material);
+                }
+            }
+
+            private void Column(float x, float z, float shaft, float foot, float top, float tier, bool solid)
+            {
+                Transform col = Group(root, solid ? "StructuralColumn" : "DecorativeColumn", x, z);
+                float neck = (foot + shaft) * 0.5f;
+                Detail(col, "Base", 0, tier * 0.3f, 0, foot, tier * 0.6f, foot, stone);
+                Detail(col, "Torus", 0, tier * 0.8f, 0, neck, tier * 0.4f, neck);
+                Cube(col, "Shaft", Vector3.up * (top * 0.5f), new Vector3(shaft, top - 2f * tier, shaft),
+                    pillar, solid, 1f);
+                Detail(col, "Neck", 0, top - tier * 0.8f, 0, neck, tier * 0.4f, neck);
+                Detail(col, "Capital", 0, top - tier * 0.3f, 0, foot, tier * 0.6f, foot, stone);
+            }
+
+            private void Court(float radius, float shaft, float foot, float top, float rise, bool arena)
+            {
+                foreach (int i in Sides)
+                {
+                    Arch(root, 0, i * radius, radius * 2f, top, rise);
+                    Arch(root, i * radius, 0, radius * 2f, top, rise, 90);
+                    foreach (int j in Sides)
+                    {
+                        Column(i * radius, j * radius, shaft, foot, top, arena ? 0.45f : shaft * 0.5f, arena);
+                        if (!arena) continue;
+                        const float wall = 9f - WallThickness;
+                        float mid = (radius + wall) * 0.5f;
+                        Arch(root, i * mid, j * radius, wall - radius, top, rise);
+                        Arch(root, i * radius, j * mid, wall - radius, top, rise, 90);
+                    }
+                }
+            }
+
+            private void Cover(string name, float x, float z, float width, float height, float depth)
+            {
+                // Inset the body so even the projecting lid stays within the original collision envelope.
+                Transform block = Cube(root, name, new Vector3(x, height * 0.5f, z),
+                    new Vector3(width - 0.12f, height - 0.28f, depth - 0.12f), stone, true, 2f).transform;
+                block.GetComponent<BoxCollider>().size = new Vector3(width, height, depth);
+                float edge = height * 0.5f - 0.07f;
+                Detail(block, "Foot", 0, -edge, 0, width, 0.14f, depth);
+                Detail(block, "Capstone", 0, edge, 0, width, 0.14f, depth);
+                foreach (int i in Sides)
+                    foreach (int j in Sides)
+                        Detail(block, "IronBand", i * (width * 0.5f - 0.09f), 0, j * (depth * 0.5f - 0.09f),
+                            0.14f, height - 0.28f, 0.14f, iron);
+            }
+
+            private void Cathedral(float halfX, float halfZ)
+            {
+                const float aisle = 7.4f;
+                const float bay = 5.5f;
+                const float ring = 1.65f;
+                foreach (int side in Sides)
+                {
+                    Arch(root, 0, side * bay, aisle * 2f, 5f, 0.8f);
+                    Arch(root, side * (aisle + ring) * 0.5f, 0, aisle - ring, 5f, 0.8f);
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        Column(side * aisle, i * bay, 1.1f, 1.6f, 5f, 0.5f, true);
+                        Arch(root, side * (halfX + aisle) * 0.5f, i * bay, halfX - aisle, 5f, 0.8f);
+                    }
+                    foreach (int end in Sides)
+                    {
+                        Arch(root, side * aisle, end * bay * 0.5f, bay, 5f, 0.8f, 90);
+                        Arch(root, side * aisle, end * (halfZ + bay) * 0.5f, halfZ - bay, 5f, 0.8f, 90);
+                    }
+                }
+
+                Detail(root, "ApseStep", 0, 0.055f, 1.6f, 4.2f, 0.11f, 3.2f, stone);
+                Detail(root, "ApseDais", 0, 0.165f, 1.6f, 3.4f, 0.11f, 2.5f);
+                foreach (int side in Sides)
+                    Column(side * 2.1f, 3.6f, 0.52f, 0.8f, 4.05f, 0.36f, false);
+                Arch(root, 0, 3.6f, 4.2f, 4.95f, 1.2f);
+
+                Transform oculus = Child(root, "Oculus");
+                const int segments = 16;
+                float chord = 2f * (ring + 0.16f) * Mathf.Tan(Mathf.PI / segments);
+                for (int i = 0; i < segments; i++)
+                {
+                    Quaternion turn = Quaternion.Euler(0, i * (360f / segments), 0);
+                    Vector3 pos = turn * Vector3.forward * ring;
+                    bool key = i % 4 == 0;
+                    Detail(oculus, key ? "Key" : "Voussoir", pos.x, 4.75f, pos.z, chord,
+                        key ? 0.5f : 0.38f, key ? 0.42f : 0.32f, key ? pillar : stone).localRotation = turn;
+                }
+            }
         }
 
         private static void BuildLighting(Transform visual, string id, float width, float depth, string openings)

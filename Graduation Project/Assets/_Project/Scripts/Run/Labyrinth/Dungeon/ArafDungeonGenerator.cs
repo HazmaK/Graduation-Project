@@ -117,6 +117,7 @@ namespace RetroFPS.Run.Labyrinth
         {
             private readonly ArafDungeonSettings settings;
             private readonly DungeonModuleSet catalog;
+            private readonly List<ModuleSpec> branchingCorridors = new List<ModuleSpec>();
             private readonly RunRandom rng;
             private readonly List<Bounds> occupied;
             private readonly List<PlacedModule> placed = new List<PlacedModule>();
@@ -134,6 +135,11 @@ namespace RetroFPS.Run.Labyrinth
                 this.catalog = catalog;
                 this.rng = rng;
                 this.occupied = occupied;
+                for (int i = 0; i < catalog.Corridors.Count; i++)
+                {
+                    if (catalog.Corridors[i].SocketCount >= 3)
+                        branchingCorridors.Add(catalog.Corridors[i]);
+                }
             }
 
             internal DungeonSectionLayout Build(int index, Vector3 anchor, LabyrinthDir direction)
@@ -154,8 +160,13 @@ namespace RetroFPS.Run.Labyrinth
                     else if (!Snap(catalog.Corridors, null, -1, Vector3.zero, direction)) continue;
 
                     int budget = hub ? settings.HubCorridorBudget : settings.WingCorridorBudget - 1;
+                    int requiredRooms = hub ? settings.HubCalmRooms : (1 + settings.WingOptionalArenas + settings.WingCalmRooms);
                     for (int i = 0; i < budget; i++)
+                    {
+                        bool needBranch = branchingCorridors.Count > 0 && CountOpenSockets() < requiredRooms && i >= budget - 2;
+                        if (needBranch && Attach(branchingCorridors, i < 2)) continue;
                         if (!Attach(catalog.Corridors, i < 2)) break;
+                    }
 
                     int score = 0;
                     if (!hub)
@@ -184,8 +195,31 @@ namespace RetroFPS.Run.Labyrinth
             private int AddRooms(IReadOnlyList<ModuleSpec> pool, int count)
             {
                 int added = 0;
-                while (added < count && Attach(pool)) added++;
+                while (added < count)
+                {
+                    if (Attach(pool)) { added++; continue; }
+                    // Extend with one corridor if open sockets are exhausted or cramped by a neighbouring room.
+                    bool extended = (branchingCorridors.Count > 0 && Attach(branchingCorridors)) || Attach(catalog.Corridors);
+                    if (!extended || !Attach(pool)) break;
+                    added++;
+                }
                 return added;
+            }
+
+            private int CountOpenSockets()
+            {
+                int open = 0;
+                for (int i = 0; i < placed.Count; i++)
+                {
+                    PlacedModule m = placed[i];
+                    if (m.Spec.Kind != DungeonModuleKind.Corridor && m.Spec.Kind != DungeonModuleKind.Hub) continue;
+                    for (int s = 0; s < m.SocketCount; s++)
+                    {
+                        if ((i == 0 && s == entrance) || m.IsSocketConnected(s)) continue;
+                        if (m.Spec.GetSocket(s).Role == DungeonSocketRole.Internal) open++;
+                    }
+                }
+                return open;
             }
 
             private bool Attach(IReadOnlyList<ModuleSpec> pool, bool preferOutward = false)

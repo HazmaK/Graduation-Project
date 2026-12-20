@@ -36,6 +36,8 @@ namespace RetroFPS.Tests.EditMode
                 {
                     Module("short", corridor, 6, 6, North, South),
                     Module("long", corridor, 6, 12, North, South),
+                    Module("short_windowed", corridor, 6, 6, North, South),
+                    Module("long_windowed", corridor, 6, 12, North, South),
                     Module("turn", corridor, 6, 6, North, East),
                     Module("tee", corridor, 6, 6, North, East, West),
                     Module("cross", corridor, 6, 6, North, East, South, West)

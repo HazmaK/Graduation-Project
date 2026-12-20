@@ -260,7 +260,12 @@ namespace RetroFPS.Run.Labyrinth
         private void StartModularDungeon(RunRandom layoutRng, int maxAwakening)
         {
             DungeonModuleSet moduleSet = moduleCatalog.BuildModuleSet();
-            _dungeonWorld = ArafDungeonGenerator.Generate(dungeonSettings, moduleSet, layoutRng);
+            _dungeonWorld = GenerateModularWorldWithFallback(moduleSet, layoutRng);
+            if (_dungeonWorld == null)
+            {
+                Debug.LogError("[ArafLabyrinthDirector] Modüler Araf dünyası üretilemedi.", this);
+                return;
+            }
             _worldBoundsLocal = _dungeonWorld.WorldBoundsLocal;
             _sectionRoots = new Transform[SectionCount];
             for (int s = 0; s < SectionCount; s++) _totalRooms += GetDungeonSection(s).RoomCount;
@@ -338,6 +343,31 @@ namespace RetroFPS.Run.Labyrinth
                         Quaternion.identity, Vector3.one);
             }
             FinishGeneration(SectionCount);
+        }
+
+        private ArafDungeonWorldLayout GenerateModularWorldWithFallback(DungeonModuleSet moduleSet, RunRandom layoutRng)
+        {
+            try
+            {
+                return ArafDungeonGenerator.Generate(dungeonSettings, moduleSet, layoutRng);
+            }
+            catch (InvalidOperationException firstError)
+            {
+                Debug.LogWarning($"[ArafLabyrinthDirector] İlk tohumla modüler Araf yerleşimi sığmadı; yedek tohum deneniyor. ({firstError.Message})", this);
+                for (int attempt = 1; attempt <= 8; attempt++)
+                {
+                    try
+                    {
+                        RunRandom retryRng = RunRandom.Derive(layoutRng.Range(int.MinValue, int.MaxValue) ^ (attempt * 7919), RunStream.ArafLayout);
+                        return ArafDungeonGenerator.Generate(dungeonSettings, moduleSet, retryRng);
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // Try next deterministic fallback seed.
+                    }
+                }
+                throw;
+            }
         }
 
         private void BuildModuleExterior(PlacedModule placed, Transform exteriorRoot, RunRandom cosmeticRng)
