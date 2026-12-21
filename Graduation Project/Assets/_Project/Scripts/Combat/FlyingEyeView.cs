@@ -9,7 +9,7 @@ namespace RetroFPS
     {
         [Tooltip("Replaceable art subtree.")] [SerializeField] private Transform visualRoot;
         [Tooltip("Art renderers receiving body tints and flashes.")] [SerializeField] private Renderer[] tintRenderers;
-        [Tooltip("Iris and pupil renderers receiving charge glow.")] [SerializeField] private Renderer[] glowRenderers;
+        [Tooltip("Art renderers receiving charge glow.")] [SerializeField] private Renderer[] glowRenderers;
         [Tooltip("Projectile origin.")] [SerializeField] private Transform fireSocket;
         [Tooltip("Charge presentation origin.")] [SerializeField] private Transform telegraphSocket;
         [Tooltip("Death effect origin.")] [SerializeField] private Transform deathFxSocket;
@@ -29,6 +29,26 @@ namespace RetroFPS
         [Tooltip("Grounded flicker frequency in radians per second.")] [SerializeField] private float groundedFlickerFrequency = 24f;
         [Tooltip("Grounded tint strength at flicker minimum.")] [SerializeField] private float groundedMinTint = 0.35f;
         [Tooltip("Forward fire offset without a socket.")] [SerializeField] private float fallbackFireOffset = 0.65f;
+
+        [Header("Bat flight")]
+        [SerializeField, Min(0f)] private float flutterHz = 7f;
+        [SerializeField, Range(0f, 0.2f)] private float flutterAmplitude = 0.04f;
+        [SerializeField, Min(0f)] private float bobHeight = 0.025f;
+        [SerializeField, Min(0f)] private float bankDegrees = 18f;
+        [SerializeField, Min(0f)] private float pitchDegrees = 10f;
+        [SerializeField, Min(0.01f)] private float fullTiltSpeed = 5f;
+        [SerializeField, Min(0f)] private float tiltResponse = 9f;
+        [SerializeField] private float chargeLean = 12f;
+        [SerializeField] private float shudderDegrees = 2f;
+        [SerializeField] private float slumpDegrees = 32f;
+        [SerializeField, Range(0f, 1f)] private float bodyGlowScale = 0.45f;
+
+        private Vector3 _lastPosition;
+        private bool _hasLastPosition;
+        private float _pitch;
+        private float _roll;
+        private bool[] _sharedGlow;
+        private bool[] _sharedTint;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -59,7 +79,25 @@ namespace RetroFPS
             _block = new MaterialPropertyBlock();
             CacheColors(tintRenderers, out _baseTints, out _baseTintEmission);
             CacheColors(glowRenderers, out _baseGlows, out _baseGlowEmission);
+            _sharedTint = new bool[_baseTints.Length];
+            for (int i = 0; i < _sharedTint.Length; i++)
+                _sharedTint[i] = glowRenderers != null && System.Array.IndexOf(glowRenderers, tintRenderers[i]) >= 0;
+            _sharedGlow = new bool[_baseGlows.Length];
+            for (int i = 0; i < _sharedGlow.Length; i++)
+                _sharedGlow[i] = tintRenderers != null && System.Array.IndexOf(tintRenderers, glowRenderers[i]) >= 0;
             HideWindup();
+        }
+
+        private void OnEnable() => ResetFlight();
+
+        private void ResetFlight()
+        {
+            _elapsed = _pitch = _roll = 0f;
+            _hasLastPosition = false;
+            _lastPosition = Vector3.zero;
+            if (visualRoot == null) return;
+            visualRoot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            visualRoot.localScale = Vector3.one;
         }
 
         private static void CacheColors(Renderer[] renderers, out Color[] colors, out Color[] emission)
@@ -122,6 +160,7 @@ namespace RetroFPS
             _visible = visible;
             _flashRemaining = 0f;
             _grounded = false;
+            if (visible) ResetFlight();
             if (visualRoot != null) visualRoot.gameObject.SetActive(visible);
             SetRendererVisibility(tintRenderers, visible);
             SetRendererVisibility(glowRenderers, visible);
@@ -132,8 +171,35 @@ namespace RetroFPS
         public void Tick(float dt)
         {
             _elapsed += dt;
+            if (_visible && visualRoot != null && dt > 0f) AnimateFlight(dt);
             _flashRemaining = Mathf.Max(0f, _flashRemaining - dt);
             Render();
+        }
+
+        private void AnimateFlight(float dt)
+        {
+            Vector3 position = transform.position;
+            Vector3 motion = _hasLastPosition
+                ? transform.InverseTransformDirection(position - _lastPosition) / (dt * fullTiltSpeed)
+                : Vector3.zero;
+            _lastPosition = position;
+            _hasLastPosition = true;
+
+            float blend = 1f - Mathf.Exp(-tiltResponse * dt);
+            float pitch = pitchDegrees * Mathf.Clamp(motion.z - motion.y, -1f, 1f);
+            float roll = -bankDegrees * Mathf.Clamp(motion.x, -1f, 1f);
+            _pitch = Mathf.Lerp(_pitch, _grounded ? slumpDegrees : pitch, blend);
+            _roll = Mathf.Lerp(_roll, _grounded ? -slumpDegrees * 0.6f : roll, blend);
+
+            float phase = _elapsed * (2f * Mathf.PI * flutterHz);
+            float beat = _grounded ? 0f : Mathf.Sin(phase);
+            float stretch = beat * flutterAmplitude;
+            float charge = _windup && !_grounded ? _progress * (_kind == FlyingEyeAttack.Heavy ? 1f : 0.55f) : 0f;
+            float twitch = shudderDegrees * Mathf.Sin(phase * 2.3f) * (_grounded ? 0.5f : charge);
+            float height = _grounded ? -bobHeight : beat * bobHeight;
+            visualRoot.SetLocalPositionAndRotation(Vector3.up * height,
+                Quaternion.Euler(_pitch + charge * chargeLean, 0f, _roll + twitch));
+            visualRoot.localScale = Vector3.one + (Vector3.right - Vector3.up) * stretch;
         }
 
         private static void SetRendererVisibility(Renderer[] renderers, bool visible)
@@ -151,6 +217,7 @@ namespace RetroFPS
             float pulse = 1f + Mathf.Sin(_elapsed * pulseFrequency) * pulseAmplitude;
             Color chargeColor = _kind == FlyingEyeAttack.Heavy ? heavyColor : lightColor;
             float maxScale = heavy ? chargeMaxScale : chargeMaxScale * lightChargeScaleFraction;
+            // Shared renderers are drawn once in the glow pass, with both effects composed.
             ApplyArt(tintRenderers, _baseTints, _baseTintEmission, charging ? _progress : 0f, chargeColor, false);
             ApplyArt(glowRenderers, _baseGlows, _baseGlowEmission, charging ? _progress : 0f, chargeColor, true);
             if (chargeOrb != null)
@@ -184,8 +251,13 @@ namespace RetroFPS
             for (int i = 0; i < renderers.Length && i < baseColors.Length; i++)
             {
                 if (renderers[i] == null) continue;
-                Color color = Color.Lerp(baseColors[i], chargeColor, charge);
-                Color emission = Color.Lerp(baseEmission[i], chargeColor * glowIntensity, glow ? charge : 0f);
+                if (!glow && _sharedTint[i]) continue;
+                bool body = glow && _sharedGlow[i];
+                Color color = Color.Lerp(baseColors[i], chargeColor, body ? charge * 0.65f : charge);
+                float brightness = glowIntensity * (body ? bodyGlowScale : 1f);
+                Color emission = glow && !_grounded && _flashRemaining <= 0f
+                    ? Color.Lerp(baseEmission[i], chargeColor * brightness, charge)
+                    : baseEmission[i];
                 if (_grounded) color = Color.Lerp(baseColors[i], groundedColor, flicker);
                 if (_flashRemaining > 0f) color = _flashColor;
                 Tint(renderers[i], color, emission);

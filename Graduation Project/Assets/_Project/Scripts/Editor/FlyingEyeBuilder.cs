@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using RetroFPS.Combat;
 using UnityEditor;
 using UnityEngine;
@@ -12,11 +11,16 @@ namespace RetroFPS.Editor
     {
         private const string PrefabPath = "Assets/_Project/Prefabs/Enemies/Enemy_FlyingEye_Watcher.prefab";
         private const string MaterialDirectory = "Assets/_Project/Art/Materials/Enemies/FlyingEye";
+        private const string BatModelPath = "Assets/_Project/Art/Models/Enemies/Bat/bat_model_maya.fbx";
+        private const string TexturePrefix = "Assets/_Project/Art/Textures/Enemies/Bat/bat_model_maya_standardSurface1_";
         private static readonly string[] ArtNames =
         {
-            "Body_Sclera", "Eye_Iris", "Pupil_Visual", "Horn_Top", "Horn_L", "Horn_R",
+            "Body_Sclera", "Eye_Iris", "Pupil_Visual", "Pupil_Head", "Horn_Top", "Horn_L", "Horn_R",
             "Tendril_Center", "Tendril_L", "Tendril_R"
         };
+
+        [MenuItem("RetroFPS/Build Bat Enemy")]
+        private static void BuildBat() => BuildAll();
 
         /// <summary>Builds the art, hitbox, sockets and telegraph hierarchy in the existing prefab.</summary>
         [MenuItem("RetroFPS/Build Flying Eye")]
@@ -37,7 +41,7 @@ namespace RetroFPS.Editor
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
-            Debug.Log("[FlyingEyeBuilder] Updated Flying Eye art, pupil hitbox, sockets, view and heavy telegraph in place.");
+            Debug.Log("[FlyingEyeBuilder] Updated bat art, head hitbox, sockets, view and heavy telegraph in place.");
         }
 
         /// <summary>Applies the same migration to an Eye constructed by editor setup tools.</summary>
@@ -45,6 +49,9 @@ namespace RetroFPS.Editor
         {
             FlyingEyeAI ai = root.GetComponent<FlyingEyeAI>();
             if (ai == null) throw new InvalidOperationException("Flying Eye root requires FlyingEyeAI.");
+            GameObject batFbx = AssetDatabase.LoadAssetAtPath<GameObject>(BatModelPath);
+            if (batFbx == null) throw new InvalidOperationException("Missing bat model at " + BatModelPath);
+            Material batMaterial = EnsureBatMaterial();
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null) throw new InvalidOperationException("Flying Eye requires the URP Unlit shader.");
             Material orbMaterial = MaterialAsset("Mat_Eye_ChargeOrb", shader);
@@ -54,32 +61,69 @@ namespace RetroFPS.Editor
             Transform hitboxes = Child(root.transform, "Hitboxes");
             Transform sockets = Child(root.transform, "Sockets");
             Transform telegraph = Child(root.transform, "Telegraph");
-            Transform pupil = visual.Find("Pupil_Visual");
-            if (pupil == null) pupil = root.transform.Find("Pupil_Head");
-            Vector3 pupilPosition = pupil != null ? root.transform.InverseTransformPoint(pupil.position) : new Vector3(0f, 0f, 0.48f);
-            Quaternion pupilRotation = pupil != null ? Quaternion.Inverse(root.transform.rotation) * pupil.rotation : Quaternion.identity;
-            if (pupil != null) pupil.name = "Pupil_Visual";
-
-            for (int i = 0; i < ArtNames.Length; i++)
+            Pose(visual, Vector3.zero);
+            foreach (string part in ArtNames)
             {
-                Transform part = root.transform.Find(ArtNames[i]);
-                if (part != null) part.SetParent(visual, false);
+                RemoveChildren(root.transform, part);
+                RemoveChildren(visual, part);
             }
-            // Gameplay never depends on the replaceable model subtree.
-            foreach (Collider collider in visual.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
-            foreach (MonoBehaviour script in visual.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(script);
 
-            Transform hitboxTransform = hitboxes.Find("Hitbox_Pupil");
-            bool newHitbox = hitboxTransform == null;
-            if (newHitbox) hitboxTransform = Child(hitboxes, "Hitbox_Pupil");
-            if (newHitbox)
+            var modelImporter = AssetImporter.GetAtPath(BatModelPath) as ModelImporter;
+            if (modelImporter != null && modelImporter.addCollider)
             {
-                hitboxTransform.localPosition = pupilPosition;
-                hitboxTransform.localRotation = pupilRotation;
+                modelImporter.addCollider = false;
+                modelImporter.SaveAndReimport();
             }
-            hitboxTransform.localScale = Vector3.one;
+            Transform batModel = null;
+            for (int i = visual.childCount - 1; i >= 0; i--)
+            {
+                Transform child = visual.GetChild(i);
+                if (child.name != "Bat_Model") continue;
+                if (batModel == null && PrefabUtility.GetCorrespondingObjectFromOriginalSource(child.gameObject) == batFbx)
+                    batModel = child;
+                else Object.DestroyImmediate(child.gameObject);
+            }
+            if (batModel == null)
+            {
+                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(batFbx, visual);
+                instance.name = "Bat_Model";
+                batModel = instance.transform;
+            }
+            foreach (MonoBehaviour script in visual.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (!PrefabUtility.IsPartOfPrefabInstance(script)) Object.DestroyImmediate(script);
+            }
+            foreach (Collider collider in visual.GetComponentsInChildren<Collider>(true))
+            {
+                if (!PrefabUtility.IsPartOfPrefabInstance(collider)) Object.DestroyImmediate(collider);
+            }
+            foreach (Transform child in visual.GetComponentsInChildren<Transform>(true))
+            {
+                child.gameObject.layer = root.layer;
+                RecordOverrides(child.gameObject);
+            }
+            Renderer[] body = batModel.GetComponentsInChildren<Renderer>(true);
+            foreach (Renderer renderer in body)
+            {
+                renderer.sharedMaterial = batMaterial;
+                RecordOverrides(renderer);
+            }
+            batModel.localPosition = Vector3.zero;
+            batModel.localRotation = Quaternion.Euler(0f, 90f, 0f) * batFbx.transform.localRotation;
+            batModel.localScale = batFbx.transform.localScale;
+            Bounds localBounds = ModelBounds(visual, body);
+            float span = Mathf.Max(localBounds.size.x, localBounds.size.z);
+            float scaleFactor = span > 0.0001f ? 1.80f / span : 15f;
+            batModel.localScale = batFbx.transform.localScale * scaleFactor;
+            batModel.localPosition = -ModelBounds(visual, body).center;
+            RecordOverrides(batModel);
+
+            RemoveChildren(hitboxes, "Hitbox_Pupil");
+            Transform hitboxTransform = Child(hitboxes, "Hitbox_Head");
+            Pose(hitboxTransform, new Vector3(0f, 0.20f, 0.24f));
+            hitboxTransform.gameObject.layer = root.layer;
             SphereCollider sphere = Ensure<SphereCollider>(hitboxTransform.gameObject);
-            sphere.radius = 0.18f;
+            sphere.radius = 0.24f;
             sphere.center = Vector3.zero;
             sphere.isTrigger = false;
             Hitbox hitbox = Ensure<Hitbox>(hitboxTransform.gameObject);
@@ -100,9 +144,9 @@ namespace RetroFPS.Editor
                 }
                 else fire = Child(sockets, "Socket_FirePoint");
             }
-            Pose(fire, new Vector3(0f, 0f, 0.65f));
+            Pose(fire, new Vector3(0f, 0.10f, 0.55f));
             Transform chargeSocket = Child(sockets, "Socket_Telegraph");
-            Pose(chargeSocket, new Vector3(0f, 0f, 0.75f));
+            Pose(chargeSocket, new Vector3(0f, 0.10f, 0.68f));
             Transform death = Child(sockets, "Socket_DeathFx");
             Pose(death, Vector3.zero);
 
@@ -138,17 +182,10 @@ namespace RetroFPS.Editor
 
             FlyingEyeView view = Ensure<FlyingEyeView>(root);
             Renderer[] renderers = visual.GetComponentsInChildren<Renderer>(true);
-            var glow = new List<Renderer>();
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                string name = renderers[i].name;
-                if (name.IndexOf("iris", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    name.IndexOf("pupil", StringComparison.OrdinalIgnoreCase) >= 0) glow.Add(renderers[i]);
-            }
             SerializedObject data = new SerializedObject(view);
             Reference(data, "visualRoot", visual);
             References(data, "tintRenderers", renderers);
-            References(data, "glowRenderers", glow.ToArray());
+            References(data, "glowRenderers", renderers);
             Reference(data, "fireSocket", fire);
             Reference(data, "telegraphSocket", chargeSocket);
             Reference(data, "deathFxSocket", death);
@@ -160,6 +197,116 @@ namespace RetroFPS.Editor
             Reference(aiData, "view", view);
             Reference(aiData, "firePoint", fire);
             aiData.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void RecordOverrides(Object target)
+        {
+            if (PrefabUtility.IsPartOfPrefabInstance(target))
+                PrefabUtility.RecordPrefabInstancePropertyModifications(target);
+        }
+
+        private static void RemoveChildren(Transform parent, string name)
+        {
+            for (int i = parent.childCount - 1; i >= 0; i--)
+                if (parent.GetChild(i).name == name) Object.DestroyImmediate(parent.GetChild(i).gameObject);
+        }
+
+        private static Bounds ModelBounds(Transform visual, Renderer[] renderers)
+        {
+            if (renderers.Length == 0) throw new InvalidOperationException("No renderers in " + BatModelPath);
+            Bounds result = default;
+            foreach (Renderer renderer in renderers)
+            {
+                MeshFilter mf = renderer.GetComponent<MeshFilter>();
+                Bounds bounds = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds : renderer.localBounds;
+                Matrix4x4 matrix = visual.worldToLocalMatrix * renderer.transform.localToWorldMatrix;
+                Vector3 min = bounds.min;
+                Vector3 max = bounds.max;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = matrix.MultiplyPoint3x4(new Vector3(
+                        (i & 1) == 0 ? min.x : max.x, (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z));
+                    if (renderer == renderers[0] && i == 0) result = new Bounds(corner, Vector3.zero);
+                    else result.Encapsulate(corner);
+                }
+            }
+            return result;
+        }
+
+        private static Texture2D BatTexture(string suffix, TextureImporterType type, bool srgb = false)
+        {
+            string path = TexturePrefix + suffix + ".png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new InvalidOperationException("Missing bat texture at " + path);
+            if (importer.textureType != type || (type == TextureImporterType.Default && importer.sRGBTexture != srgb))
+            {
+                importer.textureType = type;
+                if (type == TextureImporterType.Default) importer.sRGBTexture = srgb;
+                importer.SaveAndReimport();
+            }
+            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (texture == null) throw new InvalidOperationException("Cannot load bat texture at " + path);
+            return texture;
+        }
+
+        private static Material EnsureBatMaterial()
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null) throw new InvalidOperationException("Bat requires the URP Lit shader.");
+            Texture2D albedo = BatTexture("AlbedoTransparency", TextureImporterType.Default, true);
+            Texture2D metallic = BatTexture("MetallicSmoothness", TextureImporterType.Default);
+            Texture2D normal = BatTexture("Normal", TextureImporterType.NormalMap);
+            Material material = MaterialAsset("Mat_Bat_Body", lit);
+            bool dirty = false;
+            dirty |= SetTex(material, "_BaseMap", albedo);
+            dirty |= SetCol(material, "_BaseColor", Color.white);
+            dirty |= SetTex(material, "_MetallicGlossMap", metallic);
+            dirty |= SetFlt(material, "_Metallic", 1f);
+            dirty |= SetFlt(material, "_Smoothness", 1f);
+            dirty |= SetFlt(material, "_SmoothnessTextureChannel", 0f);
+            dirty |= SetKey(material, "_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A", false);
+            dirty |= SetKey(material, "_METALLICSPECGLOSSMAP", true);
+            dirty |= SetTex(material, "_BumpMap", normal);
+            dirty |= SetFlt(material, "_BumpScale", 1f);
+            dirty |= SetKey(material, "_NORMALMAP", true);
+            dirty |= SetCol(material, "_EmissionColor", Color.black);
+            dirty |= SetKey(material, "_EMISSION", true);
+            dirty |= SetFlt(material, "_Cull", 0f);
+            if (dirty)
+            {
+                EditorUtility.SetDirty(material);
+                AssetDatabase.SaveAssetIfDirty(material);
+            }
+            return material;
+        }
+
+        private static bool SetTex(Material m, string id, Texture value)
+        {
+            if (m.GetTexture(id) == value) return false;
+            m.SetTexture(id, value);
+            return true;
+        }
+
+        private static bool SetCol(Material m, string id, Color value)
+        {
+            if (m.GetColor(id) == value) return false;
+            m.SetColor(id, value);
+            return true;
+        }
+
+        private static bool SetFlt(Material m, string id, float value)
+        {
+            if (Mathf.Approximately(m.GetFloat(id), value)) return false;
+            m.SetFloat(id, value);
+            return true;
+        }
+
+        private static bool SetKey(Material m, string keyword, bool enabled)
+        {
+            if (m.IsKeywordEnabled(keyword) == enabled) return false;
+            if (enabled) m.EnableKeyword(keyword);
+            else m.DisableKeyword(keyword);
+            return true;
         }
 
         private static void Reference(SerializedObject data, string name, Object value) => data.FindProperty(name).objectReferenceValue = value;
@@ -198,7 +345,16 @@ namespace RetroFPS.Editor
         {
             string path = MaterialDirectory + "/" + name + ".mat";
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null) return material;
+            if (material != null)
+            {
+                if (material.shader != shader)
+                {
+                    material.shader = shader;
+                    EditorUtility.SetDirty(material);
+                    AssetDatabase.SaveAssetIfDirty(material);
+                }
+                return material;
+            }
             EnsureFolder(MaterialDirectory);
             material = new Material(shader) { name = name };
             material.SetColor("_BaseColor", Color.white);

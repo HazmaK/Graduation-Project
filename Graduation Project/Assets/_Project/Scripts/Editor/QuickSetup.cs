@@ -210,6 +210,10 @@ namespace RetroFPS.Editor
                 GameObject crossGO = CreateCrossbowModelProxy(weaponHolder);
                 arbalest = crossGO.transform;
             }
+            else if (!PrefabUtility.IsPartOfPrefabInstance(arbalest.gameObject))
+            {
+                CrossbowBuilder.TryConfigureCrossbow(arbalest);
+            }
             RepeaterArbalestWeapon arbalestWep = arbalest.GetComponent<RepeaterArbalestWeapon>();
             if (arbalestWep == null) arbalestWep = arbalest.gameObject.AddComponent<RepeaterArbalestWeapon>();
 
@@ -299,9 +303,12 @@ namespace RetroFPS.Editor
             ProceduralViewmodel vm = root.AddComponent<ProceduralViewmodel>();
             vm.SetRestPose(new Vector3(0.22f, -0.22f, 0.42f), Vector3.zero);
 
+            root.AddComponent<RepeaterArbalestWeapon>();
+            if (CrossbowBuilder.TryConfigureCrossbow(root.transform)) return root;
+
             Material darkWood = CreateColoredMaterial("Wep_DarkWood", new Color(0.18f, 0.12f, 0.08f));
             Material darkMetal = CreateColoredMaterial("Wep_DarkMetal", new Color(0.12f, 0.13f, 0.15f));
-            Material glowCyan = CreateColoredMaterial("Wep_GlowCyan", new Color(0.0f, 0.9f, 1.0f));
+            Material brassAccent = CreateColoredMaterial("Wep_BrassAccent", new Color(0.75f, 0.55f, 0.25f));
 
             // Gövde (Stock)
             GameObject stock = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -309,7 +316,7 @@ namespace RetroFPS.Editor
             stock.transform.SetParent(root.transform);
             stock.transform.localPosition = new Vector3(0f, 0f, 0.05f);
             stock.transform.localScale = new Vector3(0.06f, 0.07f, 0.42f);
-            stock.GetComponent<Renderer>().material = darkWood;
+            stock.GetComponent<Renderer>().sharedMaterial = darkWood;
             Object.DestroyImmediate(stock.GetComponent<Collider>());
 
             // Yay Kolları (Bow Wings)
@@ -318,16 +325,16 @@ namespace RetroFPS.Editor
             wings.transform.SetParent(root.transform);
             wings.transform.localPosition = new Vector3(0f, 0.02f, 0.22f);
             wings.transform.localScale = new Vector3(0.34f, 0.035f, 0.05f);
-            wings.GetComponent<Renderer>().material = darkMetal;
+            wings.GetComponent<Renderer>().sharedMaterial = darkMetal;
             Object.DestroyImmediate(wings.GetComponent<Collider>());
 
-            // Enerji Çekirdeği (Glow Rail)
+            // Ok Kanalı (Rail)
             GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
             rail.name = "GlowRail";
             rail.transform.SetParent(root.transform);
             rail.transform.localPosition = new Vector3(0f, 0.045f, 0.10f);
             rail.transform.localScale = new Vector3(0.02f, 0.015f, 0.28f);
-            rail.GetComponent<Renderer>().material = glowCyan;
+            rail.GetComponent<Renderer>().sharedMaterial = brassAccent;
             Object.DestroyImmediate(rail.GetComponent<Collider>());
 
             // Namlu Ateş Noktası (FirePoint)
@@ -673,18 +680,20 @@ namespace RetroFPS.Editor
             FlyingEyeAI[] eyes = Object.FindObjectsByType<FlyingEyeAI>(FindObjectsInactive.Include);
             foreach (var eye in eyes)
             {
-                EnsureFlyingEyeFeaturesExist(eye.transform, sclera, iris, pupil, horn, tendril);
+                Transform eyeArt = eye.transform.Find("Visual") ?? eye.transform;
+                if (eyeArt.Find("Bat_Model") != null) continue;
+                if (eyeArt == eye.transform && eyeArt.Find("Body_Sclera") != null)
+                    EnsureFlyingEyeFeaturesExist(eye.transform, sclera, iris, pupil, horn, tendril);
 
-                Transform eyeArt = eye.transform.Find("Visual");
-                Renderer[] rends = eyeArt != null ? eyeArt.GetComponentsInChildren<Renderer>(true) : eye.GetComponentsInChildren<Renderer>(true);
-                foreach (var r in rends)
+                foreach (Renderer r in eyeArt.GetComponentsInChildren<Renderer>(true))
                 {
                     string n = r.gameObject.name;
-                    if (n.Contains("Pupil") || n.Contains("Head")) r.sharedMaterial = pupil;
-                    else if (n.Contains("Iris")) r.sharedMaterial = iris;
-                    else if (n.Contains("Horn")) r.sharedMaterial = horn;
-                    else if (n.Contains("Tendril")) r.sharedMaterial = tendril;
-                    else r.sharedMaterial = sclera;
+                    if (n == "Pupil_Visual" || n == "Pupil_Head") r.sharedMaterial = pupil;
+                    else if (n == "Eye_Iris") r.sharedMaterial = iris;
+                    else if (n.StartsWith("Horn_", System.StringComparison.Ordinal)) r.sharedMaterial = horn;
+                    else if (n.StartsWith("Tendril_", System.StringComparison.Ordinal)) r.sharedMaterial = tendril;
+                    else if (n == "Body_Sclera") r.sharedMaterial = sclera;
+                    else continue;
                     EditorUtility.SetDirty(r);
                 }
                 EditorUtility.SetDirty(eye.gameObject);
@@ -776,9 +785,25 @@ namespace RetroFPS.Editor
             Object.DestroyImmediate(tempGhoul);
 
             string eyePath = $"{folder}/Enemy_FlyingEye_Watcher.prefab";
-            GameObject tempEye = CreateFlyingEyeTempObject(sclera, iris, pupil, horn, tendril);
-            eyePrefab = PrefabUtility.SaveAsPrefabAsset(tempEye, eyePath);
-            Object.DestroyImmediate(tempEye);
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(eyePath) != null)
+            {
+                GameObject existingEye = PrefabUtility.LoadPrefabContents(eyePath);
+                try
+                {
+                    FlyingEyeBuilder.ConfigureRoot(existingEye);
+                    eyePrefab = PrefabUtility.SaveAsPrefabAsset(existingEye, eyePath);
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(existingEye);
+                }
+            }
+            else
+            {
+                GameObject tempEye = CreateFlyingEyeTempObject(sclera, iris, pupil, horn, tendril);
+                eyePrefab = PrefabUtility.SaveAsPrefabAsset(tempEye, eyePath);
+                Object.DestroyImmediate(tempEye);
+            }
 
             AssetDatabase.SaveAssets();
         }

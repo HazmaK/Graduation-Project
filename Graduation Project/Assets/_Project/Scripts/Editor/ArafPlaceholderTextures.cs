@@ -31,19 +31,16 @@ namespace RetroFPS.Editor
 
         internal static Material ApplyCliff()
         {
-            const string path = "Assets/_Project/Art/Textures/Araf/Cliff/Dirt_01.png";
-            ConfigureCliffMap(path, TextureImporterType.Default, true);
             Material cliff = LoadOrCreate("Mat_Araf_Cliff");
             if (cliff == null || cliff.name.StartsWith("Mat_L_", StringComparison.Ordinal)) return cliff;
+            // Preserve user-authored cliff maps (Albedo/Normal/AO/Height/Parallax) once configured.
+            if (cliff.GetTexture("_BaseMap") != null) return cliff;
+
+            const string path = "Assets/_Project/Art/Textures/Araf/Cliff/Dirt_01.png";
+            ConfigureCliffMap(path, TextureImporterType.Default, true);
             Texture2D albedo = LoadTexture(path);
             cliff.shader = FindShader();
             SetMap(cliff, "_BaseMap", albedo, Vector2.one);
-            cliff.SetTexture("_BumpMap", null);
-            cliff.SetTexture("_OcclusionMap", null);
-            cliff.SetTexture("_ParallaxMap", null);
-            cliff.DisableKeyword("_NORMALMAP");
-            cliff.DisableKeyword("_OCCLUSIONMAP");
-            cliff.DisableKeyword("_PARALLAXMAP");
             cliff.SetColor("_BaseColor", new Color(0.86f, 0.85f, 0.88f));
             cliff.SetFloat("_Smoothness", 0.05f);
             cliff.SetFloat("_Metallic", 0f);

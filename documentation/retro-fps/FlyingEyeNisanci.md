@@ -144,34 +144,34 @@ Yansıyan mermi **kendi atıcısına** çarparsa `TakeDamage` yerine `OnOwnProje
 
 ---
 
-## 9. PREFAB HİYERARŞİSİ
+## 9. PREFAB HİYERARŞİSİ (2026-12-21 Yarasa Modeli Geçişi)
 
-Mevcut `Enemy_FlyingEye_Watcher.prefab` yerinde güncellenir (GUID ve referanslar korunur). Kök bileşenler ve serileştirilmiş değerler aynı kalır.
+Mevcut `Enemy_FlyingEye_Watcher.prefab` yerinde güncellenir (GUID `02177a9e23183124fbe40a546e414de1` ve tüm sahne/WaveSet/Araf referansları korunur). Kök bileşenler (`CharacterController`, `FlyingEyeAI`, `FlyingEyeView`, droppers) ve saldırı ayarları aynı kalır; görsel alt ağacı `bat_model_maya.fbx` yarasa modeline geçirilmiştir.
 
 ```text
 Enemy_FlyingEye_Watcher          (CharacterController, FlyingEyeAI, FlyingEyeView, droppers)
-├─ Visual                        ← sadece sanat, collider ve script YOK; kullanıcı gerçek modelle değiştirir
-│   └─ Body_Sclera, Eye_Iris, Pupil_Visual, Horn_Top, Horn_L, Horn_R,
-│      Tendril_Center, Tendril_L, Tendril_R
+├─ Visual                        ← sadece sanat, collider ve script YOK; FlyingEyeView prosedürel uçuş/eğim uygular
+│   └─ Bat_Model                 (bat_model_maya.fbx, +90° Y, 1.80 m kanat açıklığı, merkeze hizalı, Mat_Bat_Body.mat)
 ├─ Hitboxes                      ← oynanış collider'ları, sanattan bağımsız
-│   └─ Hitbox_Pupil              (SphereCollider r=0.18, kritik bölge, Hitbox)
+│   └─ Hitbox_Head               (SphereCollider r=0.24, yerel (0, 0.20, 0.24), kritik 2x, Hitbox)
 ├─ Sockets
-│   ├─ Socket_FirePoint          (yerel 0, 0, 0.65)
-│   ├─ Socket_Telegraph          (yerel 0, 0, 0.75)
+│   ├─ Socket_FirePoint          (yerel 0, 0.10, 0.55)
+│   ├─ Socket_Telegraph          (yerel 0, 0.10, 0.68)
 │   └─ Socket_DeathFx            (yerel 0, 0, 0)
 └─ Telegraph
     ├─ ChargeOrb                 (placeholder küre, collider yok, başlangıçta kapalı, ölçek 0)
     └─ AimLine                   (LineRenderer, 2 nokta, dünya uzayı, genişlik 0.04, kapalı)
 ```
 
-- Placeholder malzemeler: `Assets/_Project/Art/Materials/Enemies/FlyingEye/Mat_Eye_ChargeOrb.mat`, `Mat_Eye_AimLine.mat` (URP Unlit). Çalışma anında oluşturulmaz.
-- `Pupil_Head` yerine `Pupil_Visual` kullanılır; collider `Hitbox_Pupil`'a taşınmıştır.
+- Sanat varlıkları: `Assets/_Project/Art/Models/Enemies/Bat/bat_model_maya.fbx`, `Assets/_Project/Art/Textures/Enemies/Bat/bat_model_maya_standardSurface1_{AlbedoTransparency,MetallicSmoothness,Normal}.png`.
+- Malzemeler: `Assets/_Project/Art/Materials/Enemies/FlyingEye/Mat_Bat_Body.mat` (URP Lit, çift yönlü `_Cull=0`, `_EMISSION` açık), `Mat_Eye_ChargeOrb.mat`, `Mat_Eye_AimLine.mat` (URP Unlit).
+- `QuickSetup.RepairAllEnemyMaterialsAndPrefabs` `Bat_Model` varken eski `Mat_Eye_*` malzemelerini üzerine yazmaz; `GetOrCreateEnemyPrefabs` mevcut prefabı `LoadPrefabContents` ile yerinde korur.
 
 ---
 
 ## 10. BUILDER MENÜSÜ
 
-- Menü: **`RetroFPS/Build Flying Eye`** (`Scripts/Editor/FlyingEyeBuilder.cs`).
+- Menü: **`RetroFPS/Build Bat Enemy`** veya **`RetroFPS/Build Flying Eye`** (`Scripts/Editor/FlyingEyeBuilder.cs`).
 - Play Mode'da çalışmaz. Prefab yoksa hata verir.
 - `PrefabUtility.LoadPrefabContents` → düzenle → `SaveAsPrefabAsset` → `UnloadPrefabContents`. İdempotenttir: ikinci çalıştırma fark üretmez.
 - `public static ConfigureRoot(GameObject)` editör kurulum araçları (ör. `QuickSetup`) tarafından da kullanılabilir.

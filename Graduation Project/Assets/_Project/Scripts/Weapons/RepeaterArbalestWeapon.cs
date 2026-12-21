@@ -25,6 +25,10 @@ namespace RetroFPS.Weapons
         [SerializeField] private float altCooldown = 0.65f;
 
         [Header("Görsel Ok (Bolt) Efekti")]
+        [SerializeField] private GameObject boltVisualPrefab;
+        [SerializeField] private Color tracerColor = new Color(0.95f, 0.72f, 0.35f, 0.85f);
+        [SerializeField] private Color primaryMuzzleFlashColor = new Color(1f, 0.72f, 0.32f, 1f);
+        [SerializeField] private Color altMuzzleFlashColor = new Color(1f, 0.85f, 0.25f, 1f);
         [SerializeField] private bool spawnVisualArrow = true;
         [SerializeField] private float boltFlightSpeed = 110f; // Görsel okun uçuş hızı
 
@@ -55,6 +59,9 @@ namespace RetroFPS.Weapons
         public override int AltAmmoCost => 5;
         public override bool CanFirePrimary => _primaryCooldownTimer <= 0f;
         public override bool CanFireAlt => _altCooldownTimer <= 0f;
+        public GameObject BoltVisualPrefab => boltVisualPrefab;
+        public Color TracerColor => tracerColor;
+        public Color PrimaryMuzzleFlashColor => primaryMuzzleFlashColor;
 
         private void Awake()
         {
@@ -91,9 +98,8 @@ namespace RetroFPS.Weapons
             if (shader == null) shader = Shader.Find("Unlit/Color");
 
             _boltMaterial = new Material(shader);
-            Color boltGlow = new Color(0.1f, 0.95f, 1f, 1f); // Parlayan enerji oku (Cyan/Gold)
-            if (_boltMaterial.HasProperty("_BaseColor")) _boltMaterial.SetColor("_BaseColor", boltGlow);
-            if (_boltMaterial.HasProperty("_Color")) _boltMaterial.color = boltGlow;
+            if (_boltMaterial.HasProperty("_BaseColor")) _boltMaterial.SetColor("_BaseColor", tracerColor);
+            if (_boltMaterial.HasProperty("_Color")) _boltMaterial.SetColor("_Color", tracerColor);
         }
 
         private void SetupTracer()
@@ -104,13 +110,13 @@ namespace RetroFPS.Weapons
             tracerObj.transform.SetParent(null);
             _tracerLine = tracerObj.AddComponent<LineRenderer>();
             _tracerLine.useWorldSpace = true;
-            _tracerLine.startWidth = 0.05f;
-            _tracerLine.endWidth = 0.015f;
+            _tracerLine.startWidth = 0.022f;
+            _tracerLine.endWidth = 0.006f;
             _tracerLine.positionCount = 2;
             _tracerLine.enabled = false;
 
             if (_boltMaterial == null) SetupBoltMaterial();
-            _tracerLine.material = _boltMaterial;
+            _tracerLine.sharedMaterial = _boltMaterial;
         }
 
         public override void Tick(float deltaTime)
@@ -188,7 +194,7 @@ namespace RetroFPS.Weapons
 
             // 4. Combat Juice: Ses, Namlu Flaş Işığı ve Nişangah Geri Tepmesi
             if (CombatAudio.Instance != null) CombatAudio.Instance.PlayArbalestFire();
-            if (CombatVFXManager.Instance != null) CombatVFXManager.Instance.TriggerMuzzleFlash(startPos, new Color(0.2f, 0.95f, 1f));
+            if (CombatVFXManager.Instance != null) CombatVFXManager.Instance.TriggerMuzzleFlash(startPos, primaryMuzzleFlashColor);
             if (_crosshairHUD != null) _crosshairHUD.TriggerRecoilBloom(7f);
 
         }
@@ -243,7 +249,7 @@ namespace RetroFPS.Weapons
 
             // 4. Combat Juice: Ses, Alt-Fire Flaş Işığı ve Geniş Nişangah Açılması
             if (CombatAudio.Instance != null) CombatAudio.Instance.PlayArbalestAlt();
-            if (CombatVFXManager.Instance != null) CombatVFXManager.Instance.TriggerMuzzleFlash(startPos, new Color(1f, 0.85f, 0.25f), 4.5f);
+            if (CombatVFXManager.Instance != null) CombatVFXManager.Instance.TriggerMuzzleFlash(startPos, altMuzzleFlashColor, 4.5f);
             if (_crosshairHUD != null) _crosshairHUD.TriggerRecoilBloom(18f);
         }
 
@@ -253,15 +259,25 @@ namespace RetroFPS.Weapons
             _arrowRoot = new GameObject("Arbalest_Arrow_Pool").transform;
             for (int i = 0; i < _arrowPool.Length; i++)
             {
-                GameObject arrow = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                GameObject arrow;
+                if (boltVisualPrefab != null)
+                {
+                    arrow = Instantiate(boltVisualPrefab, _arrowRoot);
+                }
+                else
+                {
+                    arrow = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    arrow.transform.SetParent(_arrowRoot, false);
+                    arrow.transform.localScale = new Vector3(0.028f, 0.028f, 0.45f);
+                    arrow.GetComponent<Renderer>().sharedMaterial = _boltMaterial;
+                }
                 arrow.name = "Arbalest_Arrow_Bolt";
-                arrow.transform.SetParent(_arrowRoot);
-                arrow.transform.localScale = new Vector3(0.04f, 0.04f, 0.45f);
-                arrow.GetComponent<Renderer>().sharedMaterial = _boltMaterial;
-                Collider collider = arrow.GetComponent<Collider>();
-                collider.enabled = false;
-                Destroy(collider);
-                _arrowPool[i] = arrow.AddComponent<VisualArrowFlyer>();
+                foreach (Collider collider in arrow.GetComponentsInChildren<Collider>(true))
+                {
+                    collider.enabled = false;
+                    Destroy(collider);
+                }
+                _arrowPool[i] = arrow.GetComponent<VisualArrowFlyer>() ?? arrow.AddComponent<VisualArrowFlyer>();
                 arrow.SetActive(false);
             }
         }

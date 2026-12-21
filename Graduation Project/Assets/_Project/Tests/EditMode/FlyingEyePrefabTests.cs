@@ -21,17 +21,9 @@ namespace RetroFPS.Tests.EditMode
 
         /// <summary>Requires the complete migrated hierarchy.</summary>
         [TestCase("Visual")]
-        [TestCase("Visual/Body_Sclera")]
-        [TestCase("Visual/Eye_Iris")]
-        [TestCase("Visual/Pupil_Visual")]
-        [TestCase("Visual/Horn_Top")]
-        [TestCase("Visual/Horn_L")]
-        [TestCase("Visual/Horn_R")]
-        [TestCase("Visual/Tendril_Center")]
-        [TestCase("Visual/Tendril_L")]
-        [TestCase("Visual/Tendril_R")]
+        [TestCase("Visual/Bat_Model")]
         [TestCase("Hitboxes")]
-        [TestCase("Hitboxes/Hitbox_Pupil")]
+        [TestCase("Hitboxes/Hitbox_Head")]
         [TestCase("Sockets")]
         [TestCase("Sockets/Socket_FirePoint")]
         [TestCase("Sockets/Socket_Telegraph")]
@@ -44,6 +36,37 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(_prefab.transform.Find(path), Is.Not.Null, "Run RetroFPS/Build Flying Eye first: " + path);
         }
 
+        [Test]
+        public void BatUsesLitBodyMaterial()
+        {
+            Transform model = Required("Visual/Bat_Model");
+            Assert.That(PrefabUtility.GetCorrespondingObjectFromOriginalSource(model.gameObject),
+                Is.SameAs(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Models/Enemies/Bat/bat_model_maya.fbx")));
+            MeshRenderer[] renderers = model.GetComponentsInChildren<MeshRenderer>(true);
+            Assert.That(renderers, Is.Not.Empty);
+            foreach (MeshRenderer renderer in renderers)
+            {
+                Material material = renderer.sharedMaterial;
+                Assert.That(material, Is.Not.Null);
+                Assert.That(AssetDatabase.GetAssetPath(material),
+                    Is.EqualTo("Assets/_Project/Art/Materials/Enemies/FlyingEye/Mat_Bat_Body.mat"));
+                Assert.That(material.shader.name, Is.EqualTo("Universal Render Pipeline/Lit"));
+                Assert.That(material.GetTexture("_BaseMap"), Is.Not.Null);
+                Assert.That(material.GetTexture("_MetallicGlossMap"), Is.Not.Null);
+                Assert.That(material.GetTexture("_BumpMap"), Is.Not.Null);
+                Assert.That(material.IsKeywordEnabled("_EMISSION"), Is.True);
+                Assert.That(material.GetFloat("_Cull"), Is.Zero);
+            }
+        }
+
+        [Test]
+        public void SocketsMatchBatOffsets()
+        {
+            Assert.That(Required("Sockets/Socket_FirePoint").localPosition, Is.EqualTo(new Vector3(0f, 0.10f, 0.55f)));
+            Assert.That(Required("Sockets/Socket_Telegraph").localPosition, Is.EqualTo(new Vector3(0f, 0.10f, 0.68f)));
+            Assert.That(Required("Sockets/Socket_DeathFx").localPosition, Is.EqualTo(Vector3.zero));
+        }
+
         /// <summary>Ensures replacement art has no gameplay components.</summary>
         [Test]
         public void VisualContainsOnlyArt()
@@ -53,17 +76,21 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(visual.GetComponentsInChildren<MonoBehaviour>(true), Is.Empty);
         }
 
-        /// <summary>Requires an independent, fully wired pupil critical zone.</summary>
+        /// <summary>Requires an independent, fully wired head critical zone.</summary>
         [Test]
-        public void PupilHitboxIsIndependentCriticalSphere()
+        public void HeadHitboxIsIndependentCriticalSphere()
         {
-            Transform pupil = Required("Hitboxes/Hitbox_Pupil");
-            SphereCollider sphere = pupil.GetComponent<SphereCollider>();
+            Assert.That(_prefab.transform.Find("Hitboxes/Hitbox_Pupil"), Is.Null);
+            Transform head = Required("Hitboxes/Hitbox_Head");
+            SphereCollider sphere = head.GetComponent<SphereCollider>();
             Assert.That(sphere, Is.Not.Null);
-            Assert.That(sphere.radius, Is.EqualTo(0.18f).Within(0.0001f));
-            Assert.That(pupil.localPosition, Is.EqualTo(new Vector3(0f, 0f, 0.48f)));
-            Assert.That(pupil.localScale, Is.EqualTo(Vector3.one));
-            Hitbox hitbox = pupil.GetComponent<Hitbox>();
+            Assert.That(sphere.radius, Is.EqualTo(0.24f).Within(0.0001f));
+            Assert.That(head.localPosition, Is.EqualTo(new Vector3(0f, 0.20f, 0.24f)));
+            Assert.That(sphere.isTrigger, Is.False);
+            Assert.That(sphere.center, Is.EqualTo(Vector3.zero));
+            Assert.That(head.gameObject.layer, Is.EqualTo(_prefab.layer));
+            Assert.That(head.localScale, Is.EqualTo(Vector3.one));
+            Hitbox hitbox = head.GetComponent<Hitbox>();
             Assert.That(hitbox, Is.Not.Null);
             Assert.That(hitbox.IsCriticalZone, Is.True);
             Assert.That(hitbox.DamageMultiplier, Is.EqualTo(2f));
@@ -107,6 +134,7 @@ namespace RetroFPS.Tests.EditMode
         public void TelegraphStartsHiddenWithPersistentMaterials()
         {
             Transform orb = Required("Telegraph/ChargeOrb");
+            Assert.That(orb.localPosition, Is.EqualTo(Required("Sockets/Socket_Telegraph").localPosition));
             Assert.That(orb.gameObject.activeSelf, Is.False);
             Assert.That(orb.localScale, Is.EqualTo(Vector3.zero));
             Assert.That(orb.GetComponentsInChildren<Collider>(true), Is.Empty);
@@ -119,6 +147,64 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(line.startWidth, Is.EqualTo(0.04f).Within(0.0001f));
             Assert.That(line.endWidth, Is.EqualTo(0.04f).Within(0.0001f));
             AssertPersistentMaterial(line);
+        }
+
+        [Test]
+        public void FlyingEyeView_TickAndWindup_UpdatesPresentationWithoutErrors()
+        {
+            var root = new GameObject("Temporary bat");
+            try
+            {
+                FlyingEyeView view = root.AddComponent<FlyingEyeView>();
+                Transform visual = new GameObject("Visual").transform;
+                visual.SetParent(root.transform, false);
+                MeshRenderer renderer = visual.gameObject.AddComponent<MeshRenderer>();
+                var data = new SerializedObject(view);
+                data.FindProperty("visualRoot").objectReferenceValue = visual;
+                foreach (string field in new[] { "tintRenderers", "glowRenderers" })
+                {
+                    SerializedProperty array = data.FindProperty(field);
+                    array.arraySize = 1;
+                    array.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+                }
+                data.ApplyModifiedPropertiesWithoutUndo();
+                // EditMode does not automatically invoke Awake on this runtime component.
+                view.SendMessage("Awake");
+                view.ShowWindup(FlyingEyeAttack.Light, 0.5f, Vector3.forward, false);
+                view.Tick(0.016f);
+                Assert.That(visual.localScale, Is.Not.EqualTo(Vector3.one));
+                root.transform.position = Vector3.right;
+                view.ShowWindup(FlyingEyeAttack.Heavy, 1f, Vector3.forward, true);
+                view.Tick(0.016f);
+                var block = new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(block);
+                Assert.That(block.GetColor("_EmissionColor").r, Is.EqualTo(1.35f).Within(0.001f));
+                view.SetGrounded(true);
+                view.Tick(0.016f);
+                Assert.That(visual.localScale, Is.EqualTo(Vector3.one));
+                renderer.GetPropertyBlock(block);
+                Assert.That(block.GetColor("_EmissionColor"), Is.EqualTo(Color.black));
+                view.Flash(Color.red, 0.1f);
+                view.Tick(0.016f);
+                renderer.GetPropertyBlock(block);
+                Assert.That(block.GetColor("_BaseColor"), Is.EqualTo(Color.red));
+                view.SetGrounded(false);
+                view.HideWindup();
+                view.SetVisible(false);
+                Assert.That(visual.gameObject.activeSelf, Is.False);
+                view.SetVisible(true);
+                Assert.That(visual.gameObject.activeSelf, Is.True);
+                Assert.That(visual.localPosition, Is.EqualTo(Vector3.zero));
+                Assert.That(visual.localRotation, Is.EqualTo(Quaternion.identity));
+                Assert.That(visual.localScale, Is.EqualTo(Vector3.one));
+                root.transform.position = Vector3.left;
+                view.Tick(0.016f);
+                Assert.That(visual.localRotation, Is.EqualTo(Quaternion.identity));
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         private Transform Required(string path)

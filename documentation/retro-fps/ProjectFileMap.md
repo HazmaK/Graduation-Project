@@ -83,11 +83,11 @@ Assets/_Project/Art/
 │   │   └── Penitent/             # Mat_Penitent_* (6 .mat)
 │   ├── Level/                    # Mat_L_*, Mat_ArenaGate (14 .mat)
 │   ├── UI/                       # MenuEmbers, MenuSmoke, MenuGlow (3 .mat)
-│   └── Weapons/                  # Wep_*, lambert1 (sword1), lambert2 (Shotgun) (7 .mat)
+│   └── Weapons/                  # Wep_*, lambert1 (sword1), lambert2 (Shotgun), Mat_Crossbow, Mat_Crossbow_Bolt
 ├── Models/                       # TÜM 3D modeller (.fbx)
 │   ├── Araf/Cliffs/              # Araf_Cliff_{Small,Medium,Large}.fbx (3 .fbx)
 │   ├── Level/                    # Level_Blackout.fbx (1 .fbx)
-│   └── Weapons/                  # Shotgun.fbx, sword1.fbx (2 .fbx)
+│   └── Weapons/                  # Shotgun.fbx, sword1.fbx + Crossbow/{crossbow,crossbow_bolt}.fbx
 ├── Shaders/                      # Aktif özel shader'lar (1 .shader)
 └── Textures/                     # TÜM proje dokuları (.png)
     ├── Araf/                     # Tex_Araf_Sky.png (panoramik gökyüzü)
@@ -96,7 +96,7 @@ Assets/_Project/Art/
     ├── UI/
     │   ├── CombatHud/            # HUD ikon ve çerçeve görselleri (14 .png)
     │   └── MainMenu/             # Ana menü katmanlı arka plan ve ikon görselleri (12 .png)
-    └── Weapons/                  # metal+wood.png, sword1_lambert1_*.png (4 .png)
+    └── Weapons/                  # metal+wood.png, sword1_lambert1_*.png + Crossbow/*.png (PBR)
 ```
 
 ### 3.2. `Data/` — Yalnızca ScriptableObject ve Yapılandırma Verileri
