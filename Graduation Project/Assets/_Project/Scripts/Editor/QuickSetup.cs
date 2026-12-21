@@ -662,6 +662,7 @@ namespace RetroFPS.Editor
             BasicEnemyAI[] ghouls = Object.FindObjectsByType<BasicEnemyAI>(FindObjectsInactive.Include);
             foreach (var ghoul in ghouls)
             {
+                if (ghoul.transform.Find("Visual/Ghoul_Model") != null) continue;
                 EnsureGhoulLimbsExist(ghoul.transform, skin, armor, claw, eyeMat);
 
                 Renderer[] rends = ghoul.GetComponentsInChildren<Renderer>(true);
@@ -780,9 +781,33 @@ namespace RetroFPS.Editor
             Material tendril = CreateOrLoadPersistentMaterial(matFolder, "Mat_Eye_Tendril", new Color(0.24f, 0.08f, 0.12f), 0.15f);
 
             string ghoulPath = $"{folder}/Enemy_Ghoul_Stalker.prefab";
-            GameObject tempGhoul = CreateGhoulTempObject(skin, armor, claw, eye);
-            ghoulPrefab = PrefabUtility.SaveAsPrefabAsset(tempGhoul, ghoulPath);
-            Object.DestroyImmediate(tempGhoul);
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(ghoulPath) != null)
+            {
+                GameObject existingGhoul = PrefabUtility.LoadPrefabContents(ghoulPath);
+                try
+                {
+                    GhoulBuilder.ConfigureRoot(existingGhoul);
+                    ghoulPrefab = PrefabUtility.SaveAsPrefabAsset(existingGhoul, ghoulPath);
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(existingGhoul);
+                }
+            }
+            else
+            {
+                GameObject tempGhoul = CreateGhoulTempObject(skin, armor, claw, eye);
+                try
+                {
+                    if (AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Models/Enemies/Ghoul/Ghoul_Enemy.fbx") != null)
+                        GhoulBuilder.ConfigureRoot(tempGhoul);
+                    ghoulPrefab = PrefabUtility.SaveAsPrefabAsset(tempGhoul, ghoulPath);
+                }
+                finally
+                {
+                    Object.DestroyImmediate(tempGhoul);
+                }
+            }
 
             string eyePath = $"{folder}/Enemy_FlyingEye_Watcher.prefab";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(eyePath) != null)

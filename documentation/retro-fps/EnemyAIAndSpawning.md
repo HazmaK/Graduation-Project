@@ -50,6 +50,10 @@ stateDiagram-v2
 
 ### 1. `BasicEnemyAI.cs` (Ghoul Stalker / Yakın Dövüş Zombisi)
 - **Konum:** `Assets/_Project/Scripts/Combat/BasicEnemyAI.cs`
+- **Ghoul model migration (2026-12-21):** `RetroFPS/Build Ghoul Enemy` (`GhoulBuilder`) updates the existing prefab in place, preserving its GUID and root AI/drop tuning. Run this menu after importing the exported FBX and textures.
+  * Art lives under `Visual/Ghoul_Model` (static for now; rig import settings remain untouched), with four persistent URP Lit materials and a separate HDR ember emission map. The builder normalizes height to 2 m with feet at Y=0.
+  * Gameplay stays under `Hitboxes/Hitbox_Body` (1x), `Hitboxes/Hitbox_Head` (2x critical), and `Sockets/Socket_Head` / `Socket_DeathFx`. Head lookup falls back from the head hitbox to its socket, then the legacy `Head` child.
+  * `EnsureLimbsExist` skips the imported model; QuickSetup migrates existing prefabs and skips primitive material repair for modeled scene instances. `GhoulPrefabTests` covers the migration contract and repeat-run stability.
 - **Uyguladığı Arayüzler:** `IDamageable`, `IAlertableEnemy`, `IStunnable`, `IEncounterEnemy`, `IThreatCost`, `IEliteScalable`, `IStunState`, `IHuntableEnemy`
 - **Görüş ve Algılama:**
   * Görüş Konisi: 110 derece FoV, 18 metre menzil.

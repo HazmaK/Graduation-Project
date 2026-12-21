@@ -62,8 +62,8 @@ namespace RetroFPS.Tests.EditMode
         [Test]
         public void SocketsMatchBatOffsets()
         {
-            Assert.That(Required("Sockets/Socket_FirePoint").localPosition, Is.EqualTo(new Vector3(0f, 0.10f, 0.55f)));
-            Assert.That(Required("Sockets/Socket_Telegraph").localPosition, Is.EqualTo(new Vector3(0f, 0.10f, 0.68f)));
+            Assert.That(Required("Sockets/Socket_FirePoint").localPosition, Is.EqualTo(new Vector3(0f, 0.14f, 0.79f)));
+            Assert.That(Required("Sockets/Socket_Telegraph").localPosition, Is.EqualTo(new Vector3(0f, 0.14f, 0.98f)));
             Assert.That(Required("Sockets/Socket_DeathFx").localPosition, Is.EqualTo(Vector3.zero));
         }
 
@@ -84,8 +84,8 @@ namespace RetroFPS.Tests.EditMode
             Transform head = Required("Hitboxes/Hitbox_Head");
             SphereCollider sphere = head.GetComponent<SphereCollider>();
             Assert.That(sphere, Is.Not.Null);
-            Assert.That(sphere.radius, Is.EqualTo(0.24f).Within(0.0001f));
-            Assert.That(head.localPosition, Is.EqualTo(new Vector3(0f, 0.20f, 0.24f)));
+            Assert.That(sphere.radius, Is.EqualTo(0.35f).Within(0.0001f));
+            Assert.That(head.localPosition, Is.EqualTo(new Vector3(0f, 0.29f, 0.35f)));
             Assert.That(sphere.isTrigger, Is.False);
             Assert.That(sphere.center, Is.EqualTo(Vector3.zero));
             Assert.That(head.gameObject.layer, Is.EqualTo(_prefab.layer));

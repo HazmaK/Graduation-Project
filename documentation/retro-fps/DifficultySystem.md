@@ -1,29 +1,29 @@
 ---
 tags: [system, combat, settings, difficulty]
-updated: 2026-11-27
+updated: 2026-12-21
 ---
 
-# DifficultySystem (Zorluk: Kolay / Normal / Zor)
+# DifficultySystem (Zorluk: Çok Kolay / Kolay / Normal / Zor)
 
 Oyuncunun Ayarlar menüsünden seçtiği zorluk. **Normal = kimlik değerleri** (bugünkü oyun birebir). Değerler veri odaklıdır; her seviye bir `DifficultyPreset` ScriptableObject'idir. Hiçbir çarpan mevcut sistemlerin yerine geçmez, onlarla **çarpılarak / toplanarak birleşir** (elit ölçekleme, Araf U0–U3 av profilleri, dinamik zorluk).
 
 ## 1. Akış
 
-`SettingsPanelView` (Zorluk satırı) ➔ `ISettingsService.SetDifficulty` ➔ `GameSettingsData.Difficulty` + PlayerPrefs `"difficulty"` (int: Easy=0, Normal=1, Hard=2; geçersiz değer Normal'e onarılır) ➔ `GameSettings.Changed` ➔ `GameDifficulty` (statik, `RetroFPS.Combat`) aktif `DifficultyModifiers` anlık görüntüsünü günceller ve `EnemyAttackTokens.SetLimitOffset` uygular.
+`SettingsPanelView` (Zorluk satırı; UI sırası: Çok Kolay ➔ Kolay ➔ Normal ➔ Zor) ➔ `ISettingsService.SetDifficulty` ➔ `GameSettingsData.Difficulty` + PlayerPrefs `"difficulty"` (int: Easy=0, Normal=1, Hard=2, SuperEasy=3; geçersiz değer Normal'e onarılır) ➔ `GameSettings.Changed` ➔ `GameDifficulty` (statik, `RetroFPS.Combat`) aktif `DifficultyModifiers` anlık görüntüsünü günceller ve `EnemyAttackTokens.SetLimitOffset` uygular.
 
 - Tablo: `Assets/_Project/Resources/Difficulty/DifficultyPresetTable.asset` (`Resources.Load`, `LocalizationCatalog` ile aynı desen; sahne düzenlemesi yok). Eksikse uyarı + Normal.
 - Edit Mode'da `GameDifficulty.Current` kimliktir; testler `SetForTests` / `ResetForTests` kullanır.
 
 ## 2. Değerler ve uygulama noktaları
 
-| Ayar | Kolay | Normal | Zor | Nerede |
-|---|---|---|---|---|
-| `playerDamageTakenMultiplier` | 0.6 | 1 | 1.3 | `PlayerHealth.TakeDamage` ve `TakeUnparryableDamage`, `PlayerStats(DamageTaken)` sonrasında (mermi, tehlike, Araf düşme hasarı dahil) |
-| `enemyHealthMultiplier` | 0.8 | 1 | 1.2 | Ghoul / Penitent / Uçan Göz azami can |
-| `enemySpeedMultiplier` | 0.9 | 1 | 1.1 | hareket hızı (elit × av × zorluk) |
-| `enemyAttackCooldownMultiplier` | 1.3 | 1 | 0.85 | Ghoul `SetCooldownScale(av × zorluk)`, Göz light/heavy, Penitent `PenitentAttackLoop.SetCooldownScale` |
-| Jeton ofseti Melee/Slam/RangedHeavy | −1/0/−1 | 0/0/0 | +1/0/+1 | `EnemyAttackTokens.CapacityOf` |
-| `waveSpawnIntervalMultiplier` | 1.25 | 1 | 0.85 | `WaveSpawnDirector.UpdateSpawning` (DDA çarpanı × zorluk) |
+| Ayar | Çok Kolay | Kolay | Normal | Zor | Nerede |
+|---|---|---|---|---|---|
+| `playerDamageTakenMultiplier` | 0.3 | 0.6 | 1 | 1.3 | `PlayerHealth.TakeDamage` ve `TakeUnparryableDamage`, `PlayerStats(DamageTaken)` sonrasında (mermi, tehlike, Araf düşme hasarı dahil) |
+| `enemyHealthMultiplier` | 0.55 | 0.8 | 1 | 1.2 | Ghoul / Penitent / Uçan Göz azami can |
+| `enemySpeedMultiplier` | 0.8 | 0.9 | 1 | 1.1 | hareket hızı (elit × av × zorluk) |
+| `enemyAttackCooldownMultiplier` | 1.65 | 1.3 | 1 | 0.85 | Ghoul `SetCooldownScale(av × zorluk)`, Göz light/heavy, Penitent `PenitentAttackLoop.SetCooldownScale` |
+| Jeton ofseti Melee/Slam/RangedHeavy | −1/0/−1 | −1/0/−1 | 0/0/0 | +1/0/+1 | `EnemyAttackTokens.CapacityOf` |
+| `waveSpawnIntervalMultiplier` | 1.5 | 1.25 | 1 | 0.85 | `WaveSpawnDirector.UpdateSpawning` (DDA çarpanı × zorluk) |
 
 **Formüller**
 - Can: `maxHealth = base × elitCan × zorlukCan`
@@ -43,7 +43,7 @@ Oyuncunun Ayarlar menüsünden seçtiği zorluk. **Normal = kimlik değerleri** 
 - Satır `Difficulty`, Genel grubunda Dil'in altında; navigasyon sırası 14 kontrol (Language, Difficulty, Slider0…Back).
 - Panel 1040x900 korundu; satır ve başlık aralığı 48 ➔ 44 birim (720p'de 29 piksel). Back 830 merkezde, 858'de biter (876 içerik).
 - Odak hedefleri artık indeks değil görünüm referansıdır: `SettingsPanelView.MasterVolumeRow / WindowModeRow / ResolutionRow` (Main ve Pause menü).
-- Dizeler: `settings.difficulty` (Zorluk/Difficulty), `settings.difficulty.easy|normal|hard` (Kolay|Normal|Zor). Prefab `SharedSettingsPanelBuilder.Build()` ile yeniden üretildi.
+- Dizeler: `settings.difficulty` (Zorluk/Difficulty), `settings.difficulty.super_easy|easy|normal|hard` (Çok Kolay|Kolay|Normal|Zor). Prefab `SharedSettingsPanelBuilder.Build()` ile yeniden üretildi.
 - Kanıt: `production/qa/evidence/difficulty-settings-menu-2026-11-27.png`, `difficulty-settings-menu-hard-2026-11-27.png`.
 
 ## 5. Dosyalar

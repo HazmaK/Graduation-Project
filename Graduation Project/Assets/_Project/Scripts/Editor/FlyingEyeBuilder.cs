@@ -113,17 +113,17 @@ namespace RetroFPS.Editor
             batModel.localScale = batFbx.transform.localScale;
             Bounds localBounds = ModelBounds(visual, body);
             float span = Mathf.Max(localBounds.size.x, localBounds.size.z);
-            float scaleFactor = span > 0.0001f ? 1.80f / span : 15f;
+            float scaleFactor = span > 0.0001f ? 2.60f / span : 21.6f;
             batModel.localScale = batFbx.transform.localScale * scaleFactor;
             batModel.localPosition = -ModelBounds(visual, body).center;
             RecordOverrides(batModel);
 
             RemoveChildren(hitboxes, "Hitbox_Pupil");
             Transform hitboxTransform = Child(hitboxes, "Hitbox_Head");
-            Pose(hitboxTransform, new Vector3(0f, 0.20f, 0.24f));
+            Pose(hitboxTransform, new Vector3(0f, 0.29f, 0.35f));
             hitboxTransform.gameObject.layer = root.layer;
             SphereCollider sphere = Ensure<SphereCollider>(hitboxTransform.gameObject);
-            sphere.radius = 0.24f;
+            sphere.radius = 0.35f;
             sphere.center = Vector3.zero;
             sphere.isTrigger = false;
             Hitbox hitbox = Ensure<Hitbox>(hitboxTransform.gameObject);
@@ -144,9 +144,9 @@ namespace RetroFPS.Editor
                 }
                 else fire = Child(sockets, "Socket_FirePoint");
             }
-            Pose(fire, new Vector3(0f, 0.10f, 0.55f));
+            Pose(fire, new Vector3(0f, 0.14f, 0.79f));
             Transform chargeSocket = Child(sockets, "Socket_Telegraph");
-            Pose(chargeSocket, new Vector3(0f, 0.10f, 0.68f));
+            Pose(chargeSocket, new Vector3(0f, 0.14f, 0.98f));
             Transform death = Child(sockets, "Socket_DeathFx");
             Pose(death, Vector3.zero);
 

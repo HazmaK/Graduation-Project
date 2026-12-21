@@ -405,7 +405,7 @@ namespace RetroFPS
             FindPlayer();
             SetupHitboxes();
             CombatTargetLookup.RegisterHierarchy(this);
-            _headTransform = transform.Find("Head");
+            _headTransform = ResolveHeadTransform();
 
             // Başlangıçta Idle modunda hafif bekleme ile başla
             _currentState = EnemyState.Idle;
@@ -1580,7 +1580,7 @@ namespace RetroFPS
             _targetVisualTilt = 0f;
             _visualTilt = 0f;
 
-            if (_headTransform == null) _headTransform = transform.Find("Head");
+            if (_headTransform == null) _headTransform = ResolveHeadTransform();
             if (_headTransform != null) _headTransform.gameObject.SetActive(true);
 
             _currentHealth = maxHealth;
@@ -1749,12 +1749,19 @@ namespace RetroFPS
             }
         }
 
+        private bool HasCustomVisualModel() => transform.Find("Visual/Ghoul_Model") != null;
+
+        private Transform ResolveHeadTransform() => transform.Find("Hitboxes/Hitbox_Head")
+            ?? transform.Find("Sockets/Socket_Head") ?? transform.Find("Head");
+
         /// <summary>
         /// Ghoul modelinin kollarını, bacaklarını, pençelerini ve omuzlarını denetler;
         /// eksik uzuv tespit edilirse anında 3D parçaları tamamlar.
         /// </summary>
         public void EnsureLimbsExist()
         {
+            if (HasCustomVisualModel()) return;
+
             bool needRefresh = false;
 
             Transform head = transform.Find("Head");

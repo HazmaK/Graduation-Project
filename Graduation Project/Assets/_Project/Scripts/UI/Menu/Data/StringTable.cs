@@ -153,6 +153,7 @@ namespace RetroFPS.UI.Menu
             new Translation("settings.post_processing", "Görüntü İşleme", "Post-Processing"),
             new Translation("settings.brightness", "Parlaklık", "Brightness"),
             new Translation("settings.difficulty", "Zorluk", "Difficulty"),
+            new Translation("settings.difficulty.super_easy", "Çok Kolay", "Super Easy"),
             new Translation("settings.difficulty.easy", "Kolay", "Easy"),
             new Translation("settings.difficulty.normal", "Normal", "Normal"),
             new Translation("settings.difficulty.hard", "Zor", "Hard"),

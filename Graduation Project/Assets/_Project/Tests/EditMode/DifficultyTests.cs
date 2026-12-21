@@ -99,6 +99,10 @@ namespace RetroFPS.Tests.EditMode
             var preferences = new FakePreferences();
             var store = new PlayerPrefsSettingsStore(preferences);
             store.Write(new GameSettingsData(1f, 0.7f, 1f, 0.8f, 0.5f, WindowModeSetting.Borderless,
+                1920, 1080, false, LanguageSetting.English, true, 0f, 1f, DifficultySetting.SuperEasy));
+            Assert.That(new PlayerPrefsSettingsStore(preferences).Load(Defaults).Difficulty, Is.EqualTo(DifficultySetting.SuperEasy));
+
+            store.Write(new GameSettingsData(1f, 0.7f, 1f, 0.8f, 0.5f, WindowModeSetting.Borderless,
                 1920, 1080, false, LanguageSetting.English, true, 0f, 1f, DifficultySetting.Easy));
             Assert.That(new PlayerPrefsSettingsStore(preferences).Load(Defaults).Difficulty, Is.EqualTo(DifficultySetting.Easy));
 
@@ -169,14 +173,20 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(normal.SlamTokenOffset, Is.Zero);
             Assert.That(normal.RangedHeavyTokenOffset, Is.Zero);
 
+            DifficultyModifiers superEasy = table.Get(DifficultySetting.SuperEasy);
             DifficultyModifiers easy = table.Get(DifficultySetting.Easy);
             DifficultyModifiers hard = table.Get(DifficultySetting.Hard);
+            Assert.That(superEasy.PlayerDamageTaken, Is.LessThan(easy.PlayerDamageTaken));
             Assert.That(easy.PlayerDamageTaken, Is.LessThan(1f));
             Assert.That(hard.PlayerDamageTaken, Is.GreaterThan(1f));
+            Assert.That(superEasy.EnemyHealth, Is.LessThan(easy.EnemyHealth));
             Assert.That(easy.EnemyHealth, Is.LessThan(1f));
             Assert.That(hard.EnemyHealth, Is.GreaterThan(1f));
+            Assert.That(superEasy.EnemySpeed, Is.LessThan(easy.EnemySpeed));
+            Assert.That(superEasy.EnemyAttackCooldown, Is.GreaterThan(easy.EnemyAttackCooldown));
             Assert.That(easy.EnemyAttackCooldown, Is.GreaterThan(1f));
             Assert.That(hard.EnemyAttackCooldown, Is.LessThan(1f));
+            Assert.That(superEasy.WaveSpawnInterval, Is.GreaterThan(easy.WaveSpawnInterval));
             Assert.That(easy.WaveSpawnInterval, Is.GreaterThan(1f));
             Assert.That(hard.WaveSpawnInterval, Is.LessThan(1f));
         }

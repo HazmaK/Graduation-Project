@@ -155,6 +155,9 @@ MonoBehaviour:
   - key: settings.difficulty
     value: Zorluk
     en: Difficulty
+  - key: settings.difficulty.super_easy
+    value: "\xC7ok Kolay"
+    en: Super Easy
   - key: settings.difficulty.easy
     value: Kolay
     en: Easy

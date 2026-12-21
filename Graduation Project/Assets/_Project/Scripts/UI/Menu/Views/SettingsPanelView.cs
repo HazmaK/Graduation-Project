@@ -48,6 +48,13 @@ namespace RetroFPS.UI.Menu
         private string[] modeStrings;
         private string[] motionStrings;
         private readonly string[] languageStrings = { "Türkçe", "English" };
+        private static readonly DifficultySetting[] DifficultyOrder =
+        {
+            DifficultySetting.SuperEasy,
+            DifficultySetting.Easy,
+            DifficultySetting.Normal,
+            DifficultySetting.Hard
+        };
         private static readonly CultureInfo TurkishCulture = CultureInfo.GetCultureInfo("tr-TR");
         private static readonly CultureInfo EnglishCulture = CultureInfo.GetCultureInfo("en-US");
         private LanguageSetting cachedLanguage;
@@ -89,7 +96,8 @@ namespace RetroFPS.UI.Menu
                 localeModes[locale] = new[] { strings.Get("settings.window_mode.fullscreen", selected),
                     strings.Get("settings.window_mode.borderless", selected), strings.Get("settings.window_mode.windowed", selected) };
                 localeMotion[locale] = new[] { strings.Get("settings.off", selected), strings.Get("settings.on", selected) };
-                localeDifficulty[locale] = new[] { strings.Get("settings.difficulty.easy", selected),
+                localeDifficulty[locale] = new[] { strings.Get("settings.difficulty.super_easy", selected),
+                    strings.Get("settings.difficulty.easy", selected),
                     strings.Get("settings.difficulty.normal", selected), strings.Get("settings.difficulty.hard", selected) };
                 var adjustments = new string[21];
                 for (int i = 0; i < adjustments.Length; i++) adjustments[i] = (i * 5 - 50).ToString("+0;-0;0", culture);
@@ -194,7 +202,7 @@ namespace RetroFPS.UI.Menu
         {
             RebuildLanguageCache(data.Language);
             language.SetIndex(data.Language == LanguageSetting.Turkish ? 0 : 1);
-            if (difficulty != null) difficulty.SetIndex((int)data.Difficulty);
+            if (difficulty != null) difficulty.SetIndex(DifficultyToIndex(data.Difficulty));
             SetSlider(0, data.MasterVolume);
             SetSlider(1, data.MusicVolume);
             SetSlider(2, data.SfxVolume);
@@ -225,9 +233,15 @@ namespace RetroFPS.UI.Menu
             if (CanEdit) service.SetLanguage(index == 0 ? LanguageSetting.Turkish : LanguageSetting.English);
             else Refresh(service.Current);
         }
+        private static int DifficultyToIndex(DifficultySetting value)
+        {
+            for (int i = 0; i < DifficultyOrder.Length; i++)
+                if (DifficultyOrder[i] == value) return i;
+            return 2;
+        }
         private void DifficultyChanged(int index)
         {
-            if (CanEdit) service.SetDifficulty((DifficultySetting)index);
+            if (CanEdit && (uint)index < (uint)DifficultyOrder.Length) service.SetDifficulty(DifficultyOrder[index]);
             else Refresh(service.Current);
         }
         private void MasterChanged(float value) => Volume("masterVolume", value);

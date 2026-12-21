@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64d9c1e36f5ccee41877e2f0616755bd, type: 3}
   m_Name: DifficultyPresetTable
   m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Combat.DifficultyPresetTable
+  superEasy: {fileID: 11400000, guid: a4c8e91d3f2b40768a15e7c2b904d631, type: 2}
   easy: {fileID: 11400000, guid: 84fb5230e4102f045a5cbb1c81f7c89d, type: 2}
   normal: {fileID: 11400000, guid: 624fce8119a9eeb4cbb6da9db6763ffa, type: 2}
   hard: {fileID: 11400000, guid: 9efbdec81d7e1ae4a9b2bc8dbc8cd2f7, type: 2}

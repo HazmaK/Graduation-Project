@@ -238,8 +238,8 @@ namespace RetroFPS.Editor
                     }
                     else if (row == "Cycle0" || row == "Cycle2" || row == "Cycle3" || row == "Difficulty")
                     {
-                        string[] keys = row == "Difficulty" ? new[] { "settings.difficulty.easy",
-                            "settings.difficulty.normal", "settings.difficulty.hard" }
+                        string[] keys = row == "Difficulty" ? new[] { "settings.difficulty.super_easy",
+                            "settings.difficulty.easy", "settings.difficulty.normal", "settings.difficulty.hard" }
                             : row == "Cycle0" ? new[] { "settings.window_mode.fullscreen",
                             "settings.window_mode.borderless", "settings.window_mode.windowed" }
                             : new[] { "settings.off", "settings.on" };
