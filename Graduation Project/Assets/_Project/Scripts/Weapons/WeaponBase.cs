@@ -176,14 +176,16 @@ namespace RetroFPS.Combat
             internal IDamageable Damageable { get; }
             internal IStunnable Stunnable { get; }
             internal IEncounterEnemy Enemy { get; }
+            /// <summary>Optional traversal point on the collider hierarchy.</summary>
+            public readonly IHookAnchor HookAnchor;
             internal IDamageable Entity => Hitbox != null && Hitbox.Target != null ? Hitbox.Target : Damageable;
 
-            internal bool IsEmpty => Hitbox == null && Damageable == null && Stunnable == null && Enemy == null;
+            internal bool IsEmpty => Hitbox == null && Damageable == null && Stunnable == null && Enemy == null && HookAnchor == null;
 
             // Unity objects destroyed after binding compare == null only through UnityEngine.Object's operator;
             // interface references must be cast back to detect it. No allocation (reference casts only).
             internal bool HasDestroyedReference =>
-                IsDestroyed(Hitbox) || IsDestroyed(Damageable) || IsDestroyed(Stunnable) || IsDestroyed(Enemy);
+                IsDestroyed(Hitbox) || IsDestroyed(Damageable) || IsDestroyed(Stunnable) || IsDestroyed(Enemy) || IsDestroyed(HookAnchor);
 
             private static bool IsDestroyed(object reference)
             {
@@ -197,6 +199,7 @@ namespace RetroFPS.Combat
                 Damageable = Hitbox != null ? Hitbox : collider.GetComponentInParent<IDamageable>();
                 Stunnable = collider.GetComponentInParent<IStunnable>();
                 Enemy = collider.GetComponentInParent<IEncounterEnemy>();
+                HookAnchor = collider.GetComponentInParent<IHookAnchor>();
             }
         }
 

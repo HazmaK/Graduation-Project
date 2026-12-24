@@ -308,6 +308,8 @@ namespace RetroFPS.Combat
         private readonly List<OccultSpawnTelegraph> _telegraphPool = new List<OccultSpawnTelegraph>(8);
 
         // Kamu Olay Delegeleri (Decoupled Observer Pattern)
+        /// <summary>Raised after a pooled enemy resets its per-spawn state.</summary>
+        public event System.Action<IEncounterEnemy> OnEnemySpawned;
         public event System.Action OnEncounterStarted;
         public event System.Action<int, int, string> OnWaveStarted; // (waveIndex, totalWaves, waveName)
         public event System.Action<int, int> OnEnemiesRemainingChanged; // (remainingEnemies, totalInWave)
@@ -1826,6 +1828,7 @@ namespace RetroFPS.Combat
                 encounterEnemy.OnEnemyDeath -= HandleEnemyDeath;
                 encounterEnemy.OnEnemyDeath += HandleEnemyDeath;
                 encounterEnemy.OnSpawnFromDirector(position, rotation);
+                OnEnemySpawned?.Invoke(encounterEnemy);
                 _activeEnemies.Add(encounterEnemy);
                 _activeEnemyWave.Add(waveIndex);
                 _activeEnemyThreat.Add(threat);

@@ -15,16 +15,17 @@ namespace RetroFPS.Weapons
         private double _time;
         private double _readyAt;
         private double _resetAt;
-        private double _finisherAt;
+        private double _strikeAt;
         private double _bufferExpiresAt;
         private bool _buffered;
-        private bool _pendingFinisher;
+        private int _pendingStep;
+        private readonly float _lightWindup;
         private int _nextStep = 1;
 
         /// <summary>Creates a clock with the supplied cooldown, reset, buffer and wind-up tuning.</summary>
         public BladeComboState(float firstCooldown = 0.22f, float secondCooldown = 0.22f,
             float finisherCooldown = 0.44f, float resetTimeout = 0.70f,
-            float bufferWindow = 0.15f, float windup = 0.10f)
+            float bufferWindow = 0.15f, float windup = 0.10f, float lightWindup = 0f)
         {
             _firstCooldown = Math.Max(0f, firstCooldown);
             _secondCooldown = Math.Max(0f, secondCooldown);
@@ -32,6 +33,7 @@ namespace RetroFPS.Weapons
             _resetTimeout = Math.Max(0f, resetTimeout);
             _bufferWindow = Math.Max(0f, bufferWindow);
             _windup = Math.Max(0f, windup);
+            _lightWindup = Math.Max(0f, lightWindup);
         }
 
         /// <summary>Next attack in the one-based three-step chain.</summary>
@@ -39,9 +41,13 @@ namespace RetroFPS.Weapons
         /// <summary>Seconds until the primary attack becomes legal.</summary>
         public float CooldownRemaining => (float)Math.Max(0d, _readyAt - _time);
         /// <summary>Whether the overhead hit still awaits resolution.</summary>
-        public bool HasPendingFinisher => _pendingFinisher;
+        public bool HasPendingFinisher => _pendingStep == 3;
+        /// <summary>Whether a swing is waiting for contact.</summary>
+        public bool HasPendingStrike => _pendingStep != 0;
+        /// <summary>One-based pending attack, or zero when no contact is scheduled.</summary>
+        public int PendingStrikeStep => _pendingStep;
         /// <summary>Whether a new input edge can fire or enter the buffer.</summary>
-        public bool CanAcceptPress => _pendingFinisher || CooldownRemaining <= _bufferWindow + Tolerance;
+        public bool CanAcceptPress => _pendingStep != 0 || CooldownRemaining <= _bufferWindow + Tolerance;
         /// <summary>Whether one fresh input edge is remembered.</summary>
         public bool HasBufferedPress => _buffered;
 
@@ -52,14 +58,17 @@ namespace RetroFPS.Weapons
             if (_time > _resetAt + Tolerance) _nextStep = 1;
             if (_buffered && _time > _bufferExpiresAt + Tolerance
                 && (_readyAt > _bufferExpiresAt + Tolerance
-                    || (_pendingFinisher && _finisherAt > _bufferExpiresAt + Tolerance))) _buffered = false;
+                    || (HasPendingStrike && _strikeAt > _bufferExpiresAt + Tolerance))) _buffered = false;
         }
 
         /// <summary>Starts a legal press immediately, otherwise remembers an eligible edge.</summary>
         public bool Press(out int startedStep)
         {
             startedStep = 0;
-            if (!_pendingFinisher && CooldownRemaining <= Tolerance)
+            // A standalone clock can be advanced without a weapon tick. A fresh legal
+            // press supersedes a spent light swing, never an unfinished wind-up.
+            if (!HasPendingFinisher && CooldownRemaining <= Tolerance &&
+                (!HasPendingStrike || _time + Tolerance >= _strikeAt))
             {
                 startedStep = StartAttack();
                 return true;
@@ -67,7 +76,7 @@ namespace RetroFPS.Weapons
             if (!CanAcceptPress) return false;
             _buffered = true;
             // Wind-up presses are explicitly accepted even when recovery exceeds the normal buffer.
-            _bufferExpiresAt = _time + (_pendingFinisher
+            _bufferExpiresAt = _time + (HasPendingStrike
                 ? Math.Max(_bufferWindow, CooldownRemaining) : _bufferWindow);
             return false;
         }
@@ -75,8 +84,16 @@ namespace RetroFPS.Weapons
         /// <summary>Consumes the delayed overhead hit exactly once when its wind-up has elapsed.</summary>
         public bool TryResolveFinisher()
         {
-            if (!_pendingFinisher || _time + Tolerance < _finisherAt) return false;
-            _pendingFinisher = false;
+            return HasPendingFinisher && TryResolveStrike(out _);
+        }
+
+        /// <summary>Consumes a due light or overhead strike once.</summary>
+        public bool TryResolveStrike(out int resolvedStep)
+        {
+            resolvedStep = 0;
+            if (!HasPendingStrike || _time + Tolerance < _strikeAt) return false;
+            resolvedStep = _pendingStep;
+            _pendingStep = 0;
             return true;
         }
 
@@ -84,7 +101,7 @@ namespace RetroFPS.Weapons
         public bool TryStartBuffered(out int startedStep)
         {
             startedStep = 0;
-            if (!_buffered || _pendingFinisher || CooldownRemaining > Tolerance) return false;
+            if (!_buffered || HasPendingStrike || CooldownRemaining > Tolerance) return false;
             _buffered = false;
             if (_readyAt > _bufferExpiresAt + Tolerance) return false;
             startedStep = StartAttack();
@@ -94,7 +111,7 @@ namespace RetroFPS.Weapons
         /// <summary>Cancels delayed damage and buffered input, retaining cooldown and chain timing.</summary>
         public void CancelPending()
         {
-            _pendingFinisher = false;
+            _pendingStep = 0;
             _buffered = false;
         }
 
@@ -121,10 +138,10 @@ namespace RetroFPS.Weapons
             _readyAt = _time + (step == 1 ? _firstCooldown : step == 2 ? _secondCooldown : _finisherCooldown);
             _resetAt = _time + _resetTimeout;
             _buffered = false;
-            if (step == 3)
+            if (step == 3 || _lightWindup > 0f)
             {
-                _pendingFinisher = true;
-                _finisherAt = _time + _windup;
+                _pendingStep = step;
+                _strikeAt = _time + (step == 3 ? _windup : _lightWindup);
             }
             return step;
         }

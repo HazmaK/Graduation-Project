@@ -14,8 +14,11 @@ namespace RetroFPS
     public class ProceduralViewmodel : MonoBehaviour
     {
         [Header("Pozisyon ve Dinlenme Duruşu")]
-        [SerializeField] private Vector3 restPosition = new Vector3(0.22f, -0.22f, 0.42f);
-        [SerializeField] private Vector3 restRotation = Vector3.zero;
+        [SerializeField] private Vector3 restPosition = DefaultBladePosition;
+        [SerializeField] private Vector3 restRotation = DefaultBladeEuler;
+
+        public static Vector3 DefaultBladePosition => new Vector3(0.245f, -0.205f, 0.425f);
+        public static Vector3 DefaultBladeEuler => new Vector3(-49f, -19f, -132f);
 
         [Header("Weapon Sway (Fare Takip Salınımı)")]
         [SerializeField] private float swayAmount = 0.025f;
@@ -49,31 +52,43 @@ namespace RetroFPS
         // Melee swing keys are in view space: grip offset from rest, and where the blade points.
         // The arcs pass in front of the camera so the blade crosses the screen; the edge is turned to lead the motion.
         [Header("Melee Swings (blade only)")]
-        [SerializeField] private SwingProfile slashSwing = new SwingProfile(   // combo 1: upper-right to lower-left
-            new SwingKey(new Vector3(0.08f, 0.21f, -0.15f), new Vector3(0.55f, 0.75f, -0.35f)),
-            new SwingKey(new Vector3(-0.16f, 0.17f, 0.0f), new Vector3(-0.50f, 0.45f, 0.75f)),
-            new SwingKey(new Vector3(-0.34f, 0.04f, 0.0f), new Vector3(-0.85f, -0.15f, 0.45f)),
-            0.15f, 0.25f, 0.10f);
-        [SerializeField] private SwingProfile backhandSwing = new SwingProfile( // combo 2: lower-left to upper-right
-            new SwingKey(new Vector3(-0.40f, 0.06f, 0.0f), new Vector3(-0.85f, -0.20f, 0.45f)),
-            new SwingKey(new Vector3(-0.36f, 0.20f, 0.02f), new Vector3(0.40f, 0.58f, 0.71f)),
-            new SwingKey(new Vector3(0.06f, 0.22f, -0.10f), new Vector3(0.60f, 0.75f, -0.20f)),
-            0.15f, 0.25f, 0.10f, 45f);
-        [SerializeField] private SwingProfile overheadSwing = new SwingProfile( // combo 3: heavy top-down chop
-            new SwingKey(new Vector3(0.0f, 0.30f, -0.18f), new Vector3(0.35f, 0.85f, -0.40f)),
-            new SwingKey(new Vector3(-0.12f, 0.20f, 0.0f), new Vector3(-0.30f, 0.60f, 0.74f)),
-            new SwingKey(new Vector3(-0.24f, 0.04f, 0.0f), new Vector3(-0.55f, -0.45f, 0.70f)),
-            0.28f, 0.22f, 0.12f, 25f);
-        [SerializeField] private SwingProfile lungeSwing = new SwingProfile(    // alt: forward thrust
-            new SwingKey(new Vector3(0.05f, -0.02f, -0.22f), new Vector3(-0.10f, 0.15f, 0.98f)),
-            new SwingKey(new Vector3(0.0f, 0.02f, 0.0f), new Vector3(-0.15f, 0.18f, 0.97f)),
-            new SwingKey(new Vector3(-0.02f, 0.03f, 0.12f), new Vector3(-0.15f, 0.17f, 0.97f)),
-            0.18f, 0.22f, 0.25f);
-        [SerializeField] private SwingProfile slamSwing = new SwingProfile(     // air alt: raise then drive down
-            new SwingKey(new Vector3(0.0f, 0.32f, -0.15f), new Vector3(0.10f, 0.90f, 0.42f)),
-            new SwingKey(new Vector3(-0.10f, 0.22f, 0.05f), new Vector3(-0.08f, 0.30f, 0.95f)),
-            new SwingKey(new Vector3(-0.12f, 0.12f, 0.10f), new Vector3(-0.05f, -0.88f, 0.47f)),
-            0.25f, 0.20f, 0.20f, 20f);
+        [SerializeField] private SwingProfile slashSwing = DefaultSlash;
+        [SerializeField] private SwingProfile backhandSwing = DefaultBackhand;
+        [SerializeField] private SwingProfile overheadSwing = DefaultOverhead;
+        [SerializeField] private SwingProfile lungeSwing = DefaultLunge;
+        [SerializeField] private SwingProfile slamSwing = DefaultSlam;
+
+        // Mirrored directions give equal angular speeds on both sides of contact.
+        // The return cut uses the other edge of the same steel without rolling the wrist.
+        public static SwingProfile DefaultSlash => new SwingProfile(
+            new SwingKey(new Vector3(0.01f, 0.365f, -0.085f), new Vector3(0.8f, 0.52f, 0.32f)),
+            new SwingKey(new Vector3(-0.245f, 0.205f, 0.11f), new Vector3(0f, 0f, 1f)),
+            new SwingKey(new Vector3(-0.46f, 0.05f, -0.02f), new Vector3(-0.8f, -0.52f, 0.32f)),
+            0.105f, 0.2f, 0.125f, 0f);
+
+        public static SwingProfile DefaultBackhand => new SwingProfile(
+            new SwingKey(new Vector3(-0.46f, 0.05f, -0.02f), new Vector3(-0.8f, -0.52f, 0.32f)),
+            new SwingKey(new Vector3(-0.245f, 0.205f, 0.13f), new Vector3(0f, 0f, 1f)),
+            new SwingKey(new Vector3(0.01f, 0.385f, -0.06f), new Vector3(0.8f, 0.52f, 0.32f)),
+            0.105f, 0.2f, 0.105f, 0f, reverseEdge: true);
+
+        public static SwingProfile DefaultOverhead => new SwingProfile(
+            new SwingKey(new Vector3(-0.155f, 0.445f, -0.11f), new Vector3(0f, 1f, 0.12f)),
+            new SwingKey(new Vector3(-0.245f, 0.205f, 0.14f), new Vector3(0f, 0f, 1f)),
+            new SwingKey(new Vector3(-0.285f, -0.03f, -0.015f), new Vector3(0f, -1f, 0.12f)),
+            0.237f, 0.24f, 0.165f, 0f);
+
+        public static SwingProfile DefaultLunge => new SwingProfile(
+            new SwingKey(new Vector3(-0.17f, 0.24f, -0.195f), new Vector3(0f, 0f, 1f)),
+            new SwingKey(new Vector3(-0.245f, 0.205f, 0.1f), new Vector3(0f, 0f, 1f)),
+            new SwingKey(new Vector3(-0.275f, 0.191f, 0.31f), new Vector3(0f, 0f, 1f)),
+            0.21f, 0.255f, 0.115f, 0f);
+
+        public static SwingProfile DefaultSlam => new SwingProfile(
+            new SwingKey(new Vector3(-0.16f, 0.47f, -0.105f), new Vector3(0f, 1f, 0.055f)),
+            new SwingKey(new Vector3(-0.245f, 0.205f, 0.115f), new Vector3(0f, 0f, 1f)),
+            new SwingKey(new Vector3(-0.29f, -0.07f, 0.065f), new Vector3(0f, -1f, 0.055f)),
+            0.285f, 0.235f, 0.255f, 0f);
 
         private PlayerMovement _movement;
         private Spring _recoilX;
@@ -99,6 +114,27 @@ namespace RetroFPS
         private SwingProfile _activeSwing;
         private Vector3 _swingFromPos;
         private Quaternion _swingFromRot;
+
+        /// <summary>Whether a melee animation is active.</summary>
+        public bool IsSlashing => _isSlashing;
+        /// <summary>Normalized swing time, or zero while idle.</summary>
+        public float SlashProgress => _isSlashing ? Mathf.Clamp01(_slashTimer / Mathf.Max(0.001f, _slashDuration)) : 0f;
+
+        /// <summary>Displaces the recoil springs against contact without restarting the swing.</summary>
+        public void AddMeleeImpactFeedback(Vector3 localResistanceDir, float intensity = 1f)
+        {
+            Vector3 d = localResistanceDir.normalized * Mathf.Max(0f, intensity);
+            _recoilX.SetValue(_recoilX.Value + d.x * 0.04f);
+            _recoilY.SetValue(_recoilY.Value + d.y * 0.045f);
+            _recoilZ.SetValue(_recoilZ.Value + d.z * 0.065f);
+            _recoilPitch.SetValue(_recoilPitch.Value - d.y * 5f + d.z * 2f);
+            _recoilYaw.SetValue(_recoilYaw.Value + d.x * 4f);
+            _recoilRoll.SetValue(_recoilRoll.Value - d.x * 5f);
+        }
+
+        /// <summary>Kicks the blade upward and back on shield contact.</summary>
+        public void AddMeleeGuardBounce(float intensity = 1f)
+            => AddMeleeImpactFeedback(Vector3.up + Vector3.back, 1.8f * intensity);
 
         private void Awake()
         {
@@ -175,7 +211,7 @@ namespace RetroFPS
             if (Pause.GamePause.IsSimulationBlocked) return;
             if (_isSlashing)
             {
-                ExecuteSlashAnimation();
+                ExecuteSlashAnimation(Time.deltaTime);
             }
             else
             {
@@ -183,7 +219,7 @@ namespace RetroFPS
             }
             ComposePose();
             // Display newly displaced recoil before advancing it, including at low frame rates.
-            HandleRecoilRecovery();
+            HandleRecoilRecovery(Time.deltaTime);
         }
 
         private void ApplySwayAndBob()
@@ -228,9 +264,8 @@ namespace RetroFPS
             _poseRotation = Quaternion.Slerp(_poseRotation, targetRot, Time.deltaTime * swaySmooth);
         }
 
-        private void HandleRecoilRecovery()
+        private void HandleRecoilRecovery(float dt)
         {
-            float dt = Time.deltaTime;
             _recoilX.Step(0f, recoilFrequency, recoilDamping, dt);
             _recoilY.Step(0f, recoilFrequency, recoilDamping, dt);
             _recoilZ.Step(0f, recoilFrequency, recoilDamping, dt);
@@ -326,9 +361,9 @@ namespace RetroFPS
             _isSlashing = true;
         }
 
-        private void ExecuteSlashAnimation()
+        private void ExecuteSlashAnimation(float dt)
         {
-            _slashTimer += Time.deltaTime;
+            _slashTimer += dt;
             float t = Mathf.Clamp01(_slashTimer / _slashDuration);
             MeleeSwingCurve.Evaluate(in _activeSwing, t, _swingFromPos, _swingFromRot,
                 restPosition, Quaternion.Euler(restRotation), out _posePosition, out _poseRotation);

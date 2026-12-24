@@ -384,6 +384,20 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("shrine.purify.tag.purified", "ARINDIRILDI", "PURIFIED"),
                 new StringTable.Translation("shrine.purify.tag.empowered", "Y\u00dcCELT\u0130LD\u0130", "EMPOWERED"),
                 new StringTable.Translation("shrine.purify.tag.cursed", "LANETL\u0130", "CURSED"),
+                new StringTable.Translation("hud.stats.title", "KO\u015eU STATLARI", "RUN STATS"),
+                new StringTable.Translation("hud.stats.sets_title", "ARKET\u0130P SETLER\u0130", "ARCHETYPE SETS"),
+                new StringTable.Translation("hud.stats.max_health", "MAKS. CAN", "MAX HEALTH"),
+                new StringTable.Translation("hud.stats.overheal", "FAZLA CAN", "OVERHEAL"),
+                new StringTable.Translation("hud.stats.max_will", "MAKS. \u0130RADE", "MAX WILL"),
+                new StringTable.Translation("hud.stats.damage", "GENEL HASAR", "DAMAGE"),
+                new StringTable.Translation("hud.stats.melee", "BI\u00c7AK HASARI", "MELEE"),
+                new StringTable.Translation("hud.stats.fire_rate", "ATI\u015e HIZI", "FIRE RATE"),
+                new StringTable.Translation("hud.stats.move_speed", "HAREKET HIZI", "SPEED"),
+                new StringTable.Translation("hud.stats.will_recharge", "\u0130RADE DOLUMU", "WILL RECHARGE"),
+                new StringTable.Translation("hud.stats.damage_taken", "ALINAN HASAR", "DMG TAKEN"),
+                new StringTable.Translation("hud.stats.healing", "\u0130Y\u0130LE\u015eME", "HEALING"),
+                new StringTable.Translation("hud.stats.ammo_drop", "CEPHANE", "AMMO DROP"),
+                new StringTable.Translation("hud.stats.orb_drop", "CAN K\u00dcRES\u0130", "ORB DROP"),
                 new StringTable.Translation("meta.unlocked", "A\u00c7IK", "UNLOCKED"),
                 new StringTable.Translation("meta.equipped", "TAKILI", "EQUIPPED"),
                 new StringTable.Translation("meta.equip", "TAK", "EQUIP"),
@@ -401,8 +415,8 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("meta.card.death_sentence.desc", "Yans\u0131tma \u00f6ld\u00fcrmesi t\u00fcm \u0130rade ve k\u0131l\u0131\u00e7 at\u0131lmas\u0131n\u0131 s\u0131f\u0131rlar; maks can -%15", "Reflect kill restores all Will & blade lunge; max health -15%"),
                 new StringTable.Translation("meta.rune.arbalest_piercing.name", "Arbalet: Delici Kaz\u0131k", "Arbalest: Piercing Bolt"),
                 new StringTable.Translation("meta.rune.arbalest_piercing.desc", "Oklar 1 d\u00fc\u015fman\u0131 delip arkadakine vurur; at\u0131\u015f h\u0131z\u0131 -%12", "Bolts pierce 1 enemy to hit behind; fire rate -12%"),
-                new StringTable.Translation("meta.rune.arbalest_ember_fan.name", "Arbalet: Kor Yelpazesi", "Arbalest: Ember Fan"),
-                new StringTable.Translation("meta.rune.arbalest_ember_fan.desc", "5'li yelpaze Yar\u0131kl\u0131 hedefte +40 alan patlamas\u0131 yapar; maliyet 6 ok", "Alt-fire fan blasts Sundered targets for +40 AoE; costs 6 bolts"),
+                new StringTable.Translation("meta.rune.arbalest_ember_fan.name", "Kor F\u00fcnyesi", "Ember Detonator"),
+                new StringTable.Translation("meta.rune.arbalest_ember_fan.desc", "Arbalet sa\u011f t\u0131k\u0131 +1 ok harcar; S\u00fcper Patlama +1.5m geni\u015fler, +35 hasar verir ve Sunder yayar.", "Arbalest alt-fire costs +1 bolt; Super Detonation gains +1.5m radius, +35 damage, and spreads Sunder."),
                 new StringTable.Translation("meta.rune.blade_wide_sunder.name", "K\u0131l\u0131\u00e7: Kasap K\u0131v\u0131lc\u0131m\u0131", "Blade: Wide Sunder"),
                 new StringTable.Translation("meta.rune.blade_wide_sunder.desc", "Bitirici Yar\u0131k menzili 5.5 m geni\u015fler; bitirici beklemesi +0.10 sn", "Finisher Sunder expands to 5.5m wide cone; finisher cooldown +0.10s"),
                 new StringTable.Translation("meta.rune.blade_aerial_harvest.name", "K\u0131l\u0131\u00e7: Y\u0131ld\u0131r\u0131m At\u0131l\u0131\u015f\u0131", "Blade: Aerial Harvest"),
@@ -686,6 +700,7 @@ namespace RetroFPS.Editor
             BuildHealth(bl); BuildAbilities(bl); BuildAmmo(br); BuildEncounter(tr); BuildBanner(announcements); BuildBoss(safe);
             BuildActiveCards(tr, safe);
             BuildBountyToast(safe);
+            BuildTowerBanner(safe);
             BuildWeaponBuffPill(safe);
             BuildAltarPrompt(safe, out GameObject altarPromptRoot, out TMP_Text altarPromptLabel);
             BuildPurifyPrompt(safe, out GameObject purifyPromptRoot, out TMP_Text purifyPromptLabel);
@@ -696,6 +711,8 @@ namespace RetroFPS.Editor
             BuildInGameAltarModal(altarModal, canvasRect, altarPromptRoot, altarPromptLabel, guard);
             RectTransform purifyModal = Rect("PurificationShrineLayer", canvasRect); Stretch(purifyModal);
             BuildPurificationShrineModal(purifyModal, canvasRect, purifyPromptRoot, purifyPromptLabel, guard);
+            RectTransform statsSidebar = Rect("RunStatsSidebarLayer", canvasRect); Stretch(statsSidebar);
+            BuildRunStatsSidebar(statsSidebar, canvasRect);
             RectTransform floorSummary = Rect("FloorSummaryLayer", canvasRect); Stretch(floorSummary);
             RectTransform floorSummaryContent = BuildFloorSummary(floorSummary, canvasRect, gameplay, guard);
             RectTransform death = Rect("DeathLayer", canvasRect); Stretch(death);
@@ -704,6 +721,7 @@ namespace RetroFPS.Editor
             Set(layout, "config", config); Set(layout, "canvasRect", canvasRect); Set(layout, "hudRoot", hudRoot);
             Set(layout, "safeArea", safe); Set(layout, "deathContent", deathContent);
             Set(layout, "floorSummaryContent", floorSummaryContent);
+            UiFontBuilder.SyncStaleFonts(root, Palette.UiFont);
         }
 
         private static void BuildHealth(RectTransform parent)
@@ -786,40 +804,56 @@ namespace RetroFPS.Editor
 
         private static void BuildCardOffer(RectTransform layer, RectTransform canvas)
         {
+            var layerGroup = Component<CanvasGroup>(layer.gameObject);
+            layerGroup.alpha = 1f;
+            layerGroup.interactable = true;
+            layerGroup.blocksRaycasts = true;
             var backdrop = Image("Backdrop", layer, null, theme.DeathOverlay, 0, 0, 0, 0);
             Stretch(backdrop.rectTransform); backdrop.raycastTarget = true;
             RectTransform content = Rect("Content", layer);
             content.anchorMin = content.anchorMax = content.pivot = Vector2.one * 0.5f;
-            content.anchoredPosition = Vector2.zero; content.sizeDelta = new Vector2(1580, 700);
-            TMP_Text title = Label("Title", content, "hud.card.title", 42, 0, 0, 1580, 70);
+            content.anchoredPosition = new Vector2(-160f, 0f); content.sizeDelta = new Vector2(1500f, 700f);
+            TMP_Text title = Label("Title", content, "hud.card.title", 42, 0, 0, 1500, 70);
             title.font = Palette.TitleFont; title.alignment = TextAlignmentOptions.Center;
-            CardOfferChoiceView first = BuildOfferChoice("First", content, 25);
-            CardOfferChoiceView second = BuildOfferChoice("Second", content, 545);
-            CardOfferChoiceView third = BuildOfferChoice("Third", content, 1065);
+            CardOfferChoiceView first = BuildOfferChoice("First", content, 14);
+            CardOfferChoiceView second = BuildOfferChoice("Second", content, 512);
+            CardOfferChoiceView third = BuildOfferChoice("Third", content, 1010);
             RectTransform refuseRect = Plate("Refuse", content, new Vector2(360, 72));
             refuseRect.anchoredPosition = new Vector2(400, -556);
             refuseRect.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            var refuseGroup = Component<CanvasGroup>(refuseRect.gameObject);
+            refuseGroup.alpha = 1f;
             // CardOfferView formats refuse count dynamically (REDDET ({0}) / REFUSE ({0})); avoid LocalizedText overwriting it.
             TMP_Text refuseLabel = Label("Label", refuseRect, null, 28, 12, 8, 336, 56);
             LocalizedText staleRefuseLocalized = refuseLabel.GetComponent<LocalizedText>();
             if (staleRefuseLocalized != null) Object.DestroyImmediate(staleRefuseLocalized, true);
             refuseLabel.alignment = TextAlignmentOptions.Center;
             var refuse = Component<CardOfferChoiceView>(refuseRect.gameObject);
+            Set(refuse, "canvasGroup", refuseGroup);
             Set(refuse, "nameText", refuseLabel); Set(refuse, "frame", ChoiceFrame(refuseRect, 360, 72));
             WireChoiceButton(refuse, refuseRect);
             RectTransform rerollRect = Plate("RerollButton", content, new Vector2(380, 72));
             rerollRect.anchoredPosition = new Vector2(800, -556);
             rerollRect.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            var rerollGroup = Component<CanvasGroup>(rerollRect.gameObject);
+            rerollGroup.alpha = 1f;
             TMP_Text rerollLabel = Label("Label", rerollRect, null, 26, 12, 8, 356, 56);
             rerollLabel.alignment = TextAlignmentOptions.Center;
             var rerollBtn = Component<UnityEngine.UI.Button>(rerollRect.gameObject);
             rerollBtn.targetGraphic = rerollRect.GetComponent<UnityEngine.UI.Image>();
             rerollBtn.transition = UnityEngine.UI.Selectable.Transition.None;
             rerollBtn.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
-            TMP_Text hint = Label("Hint", content, "hud.card.hint", 22, 0, 650, 1580, 40);
+            TMP_Text hint = Label("Hint", content, "hud.card.hint", 22, 0, 650, 1500, 40);
             hint.alignment = TextAlignmentOptions.Center;
+            var audioSource = Component<AudioSource>(canvas.gameObject);
+            audioSource.ignoreListenerPause = true;
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;
+            var offerAudio = Component<CardOfferAudio>(canvas.gameObject);
+            Set(offerAudio, "source", audioSource);
             var view = Component<CardOfferView>(canvas.gameObject);
             Set(view, "strings", strings); Set(view, "offerLayer", layer.gameObject);
+            Set(view, "offerCanvasGroup", layerGroup); Set(view, "offerAudio", offerAudio);
             Set(view, "first", first); Set(view, "second", second); Set(view, "third", third); Set(view, "refuse", refuse);
             Set(view, "rerollButton", rerollBtn); Set(view, "rerollLabel", rerollLabel);
             layer.SetAsLastSibling(); layer.gameObject.SetActive(false);
@@ -827,36 +861,39 @@ namespace RetroFPS.Editor
 
         private static CardOfferChoiceView BuildOfferChoice(string name, Transform content, float x)
         {
-            RectTransform card = Plate(name, content, new Vector2(490, 440));
+            RectTransform card = Plate(name, content, new Vector2(476, 440));
             card.anchoredPosition = new Vector2(x, -90);
             card.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-            TMP_Text nameText = Label("Name", card, null, 28, 20, 16, 296, 44);
-            TMP_Text rarity = Label("Rarity", card, null, 20, 320, 18, 150, 28);
+            var cardGroup = Component<CanvasGroup>(card.gameObject);
+            cardGroup.alpha = 1f;
+            TMP_Text nameText = Label("Name", card, null, 28, 20, 16, 282, 44);
+            TMP_Text rarity = Label("Rarity", card, null, 20, 306, 18, 150, 28);
             rarity.alignment = TextAlignmentOptions.MidlineRight;
             rarity.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
-            TMP_Text archetype = Label("Archetype", card, null, 16, 20, 64, 230, 24);
+            TMP_Text archetype = Label("Archetype", card, null, 16, 20, 64, 220, 24);
             archetype.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
-            TMP_Text setPreview = Label("SetPreview", card, null, 15, 250, 64, 220, 24);
+            TMP_Text setPreview = Label("SetPreview", card, null, 15, 240, 64, 216, 24);
             setPreview.alignment = TextAlignmentOptions.MidlineRight;
             setPreview.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
             setPreview.color = new Color(1f, 0.80f, 0.32f, 1f);
-            Label("BoonLabel", card, "hud.card.boon.label", 22, 20, 94, 450, 30).color = new Color(1f, 0.70f, 0.15f);
-            TMP_Text boon = Label("Boon", card, null, 24, 20, 126, 450, 92);
+            Label("BoonLabel", card, "hud.card.boon.label", 22, 20, 94, 436, 30).color = new Color(1f, 0.70f, 0.15f);
+            TMP_Text boon = Label("Boon", card, null, 23, 20, 126, 436, 92);
             boon.color = new Color(1f, 0.70f, 0.15f); boon.textWrappingMode = TextWrappingModes.Normal;
-            Label("CurseLabel", card, "hud.card.curse.label", 22, 20, 228, 450, 34).color = Palette.Danger;
-            TMP_Text curse = Label("Curse", card, null, 24, 20, 264, 450, 68);
+            Label("CurseLabel", card, "hud.card.curse.label", 22, 20, 228, 436, 34).color = Palette.Danger;
+            TMP_Text curse = Label("Curse", card, null, 23, 20, 264, 436, 68);
             curse.color = Palette.Danger; curse.textWrappingMode = TextWrappingModes.Normal;
-            TMP_Text flavor = Label("Flavor", card, null, 20, 20, 350, 450, 72);
+            TMP_Text flavor = Label("Flavor", card, null, 19, 20, 350, 436, 72);
             flavor.fontStyle = FontStyles.Italic; flavor.color = new Color(160f / 255f, 150f / 255f, 132f / 255f);
             flavor.textWrappingMode = TextWrappingModes.Normal;
-            var rarityBorder = Image("RarityBorder", card, theme.Chip, Palette.Text, 0, 0, 490, 440);
+            var rarityBorder = Image("RarityBorder", card, theme.Chip, Palette.Text, 0, 0, 476, 440);
             Stretch(rarityBorder.rectTransform); rarityBorder.type = UnityEngine.UI.Image.Type.Sliced;
             rarityBorder.fillCenter = false; rarityBorder.pixelsPerUnitMultiplier = 1f / 2f; rarityBorder.enabled = true;
             var view = Component<CardOfferChoiceView>(card.gameObject);
+            Set(view, "canvasGroup", cardGroup);
             Set(view, "nameText", nameText); Set(view, "boonText", boon); Set(view, "curseText", curse); Set(view, "flavorText", flavor);
             Set(view, "rarityText", rarity); Set(view, "rarityBorder", rarityBorder);
             Set(view, "archetypeText", archetype); Set(view, "setPreviewText", setPreview);
-            Set(view, "frame", ChoiceFrame(card, 490, 440));
+            Set(view, "frame", ChoiceFrame(card, 476, 440));
             WireChoiceButton(view, card);
             return view;
         }
@@ -999,7 +1036,7 @@ namespace RetroFPS.Editor
             container.anchoredPosition = new Vector2(0f, -16f);
             RectTransform plate = Plate("BossPlate", container, new Vector2(520f, 44f));
             TMP_Text name = Label("Name", plate, null, 20f, 12f, 2f, 448f, 25f);
-            name.alignment = TextAlignmentOptions.Center;
+            name.font = Palette.TitleFont; name.alignment = TextAlignmentOptions.Center;
             // This dynamic label belongs exclusively to BossBarView, including language changes.
             LocalizedText obsoleteOwner = name.GetComponent<LocalizedText>();
             if (obsoleteOwner != null) Object.DestroyImmediate(obsoleteOwner);
@@ -1246,6 +1283,47 @@ namespace RetroFPS.Editor
             plate.gameObject.SetActive(false);
         }
 
+        private static void BuildTowerBanner(RectTransform safe)
+        {
+            RectTransform plate = Plate("TowerBanner", safe, new Vector2(620f, 88f));
+            plate.anchorMin = plate.anchorMax = plate.pivot = new Vector2(0.5f, 1f);
+            plate.anchoredPosition = new Vector2(0f, -96f);
+
+            var border = plate.GetComponent<UnityEngine.UI.Image>();
+            if (border != null) border.color = new Color(0.56f, 0.14f, 0.16f, 0.95f);
+
+            Transform backingTransform = plate.Find("Backing");
+            if (backingTransform != null && backingTransform.TryGetComponent(out UnityEngine.UI.Image backing))
+                backing.color = new Color(0.11f, 0.03f, 0.04f, 0.92f);
+
+            var cg = Component<CanvasGroup>(plate.gameObject);
+            cg.alpha = 0f;
+            cg.interactable = false;
+            cg.blocksRaycasts = false;
+
+            Image("TopEmberRule", plate, null, new Color(1f, 0.78f, 0.28f, 0.95f), 20f, 4f, 580f, 2f);
+            Image("BottomEmberRule", plate, null, new Color(0.78f, 0.22f, 0.20f, 0.85f), 20f, 82f, 580f, 2f);
+
+            TMP_Text title = Label("Title", plate, null, 26f, 20f, 10f, 580f, 36f);
+            title.font = Palette.TitleFont;
+            title.alignment = TextAlignmentOptions.Center;
+            title.color = new Color(1f, 0.80f, 0.30f, 1f);
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 18f;
+            title.fontSizeMax = 26f;
+
+            TMP_Text subtitle = Label("Subtitle", plate, null, 18f, 20f, 48f, 580f, 30f);
+            subtitle.alignment = TextAlignmentOptions.Center;
+            subtitle.color = Palette.Text;
+            subtitle.enableAutoSizing = true;
+            subtitle.fontSizeMin = 13f;
+            subtitle.fontSizeMax = 18f;
+
+            var view = Component<TowerBannerToastView>(plate.gameObject);
+            view.Configure(cg, title, subtitle);
+            plate.gameObject.SetActive(true);
+        }
+
         private static void BuildWeaponBuffPill(RectTransform safe)
         {
             RectTransform pill = Rect("WeaponBuffPill", safe);
@@ -1395,6 +1473,79 @@ namespace RetroFPS.Editor
 
             layer.SetAsLastSibling();
             layer.gameObject.SetActive(false);
+        }
+
+        private static void BuildRunStatsSidebar(RectTransform layer, RectTransform canvas)
+        {
+            // Render above PauseMenu's Scrim (sortingOrder 200) so stats remain clearly visible in the ESC pause menu.
+            Canvas layerCanvas = Component<Canvas>(layer.gameObject);
+            layerCanvas.overrideSorting = true;
+            layerCanvas.sortingOrder = 210;
+
+            RectTransform panel = Plate("RunStatsSidebar", layer, new Vector2(310f, 700f));
+            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(1f, 0.5f);
+            panel.anchoredPosition = new Vector2(-24f, 0f);
+            panel.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+
+            TMP_Text header = Label("Header", panel, null, 22f, 16f, 14f, 278f, 32f);
+            header.alignment = TextAlignmentOptions.Center;
+            header.color = Palette.Focus;
+            header.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+            Image("HeaderRule", panel, null, Palette.Accent, 24f, 50f, 262f, 2f);
+
+            int statCount = RunStatsSidebarView.StatRowCount;
+            var statNames = new TMP_Text[statCount];
+            var statValues = new TMP_Text[statCount];
+            for (int i = 0; i < statCount; i++)
+            {
+                float y = 60f + i * 34f;
+                if ((i & 1) == 0) Image("StatBand" + i, panel, null, Palette.RowBand, 12f, y, 286f, 30f);
+                TMP_Text name = Label("StatName" + i, panel, null, 16f, 18f, y + 2f, 182f, 26f);
+                name.color = Palette.Text;
+                TMP_Text val = Label("StatVal" + i, panel, null, 17f, 202f, y + 2f, 90f, 26f);
+                val.alignment = TextAlignmentOptions.MidlineRight;
+                val.fontStyle = FontStyles.Bold;
+                val.color = Palette.Focus;
+                statNames[i] = name;
+                statValues[i] = val;
+            }
+
+            Image("SetsRule", panel, null, theme.Border, 24f, 476f, 262f, 2f);
+            TMP_Text setsHeader = Label("SetsHeader", panel, null, 18f, 16f, 488f, 278f, 28f);
+            setsHeader.alignment = TextAlignmentOptions.Center;
+            setsHeader.color = Palette.Focus;
+            setsHeader.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+
+            int setCount = RetroFPS.Run.Cards.CardSetBonusCatalog.Count;
+            var setNames = new TMP_Text[setCount];
+            var setCounts = new TMP_Text[setCount];
+            for (int i = 0; i < setCount; i++)
+            {
+                float y = 524f + i * 36f;
+                if ((i & 1) == 0) Image("SetBand" + i, panel, null, Palette.RowBand, 12f, y, 286f, 32f);
+                TMP_Text sName = Label("SetName" + i, panel, null, 16f, 18f, y + 3f, 196f, 26f);
+                sName.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+                TMP_Text sCount = Label("SetCount" + i, panel, null, 17f, 218f, y + 3f, 74f, 26f);
+                sCount.alignment = TextAlignmentOptions.MidlineRight;
+                sCount.fontStyle = FontStyles.Bold;
+                setNames[i] = sName;
+                setCounts[i] = sCount;
+            }
+
+            var view = Component<RunStatsSidebarView>(canvas.gameObject);
+            Set(view, "panelRoot", panel.gameObject);
+            Set(view, "headerText", header);
+            Set(view, "setsHeaderText", setsHeader);
+            Set(view, "strings", strings);
+            var so = new SerializedObject(view);
+            SetObjectArray(so, "statNameTexts", statNames);
+            SetObjectArray(so, "statValueTexts", statValues);
+            SetObjectArray(so, "setNameTexts", setNames);
+            SetObjectArray(so, "setCountTexts", setCounts);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            panel.gameObject.SetActive(false);
+            layer.SetAsLastSibling();
         }
 
         private static void BuildInGameAltarModal(RectTransform layer, RectTransform canvas,

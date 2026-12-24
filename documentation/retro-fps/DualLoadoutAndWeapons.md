@@ -45,12 +45,23 @@ flowchart LR
 - **Mermi Tipi:** Hızlı Hitscan cıvata mermisi ve doğrusal tracer fişeği.
 - **Ateş Hızı:** Saniyede 8.5 atış (`fireRate = 8.5f`).
 - **Hasar:** Vuruş başına 28 birim hasar (`damage = 28f`).
+- **İkincil Ateş (Sağ Tık — Patlatılabilir Kor Kazığı / Impaler Detonator Bolt):**
+  * **Maliyet:** `1` İrade + `3` Ok (`ArbalestEmberFan` — "Kor Fünyesi" rünü takılıysa `4` Ok). Düşmana veya duvara saplanır ve `2.6 s` fitil süresi başlatır.
+  * **Otomatik Patlama (`2.6 s` fitil sonunda):** `3.5 m` yarıçapta `65` hasar ve `0.6 s` sersemletme.
+  * **Süper Patlama (kazığa ateş ederek veya yakın dövüşle vurarak):** `5.2 m` yarıçapta `120` hasar, `1.4 s` sersemletme, `2.2 s` Guard Break, `+3` Ok iadesi ve yakındaki kazıklarda zincirleme patlama (chain reaction).
+  * **`ArbalestEmberFan` ("Kor Fünyesi") Rünü:** Sağ tık `+1` Ok harcar (`4` Ok); Süper Patlama `+1.5 m` genişler, `+35` hasar ekler ve Sunder (Yarık) yayar.
 - **Geri Tepme Yaylanması (Recoil Bloom):**
   * Seri atış sürdürüldükçe koni açısı 2.4 dereceye kadar genişler.
   * Oyuncu parmağını tetikten çektiğinde 0.15 saniye içinde başlangıç hassasiyetine geri döner.
 - **Vuruş Geri Bildirimi:** Hedefe çarptığında anlık kıvılcım ve kan damlası saçar; nişangaha hitmarker çizer.
 
 ### 2. `Executioner Blade` (Cellat Kılıcı - Slot 2)
+#### Kılıç tutuşu ve savurma eğrisi
+
+- `sword1.fbx` santimetre cinsindedir. İçe aktarma ölçeği 26 ve Model ölçeği 0.8 olduğundan kaynak birimi 0.208 m'dir. Model dönüşü (0.5, 0.5, 0.5, 0.5) ile silahın +Z ekseni uca, ±X kesici kenarlara, ±Y geniş yüzlerin normallerine karşılık gelir.
+- Sargının ilk ve son halkalarının orta noktası (kaynak Y = 0.99104556) tutuş merkezidir. Model Z = −0.20613748 m ile bu merkez silahın orijinine gelir. `BladeSlashTrailView` izi, balçağın bıçakla birleştiği Z = 0.08147468 m ile uç Z = 0.67814817 m arasındadır.
+- `ProceduralViewmodel` varsayılanları ve `Player.prefab` üzerindeki kılıç aynı dinlenme pozunu kullanır. `MeleeSwingCurve` darbenin ortasında en yüksek hıza ulaşır. İlk kesişin son pozu ters kesişin başlangıcıdır. `reverseEdge` ters kesişte −X kenarını öne alır. Saplama sırasında yön sabit kaldığı için kenarı kabzanın yanal hareketi belirler.
+
 - **Silah Rolü:** Tempo/infaz odaklı yakın dövüş, mermi kesme, zincir hücum ve ateşli silahlar için Sunder hazırlığı.
 - **Birincil Saldırı (Sol Tık - 3'lü Kombo, her savurmada yeni basış, 0.15 s girdi tamponu):**
   * **Adım 1 (Slash):** `34` hasar, `0.22 s` bekleme süresi (`3.4 m / 85°`).

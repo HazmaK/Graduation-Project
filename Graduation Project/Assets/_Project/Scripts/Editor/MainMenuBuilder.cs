@@ -136,13 +136,24 @@ namespace RetroFPS.Editor
                     EditorUtility.SetDirty(fallback);
                 }
             }
-            if (themeCreated || theme.TitleFont == null) Set(theme, "titleFont", font);
-            if (themeCreated || theme.UiFont == null) Set(theme, "uiFont", font);
+            bool hasPixelFonts = UiFontBuilder.EnsureFonts(out TMP_FontAsset titleFont, out TMP_FontAsset uiFont);
+            if (hasPixelFonts)
+            {
+                if (themeCreated || theme.TitleFont == null || theme.TitleFont == font || theme.TitleFont.name == "LiberationSans SDF")
+                    Set(theme, "titleFont", titleFont);
+                if (themeCreated || theme.UiFont == null || theme.UiFont == font || theme.UiFont.name == "LiberationSans SDF")
+                    Set(theme, "uiFont", uiFont);
+            }
+            else
+            {
+                if (themeCreated || theme.TitleFont == null) Set(theme, "titleFont", font);
+                if (themeCreated || theme.UiFont == null) Set(theme, "uiFont", font);
+            }
             Set(theme, "fallbackFont", fallback);
             AddFallback(theme.TitleFont != null ? theme.TitleFont : font, fallback);
             AddFallback(theme.UiFont != null ? theme.UiFont : font, fallback);
             ValidateTranslations();
-            if (themeCreated) EditorUtility.SetDirty(theme);
+            EditorUtility.SetDirty(theme);
         }
         private static void UpsertMetaStrings()
         {
@@ -223,8 +234,8 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("meta.card.death_sentence.desc", "Yans\u0131tma \u00f6ld\u00fcrmesi t\u00fcm \u0130rade ve k\u0131l\u0131\u00e7 at\u0131lmas\u0131n\u0131 s\u0131f\u0131rlar; maks can -%15", "Reflect kill restores all Will & blade lunge; max health -15%"),
                 new StringTable.Translation("meta.rune.arbalest_piercing.name", "Arbalet: Delici Kaz\u0131k", "Arbalest: Piercing Bolt"),
                 new StringTable.Translation("meta.rune.arbalest_piercing.desc", "Oklar 1 d\u00fc\u015fman\u0131 delip arkadakine vurur; at\u0131\u015f h\u0131z\u0131 -%12", "Bolts pierce 1 enemy to hit behind; fire rate -12%"),
-                new StringTable.Translation("meta.rune.arbalest_ember_fan.name", "Arbalet: Kor Yelpazesi", "Arbalest: Ember Fan"),
-                new StringTable.Translation("meta.rune.arbalest_ember_fan.desc", "5'li yelpaze Yar\u0131kl\u0131 hedefte +40 alan patlamas\u0131 yapar; maliyet 6 ok", "Alt-fire fan blasts Sundered targets for +40 AoE; costs 6 bolts"),
+                new StringTable.Translation("meta.rune.arbalest_ember_fan.name", "Kor F\u00fcnyesi", "Ember Detonator"),
+                new StringTable.Translation("meta.rune.arbalest_ember_fan.desc", "Arbalet sa\u011f t\u0131k\u0131 +1 ok harcar; S\u00fcper Patlama +1.5m geni\u015fler, +35 hasar verir ve Sunder yayar.", "Arbalest alt-fire costs +1 bolt; Super Detonation gains +1.5m radius, +35 damage, and spreads Sunder."),
                 new StringTable.Translation("meta.rune.blade_wide_sunder.name", "K\u0131l\u0131\u00e7: Kasap K\u0131v\u0131lc\u0131m\u0131", "Blade: Wide Sunder"),
                 new StringTable.Translation("meta.rune.blade_wide_sunder.desc", "Bitirici Yar\u0131k menzili 5.5 m geni\u015fler; bitirici beklemesi +0.10 sn", "Finisher Sunder expands to 5.5m wide cone; finisher cooldown +0.10s"),
                 new StringTable.Translation("meta.rune.blade_aerial_harvest.name", "K\u0131l\u0131\u00e7: Y\u0131ld\u0131r\u0131m At\u0131l\u0131\u015f\u0131", "Blade: Aerial Harvest"),

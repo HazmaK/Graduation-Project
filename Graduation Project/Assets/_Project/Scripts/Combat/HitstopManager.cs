@@ -63,7 +63,11 @@ namespace RetroFPS
         /// <param name="timeScale">Dondurma sırasındaki minimum zaman akışı</param>
         public void TriggerHitstop(float duration = 0.05f, float timeScale = 0.03f)
         {
-            if (GamePause.IsSimulationBlocked || duration <= 0f || !isActiveAndEnabled || Instance != this) return;
+            if (GamePause.IsSimulationBlocked
+                || RetroFPS.Run.Cards.ArenaClearCardOfferDirector.IsClockControlled
+                || duration <= 0f
+                || !isActiveAndEnabled
+                || Instance != this) return;
 
             if (!_isFrozen)
             {

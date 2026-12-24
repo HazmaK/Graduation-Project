@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using RetroFPS.Combat;
 using RetroFPS.Combat.Navigation;
 using RetroFPS.Run.Cards;
@@ -100,7 +100,13 @@ namespace RetroFPS.Run.Tower
                 return false;
 
             // Keep the playable floor intact if the search exhausts its budget.
-            TowerFloorLayout layout = TowerGenerator.Generate(settings, set,
+            TowerFloorProfile profile = TowerFloorEscalation.GetProfile(floorIndex, settings.ArenaCount);
+            var effective = TowerGeneratorSettings.CreateDefault();
+            effective.Configure(profile.ArenaCount, settings.MinSideRooms, settings.MaxSideRooms,
+                settings.SideBranchChance, settings.ClimbTransitionChance, settings.MinClimbTransitions,
+                settings.AllowRepeatArenas, settings.OverlapTolerance, settings.MaxBacktrackRetries,
+                settings.MaxLayoutAttempts);
+            TowerFloorLayout layout = TowerGenerator.Generate(effective, set,
                 TowerGenerator.DeriveFloorRng(runSeed, floorIndex), floorIndex, runSeed);
             if (layout == null) return false;
 
@@ -124,11 +130,15 @@ namespace RetroFPS.Run.Tower
             _currentLayout = layout;
             int floorEncounterSeed = unchecked(runSeed ^ (floorIndex * 7919));
             RunRandom encounterRng = RunRandom.Derive(floorEncounterSeed, RunStream.Encounter);
+            RunRandom variantRng = RunRandom.Derive(floorEncounterSeed, RunStream.Cosmetic);
+            RunRandom modRng = RunRandom.Derive(floorEncounterSeed ^ 0x4D4F44, RunStream.Cosmetic);
             foreach (TowerPlacedModule placed in layout.Modules)
             {
                 TowerModule prefab = moduleCatalog.ResolvePrefab(placed.Spec.Kind, placed.Spec.CatalogIndex);
                 TowerModule module = Instantiate(prefab, placed.WorldPosition,
                     Quaternion.Euler(0f, placed.QuarterTurns * 90f, 0f), generatedRoot);
+                if (module.TryGetComponent(out TowerInteriorVariant variant) && variant.VariantCount > 0)
+                    variant.SelectVariant(variantRng.Range(0, variant.VariantCount));
                 switch (placed.Spec.Kind)
                 {
                     case TowerModuleKind.Entrance:
@@ -140,7 +150,10 @@ namespace RetroFPS.Run.Tower
                         break;
                     case TowerModuleKind.Arena:
                     case TowerModuleKind.SideBonusArena:
-                        ConfigureArena(module, encounterRng, floorEncounterSeed);
+                        float chance = placed.Spec.Kind == TowerModuleKind.SideBonusArena && floorIndex >= 0
+                            ? 1f : profile.ModifierChance;
+                        ConfigureArena(module, encounterRng, floorEncounterSeed, profile,
+                            TowerRoomModifierCatalog.RollModifier(modRng, chance));
                         break;
                     case TowerModuleKind.SideShrine:
                         SpawnAt(purificationShrinePrefab, module.PurificationShrineAnchor);
@@ -154,6 +167,16 @@ namespace RetroFPS.Run.Tower
             if (navMeshBaker != null) navMeshBaker.Bake(generatedRoot);
             Teleport(_playerSpawn.position, _playerSpawn.eulerAngles.y);
             if (logGeneration) Debug.Log($"Tower floor {floorIndex}, seed {runSeed}, {layout.Modules.Length} modules.", this);
+            if (RunEvents.CurrentRun == null || RunEvents.CurrentRun.Phase == RunPhase.Tower)
+            {
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogColor = profile.FogColor;
+                RenderSettings.ambientLight = profile.AmbientColor;
+                RenderSettings.fogStartDistance = profile.FogStart;
+                RenderSettings.fogEndDistance = profile.FogEnd;
+                RunEvents.RaiseTowerBanner(profile.FloorTitle, profile.FloorSubtitle);
+            }
             OnFloorBuilt?.Invoke(_currentLayout);
             return true;
         }
@@ -163,17 +186,24 @@ namespace RetroFPS.Run.Tower
             if (prefab != null && anchor != null) Instantiate(prefab, anchor.position, anchor.rotation, anchor);
         }
 
-        private void ConfigureArena(TowerModule module, RunRandom rng, int seed)
+        private void ConfigureArena(TowerModule module, RunRandom rng, int seed,
+            in TowerFloorProfile profile, TowerRoomModifierKind modifier)
         {
             WaveSpawnDirector director = module.GetComponentInChildren<WaveSpawnDirector>(true);
             WaveSetPool pool = module.Kind == TowerModuleKind.SideBonusArena && bonusArenaWaveSetPool != null
                 ? bonusArenaWaveSetPool : waveSetPool;
             if (director != null && pool != null) director.SetWaveSet(pool.Pick(rng, seed));
 
-            if (cardCatalog == null || cardAltarPrefab == null) return;
             var spawner = module.GetComponentInChildren<TowerRoomCardAltarSpawner>(true);
-            if (spawner == null) spawner = module.gameObject.AddComponent<TowerRoomCardAltarSpawner>();
-            spawner.Configure(director, cardCatalog, cardAltarPrefab, module.CardAltarAnchor);
+            if (cardCatalog != null && cardAltarPrefab != null)
+            {
+                if (spawner == null) spawner = module.gameObject.AddComponent<TowerRoomCardAltarSpawner>();
+                spawner.Configure(director, cardCatalog, cardAltarPrefab, module.CardAltarAnchor);
+            }
+            if (!module.TryGetComponent(out TowerRoomModifierController controller))
+                controller = module.gameObject.AddComponent<TowerRoomModifierController>();
+            controller.Configure(director, spawner, modifier, profile.EnemyDamageMultiplier,
+                profile.EnemySpeedMultiplier, profile.EnemyHealthMultiplier);
         }
 
         private static bool Teleport(Vector3 position, float yaw)

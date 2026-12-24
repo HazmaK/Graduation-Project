@@ -12,6 +12,57 @@ namespace RetroFPS.Tests.EditMode
         private static readonly Vector3 From = new Vector3(0.3f, -0.3f, 0.4f);
         private static readonly Quaternion FromRot = Quaternion.Euler(-30f, 5f, 3f);
 
+        [Test]
+        public void DefaultSwings_StayContinuousAndLeadWithTheCuttingEdge()
+        {
+            Vector3 rest = ProceduralViewmodel.DefaultBladePosition;
+            Quaternion rotation = Quaternion.Euler(ProceduralViewmodel.DefaultBladeEuler);
+            SwingProfile slash = ProceduralViewmodel.DefaultSlash;
+            SwingProfile backhand = ProceduralViewmodel.DefaultBackhand;
+            CheckSwing(slash, rest, rotation);
+            CheckSwing(backhand, rest, rotation);
+            CheckSwing(ProceduralViewmodel.DefaultOverhead, rest, rotation);
+            CheckSwing(ProceduralViewmodel.DefaultLunge, rest, rotation);
+            CheckSwing(ProceduralViewmodel.DefaultSlam, rest, rotation);
+
+            Vector3 follow = rest + slash.Follow.Position;
+            AssertPose(follow, slash.FollowRotation, rest + backhand.Chamber.Position, backhand.ChamberRotation);
+            CheckSwing(backhand, follow, slash.FollowRotation);
+        }
+
+        private static void CheckSwing(SwingProfile p, Vector3 start, Quaternion startRotation)
+        {
+            Vector3 rest = ProceduralViewmodel.DefaultBladePosition;
+            Quaternion restRotation = Quaternion.Euler(ProceduralViewmodel.DefaultBladeEuler);
+            Quaternion previous = startRotation;
+            for (int i = 0; i <= 100; i++)
+            {
+                MeleeSwingCurve.Evaluate(in p, i / 100f, start, startRotation, rest, restRotation,
+                    out Vector3 grip, out Quaternion current);
+                if (i == 0) AssertPose(start, startRotation, grip, current);
+                if (i == 100) AssertPose(rest, restRotation, grip, current);
+                // q and -q represent the same pose. cos(120 degrees / 2) = 0.5.
+                Assert.That(Mathf.Abs(Quaternion.Dot(previous, current)), Is.GreaterThan(0.5f));
+                previous = current;
+            }
+
+            float contactTime = p.Windup + 0.5f * p.Strike;
+            MeleeSwingCurve.Evaluate(in p, contactTime, start, startRotation, rest, restRotation,
+                out Vector3 contact, out Quaternion rotation);
+            AssertPose(rest + p.Contact.Position, p.ContactRotation, contact, rotation);
+            Assert.That(contact.z, Is.GreaterThan(0f));
+            Assert.That(new Vector2(contact.x, contact.y).magnitude, Is.LessThan(Tolerance));
+            Assert.That((rotation * Vector3.forward).z, Is.GreaterThan(0.999f));
+
+            // Measure actual steel travel near contact, including grip translation during a thrust.
+            MeleeSwingCurve.EvaluatePath(in p, 0.49f, rest, out Vector3 a, out Quaternion qa);
+            MeleeSwingCurve.EvaluatePath(in p, 0.51f, rest, out Vector3 b, out Quaternion qb);
+            Vector3 steel = Vector3.forward * 0.4f;
+            Vector3 velocity = (b + qb * steel) - (a + qa * steel);
+            Vector3 lateral = Vector3.ProjectOnPlane(velocity, rotation * Vector3.forward);
+            Assert.That(Vector3.Dot(rotation * p.CuttingEdge, lateral.normalized), Is.GreaterThan(0.95f));
+        }
+
         private static SwingProfile Profile() => new SwingProfile(
             new SwingKey(new Vector3(0.1f, 0.1f, -0.1f), new Vector3(1f, 0.4f, 0.1f)),
             new SwingKey(new Vector3(-0.1f, 0f, 0.1f), Vector3.forward),

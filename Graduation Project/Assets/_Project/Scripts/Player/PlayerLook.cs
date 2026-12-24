@@ -321,6 +321,12 @@ namespace RetroFPS
             if (_feel != null) _feel.AddViewPunch(pitchDegrees, yawDegrees);
         }
 
+        /// <summary>Forwards a three-axis camera impulse in degrees.</summary>
+        public void AddViewPunch(float pitchDegrees, float yawDegrees, float rollDegrees)
+        {
+            if (_feel != null) _feel.AddViewPunch(pitchDegrees, yawDegrees, rollDegrees);
+        }
+
         /// <summary>
         /// Hasar alındığında kamerayı darbenin geldiği yönün tersine doğru fiziksel olarak sarsar.
         /// </summary>

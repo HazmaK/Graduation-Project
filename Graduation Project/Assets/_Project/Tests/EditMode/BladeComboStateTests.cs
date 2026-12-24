@@ -221,6 +221,100 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(state.TryResolveFinisher(), Is.True);
         }
 
+        /// <summary>Light contact is delayed exactly once for each side of the chain.</summary>
+        [Test]
+        public void LightWindup_BothSidesResolveAtContact()
+        {
+            const float delay = 0.045f;
+            var state = new BladeComboState(lightWindup: delay);
+            for (int step = First; step <= Second; step++)
+            {
+                Assert.That(state.Press(out int started), Is.True);
+                Assert.That(started, Is.EqualTo(step));
+                Assert.That(state.PendingStrikeStep, Is.EqualTo(step));
+                Assert.That(state.HasPendingFinisher, Is.False);
+                state.Advance(delay - Epsilon);
+                Assert.That(state.TryResolveStrike(out int early), Is.False);
+                Assert.That(early, Is.Zero);
+                state.Advance(Epsilon);
+                Assert.That(state.TryResolveFinisher(), Is.False);
+                Assert.That(state.TryResolveStrike(out int hit), Is.True);
+                Assert.That(hit, Is.EqualTo(step));
+                Assert.That(state.TryResolveStrike(out _), Is.False);
+                state.Advance(LightCooldown - delay);
+            }
+            state.Press(out _);
+            state.Advance(Windup);
+            Assert.That(state.TryResolveStrike(out int overhead), Is.True);
+            Assert.That(overhead, Is.EqualTo(Finisher));
+            Assert.That(state.TryResolveFinisher(), Is.False);
+        }
+
+        /// <summary>Early input survives light contact and waits for recovery.</summary>
+        [Test]
+        public void LightWindup_BuffersUntilRecovery()
+        {
+            var state = new BladeComboState(lightWindup: Windup);
+            state.Press(out _);
+            Assert.That(state.CanAcceptPress, Is.True);
+            Assert.That(state.Press(out _), Is.False);
+            state.Advance(Windup);
+            Assert.That(state.TryResolveStrike(out _), Is.True);
+            Assert.That(state.TryStartBuffered(out _), Is.False);
+            state.Advance(LightCooldown - Windup);
+            Assert.That(state.TryStartBuffered(out int started), Is.True);
+            Assert.That(started, Is.EqualTo(Second));
+            Assert.That(state.PendingStrikeStep, Is.EqualTo(Second));
+        }
+
+        /// <summary>Interruptions discard both the scheduled hit and queued follow-up.</summary>
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void LightWindup_InterruptClearsWork(int interrupt)
+        {
+            var state = new BladeComboState(lightWindup: Windup);
+            state.Press(out _);
+            state.Press(out _);
+            if (interrupt == 0) state.CancelPending();
+            else if (interrupt == 1) state.DelayPrimary(BouncePenalty);
+            else state.GuardBounce(BouncePenalty);
+            Assert.That(state.HasPendingStrike, Is.False);
+            Assert.That(state.HasBufferedPress, Is.False);
+            state.Advance(ResetTimeout);
+            Assert.That(state.TryResolveStrike(out _), Is.False);
+            Assert.That(state.TryStartBuffered(out _), Is.False);
+        }
+
+        /// <summary>Default light attacks never schedule a second damage event.</summary>
+        [Test]
+        public void DefaultLights_StartImmediatelyWithoutPendingDamage()
+        {
+            var state = new BladeComboState();
+            for (int step = First; step <= Second; step++)
+            {
+                Assert.That(state.Press(out int started), Is.True);
+                Assert.That(started, Is.EqualTo(step));
+                Assert.That(state.PendingStrikeStep, Is.Zero);
+                state.Advance(LightCooldown);
+                Assert.That(state.TryResolveStrike(out _), Is.False);
+            }
+        }
+
+        /// <summary>A standalone clock can traverse recovered lights without a weapon tick.</summary>
+        [Test]
+        public void RecoveredLights_AllowFreshPressWithoutWeaponTick()
+        {
+            var state = new BladeComboState(lightWindup: 0.045f);
+            for (int step = First; step <= Finisher; step++)
+            {
+                Assert.That(state.Press(out int started), Is.True);
+                Assert.That(started, Is.EqualTo(step));
+                state.Advance(LightCooldown + Epsilon);
+            }
+            Assert.That(state.TryResolveFinisher(), Is.True);
+        }
+
         private static BladeComboState StartFinisher(float windup = Windup)
         {
             var state = new BladeComboState(LightCooldown, LightCooldown, FinisherCooldown,

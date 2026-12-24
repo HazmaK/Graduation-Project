@@ -126,8 +126,10 @@ namespace RetroFPS.Combat
             if (_instance == this) _instance = null;
             Release(_bloodMaterial);
             Release(_emberMaterial);
+            Release(_explosionMaterial);
             Release(_texBloodParticle);
             Release(_texEmberParticle);
+            Release(_texExplosionParticle);
             Release(_tracerSharedMaterial);
             for (int i = 0; i < _ownedMaterials.Count; i++)
             {
@@ -175,10 +177,14 @@ namespace RetroFPS.Combat
         // Prosedürel Alfa Maskeli Parçacık Dokuları
         private Texture2D _texBloodParticle;
         private Texture2D _texEmberParticle;
+        private Texture2D _texExplosionParticle;
         private Material _bloodMaterial;
         private Material _emberMaterial;
+        private Material _explosionMaterial;
         private readonly System.Collections.Generic.List<Material> _ownedMaterials = new System.Collections.Generic.List<Material>(8);
         private ParticleSystem _deathBloodBurstSystem;
+        private ParticleSystem _pixelExplosionSystem;
+        private ParticleSystem.EmitParams _explosionEmitParams;
         private static Texture2D _texSparkParticle;
         private static Texture2D _texSmokeParticle;
 
@@ -236,6 +242,7 @@ namespace RetroFPS.Combat
         {
             if (_texBloodParticle == null) _texBloodParticle = PixelBloodTextureGenerator.CreateParticleAtlas();
             if (_texEmberParticle == null) _texEmberParticle = PixelBloodTextureGenerator.CreateEmberAtlas();
+            if (_texExplosionParticle == null) _texExplosionParticle = PixelBloodTextureGenerator.CreateExplosionAtlas();
             if (_texSparkParticle == null) _texSparkParticle = CreateGlowSparkTexture();
             if (_texSmokeParticle == null) _texSmokeParticle = CreateSmokePuffTexture();
         }
@@ -345,6 +352,16 @@ namespace RetroFPS.Combat
             sparkObj.transform.SetParent(transform);
             _sparkParticleSystem = sparkObj.AddComponent<ParticleSystem>();
             SetupPixelEmberParticleSystem(_sparkParticleSystem, critSparkColor);
+
+            // 2b. Gotik 4-Kare Piksel-Art Patlama Sistemi (Pixel-Art Ember Explosion)
+            _explosionMaterial = new Material(bloodParticleShader) { name = "Mat_ExplosionParticle_Pixel" };
+            PixelBloodTextureGenerator.ApplyPixelBlendedMaterial(_explosionMaterial, _texExplosionParticle, 0f,
+                (int)UnityEngine.Rendering.RenderQueue.Transparent + 14);
+            if (_explosionMaterial.HasProperty("_ColorMode")) _explosionMaterial.SetFloat("_ColorMode", 0f);
+            GameObject explosionObj = new GameObject("VFX_Pool_PixelExplosion");
+            explosionObj.transform.SetParent(transform, false);
+            _pixelExplosionSystem = explosionObj.AddComponent<ParticleSystem>();
+            SetupPixelExplosionParticleSystem(_pixelExplosionSystem);
 
             // 3. Çevre Tozu ve Duman Sistemi (Soft Billowing Smoke)
             GameObject dustObj = new GameObject("VFX_Pool_Dust");
@@ -572,6 +589,70 @@ namespace RetroFPS.Combat
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.sharedMaterial = _emberMaterial;
+        }
+
+        private void SetupPixelExplosionParticleSystem(ParticleSystem ps)
+        {
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.duration = 1.0f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.26f, 0.42f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.70f, 1.20f);
+            main.startRotation = 0f;
+            main.gravityModifier = -0.12f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 128;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.25f;
+
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = 4;
+            sheet.numTilesY = 1;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0.999f));
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f);
+
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.55f), new Keyframe(0.32f, 1.15f), new Keyframe(0.75f, 1.25f), new Keyframe(1f, 0.90f)));
+
+            var colorOverLifetime = ps.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+            Gradient blastGrad = new Gradient();
+            blastGrad.SetKeys(
+                new GradientColorKey[]
+                {
+                    new GradientColorKey(new Color(1f, 0.90f, 0.48f), 0f),
+                    new GradientColorKey(new Color(0.95f, 0.34f, 0.08f), 0.30f),
+                    new GradientColorKey(new Color(0.42f, 0.09f, 0.05f), 0.65f),
+                    new GradientColorKey(new Color(0.14f, 0.11f, 0.10f), 1f)
+                },
+                new GradientAlphaKey[]
+                {
+                    new GradientAlphaKey(1f, 0f),
+                    new GradientAlphaKey(0.96f, 0.50f),
+                    new GradientAlphaKey(0.75f, 0.78f),
+                    new GradientAlphaKey(0f, 1f)
+                }
+            );
+            colorOverLifetime.color = blastGrad;
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = _explosionMaterial;
         }
 
         private void SetupSparkParticleSystem(ParticleSystem ps, Texture2D tex, Color colorMin, Color colorMax, float startSize, float speed, Shader shader)
@@ -1139,6 +1220,82 @@ namespace RetroFPS.Combat
             _neckFountainSystem.transform.position = neckPosition;
             _neckFountainSystem.transform.rotation = Quaternion.LookRotation(Vector3.up);
             _neckFountainSystem.Emit(36);
+        }
+
+        /// <summary>
+        /// Gotik İs ve Kor temasına uygun 4-kare piksel-art patlama bulutu, piksel kor/kül kıvılcımları ve anlık ateş ışığı üretir.
+        /// </summary>
+        public void SpawnEmberExplosion(Vector3 position, bool isSuper)
+        {
+            if (_pixelExplosionSystem != null)
+            {
+                _pixelExplosionSystem.transform.position = position;
+                _pixelExplosionSystem.transform.rotation = Quaternion.identity;
+
+                // Merkez piksel ateş çekirdeği
+                _explosionEmitParams.position = position;
+                _explosionEmitParams.velocity = Vector3.up * 0.4f;
+                _explosionEmitParams.startSize = isSuper ? 1.55f : 1.05f;
+                _explosionEmitParams.startLifetime = isSuper ? 0.38f : 0.28f;
+                _explosionEmitParams.startColor = Color.white;
+                _pixelExplosionSystem.Emit(_explosionEmitParams, 1);
+
+                // Çevreye yayılan piksel ateş / is bulutları
+                int puffCount = isSuper ? 9 : 4;
+                float spread = isSuper ? 0.85f : 0.45f;
+                for (int i = 0; i < puffCount; i++)
+                {
+                    Vector3 offset = Random.insideUnitSphere * spread;
+                    _explosionEmitParams.position = position + offset;
+                    _explosionEmitParams.velocity = offset.normalized * Random.Range(0.8f, isSuper ? 2.6f : 1.5f) + Vector3.up * 0.5f;
+                    _explosionEmitParams.startSize = Random.Range(isSuper ? 0.85f : 0.55f, isSuper ? 1.35f : 0.90f);
+                    _explosionEmitParams.startLifetime = Random.Range(0.24f, isSuper ? 0.44f : 0.34f);
+                    _explosionEmitParams.startColor = i % 3 == 0
+                        ? new Color(0.75f, 0.32f, 0.16f, 0.95f)
+                        : Color.white;
+                    _pixelExplosionSystem.Emit(_explosionEmitParams, 1);
+                }
+            }
+
+            if (_sparkParticleSystem != null)
+            {
+                _sparkParticleSystem.transform.position = position;
+                _sparkParticleSystem.transform.rotation = Quaternion.identity;
+
+                // Kızıl-turuncu piksel korlar
+                _signalEmitParams.startColor = isSuper
+                    ? new Color(0.95f, 0.24f, 0.06f, 1f)
+                    : new Color(0.95f, 0.38f, 0.09f, 1f);
+                _signalEmitParams.startLifetime = isSuper ? 0.44f : 0.32f;
+                _signalEmitParams.startSize = isSuper ? 0.32f : 0.24f;
+                _sparkParticleSystem.Emit(_signalEmitParams, isSuper ? 26 : 14);
+
+                // Parlak altın-kor piksel kıvılcımlar
+                _signalEmitParams.startColor = isSuper
+                    ? new Color(1f, 0.72f, 0.20f, 1f)
+                    : new Color(1f, 0.74f, 0.28f, 1f);
+                _signalEmitParams.startLifetime = isSuper ? 0.32f : 0.24f;
+                _signalEmitParams.startSize = isSuper ? 0.24f : 0.18f;
+                _sparkParticleSystem.Emit(_signalEmitParams, isSuper ? 16 : 8);
+
+                // Koyu piksel kül/is parçaları (bulanık duman yerine!)
+                _signalEmitParams.startColor = new Color(0.18f, 0.13f, 0.12f, 0.92f);
+                _signalEmitParams.startLifetime = isSuper ? 0.55f : 0.40f;
+                _signalEmitParams.startSize = isSuper ? 0.36f : 0.26f;
+                _sparkParticleSystem.Emit(_signalEmitParams, isSuper ? 14 : 7);
+            }
+
+            // Yalnızca anlık sıcak ateş ışığı (bulanık muzzle partikülü yok)
+            if (_muzzlePointLight != null)
+            {
+                _muzzlePointLight.transform.position = position;
+                _muzzlePointLight.color = isSuper
+                    ? new Color(1f, 0.35f, 0.08f, 1f)
+                    : new Color(0.95f, 0.42f, 0.10f, 1f);
+                _muzzlePointLight.intensity = isSuper ? 8.0f : 4.5f;
+                _muzzlePointLight.enabled = true;
+                _muzzleLightTimer = isSuper ? 0.07f : 0.045f;
+            }
         }
 
         /// <summary>

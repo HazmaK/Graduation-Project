@@ -53,8 +53,9 @@ namespace RetroFPS.Weapons
         public override int PrimaryAmmoCost => 2;
         public override int AltAmmoCost => 0;
         public override bool CanFirePrimary => _primaryCooldownTimer <= 0f;
+        /// <summary>Hook readiness independent of the target's Will cost.</summary>
         public override bool CanFireAlt => (_movement != null && _movement.IsGrappling)
-            || (_altCooldownTimer <= 0f && HasEnergy(1));
+            || _altCooldownTimer <= 0f;
         /// <summary>Remaining hook cooldown fraction; zero is ready.</summary>
         public float HookCooldownNormalized => _hookLockoutDuration <= 0f ? 0f : Mathf.Clamp01(_altCooldownTimer / _hookLockoutDuration);
         private bool HasSunderHook => MetaRuntime.Profile.IsRuneEquipped(WeaponRuneId.ShotgunSunderHook);
@@ -251,6 +252,7 @@ namespace RetroFPS.Weapons
             _hookLockoutDuration = _altCooldownTimer = duration;
         }
 
+        /// <summary>Releases the grapple or latches onto an enemy or anchor.</summary>
         public override void FireAlt()
         {
             Camera cam = PlayerCamera;
@@ -262,11 +264,19 @@ namespace RetroFPS.Weapons
                 return;
             }
             if (cam == null) return;
-            if (_look != null) _look.AddViewPunch(0.8f, 0f);
             if (TryFindEnemyHookTarget(cam, out RaycastHit hit, out IDamageable damageable,
-                out IStunnable stunnable, out Transform enemyTransform))
+                out IStunnable stunnable, out Transform enemyTransform, out IHookAnchor anchor))
             {
-                if (!TryConsumeEnergy(1)) return;
+                if ((anchor == null || anchor.ConsumesWill) && !TryConsumeEnergy(1)) return;
+                if (_look != null) _look.AddViewPunch(0.8f, 0f);
+                if (anchor != null)
+                {
+                    Transform point = anchor.HookPoint;
+                    _movement.StartGrapple(point.position, hookPullSpeed, point);
+                    StartHookLockout(0.25f);
+                    if (CombatAudio.Instance != null) CombatAudio.Instance.PlayGrappleHookLatch(point.position);
+                    return;
+                }
                 StartHookLockout(HookCooldownSeconds);
                 if (stunnable != null) stunnable.Stun(1.5f, Vector3.zero);
                 if (damageable != null)
@@ -288,24 +298,27 @@ namespace RetroFPS.Weapons
             }
             else
             {
+                if (_look != null) _look.AddViewPunch(0.8f, 0f);
                 StartHookLockout(0.30f);
                 if (CombatAudio.Instance != null) CombatAudio.Instance.PlayGrappleLaunch();
             }
         }
 
         private bool TryFindEnemyHookTarget(Camera cam, out RaycastHit bestHit,
-            out IDamageable damageable, out IStunnable stunnable, out Transform enemyTransform)
+            out IDamageable damageable, out IStunnable stunnable, out Transform enemyTransform, out IHookAnchor anchor)
         {
             bestHit = default;
             damageable = null;
             stunnable = null;
             enemyTransform = null;
+            anchor = null;
             Vector3 origin = cam.transform.position + cam.transform.forward * 0.35f;
             Vector3 direction = cam.transform.forward;
+            int hookMask = GameLayers.PlayerAttackMask & ~(1 << GameLayers.Projectile);
             float maxDistance = hookRange;
-            if (CombatRaycast.Nearest(origin, direction, hookRange, GameLayers.PlayerAttackMask, _rayHits, out RaycastHit directHit))
+            if (CombatRaycast.Nearest(origin, direction, hookRange, hookMask, _rayHits, out RaycastHit directHit))
             {
-                if (TryValidateEnemy(directHit.collider, out damageable, out stunnable, out enemyTransform))
+                if (TryValidateEnemy(directHit.collider, out damageable, out stunnable, out enemyTransform, out anchor))
                 {
                     bestHit = directHit;
                     return true;
@@ -313,17 +326,17 @@ namespace RetroFPS.Weapons
                 maxDistance = directHit.distance;
             }
             int count = Physics.SphereCastNonAlloc(origin, 0.60f, direction, _hookHitsBuffer,
-                maxDistance, GameLayers.PlayerAttackMask, QueryTriggerInteraction.Ignore);
+                maxDistance, hookMask, QueryTriggerInteraction.Ignore);
             float closest = float.PositiveInfinity;
             bool found = false;
             for (int i = 0; i < count; i++)
             {
                 Collider col = _hookHitsBuffer[i].collider;
                 if (col == null || _hookHitsBuffer[i].distance >= closest) continue;
-                if (!TryValidateEnemy(col, out IDamageable candidate, out IStunnable stun, out Transform target)) continue;
+                if (!TryValidateEnemy(col, out IDamageable candidate, out IStunnable stun, out Transform target, out IHookAnchor ring)) continue;
                 Vector3 toTarget = col.bounds.center - origin;
                 if (CombatRaycast.Nearest(origin, toTarget.normalized, toTarget.magnitude,
-                    GameLayers.PlayerAttackMask, _rayHits, out RaycastHit wallHit)
+                    hookMask, _rayHits, out RaycastHit wallHit)
                     && wallHit.collider != col && !wallHit.collider.transform.IsChildOf(target)) continue;
                 closest = _hookHitsBuffer[i].distance;
                 bestHit = _hookHitsBuffer[i];
@@ -331,19 +344,28 @@ namespace RetroFPS.Weapons
                 damageable = candidate;
                 stunnable = stun;
                 enemyTransform = target;
+                anchor = ring;
                 found = true;
             }
             return found;
         }
 
         private bool TryValidateEnemy(Collider col, out IDamageable damageable,
-            out IStunnable stunnable, out Transform enemyTransform)
+            out IStunnable stunnable, out Transform enemyTransform, out IHookAnchor anchor)
         {
             damageable = null;
             stunnable = null;
             enemyTransform = null;
+            anchor = null;
             if (col == null || col.transform.IsChildOf(transform.root)) return false;
             CombatTargetLookup.Binding binding = CombatTargetLookup.Get(col);
+            if (binding.Entity is IImpalerStake) return false;
+            anchor = binding.HookAnchor;
+            if (anchor != null)
+            {
+                enemyTransform = (anchor as Component)?.transform ?? col.transform;
+                return anchor.HookPoint != null;
+            }
             damageable = binding.Entity;
             if (damageable is PlayerHealth) return false;
             stunnable = binding.Stunnable;

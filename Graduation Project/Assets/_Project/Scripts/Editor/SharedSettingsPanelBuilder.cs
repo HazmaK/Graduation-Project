@@ -48,6 +48,7 @@ namespace RetroFPS.Editor
                 root.SetActive(false);
                 SettingsPanelView view = root.GetComponent<SettingsPanelView>();
                 UpgradePostFxRows(root);
+                UiFontBuilder.SyncStaleFonts(root, theme.UiFont, forceAllToUiFont: true);
                 Set(view, "group", root.GetComponent<CanvasGroup>());
                 var order = Ordered(root.transform);
                 Wrap(order);

@@ -210,13 +210,30 @@ namespace RetroFPS.Run.Tower.Tests
                     Assert.IsNotNull(director.ArenaBarriers, CombatArenaPaths[i]);
                     Assert.GreaterOrEqual(director.ArenaBarriers.Length, 1, CombatArenaPaths[i]);
 
-                    issues.Clear();
-                    EncounterValidator.ValidateRoom(director, issues);
-                    int errorCount = EncounterValidator.CountSeverity(issues, ValidationSeverity.Error);
-                    if (errorCount > 0)
+                    TowerInteriorVariant interiorVariant = instance.GetComponent<TowerInteriorVariant>();
+                    Assert.IsNotNull(interiorVariant, CombatArenaPaths[i]);
+                    Assert.AreEqual(3, interiorVariant.VariantCount, CombatArenaPaths[i]);
+                    Assert.GreaterOrEqual(instance.GetComponentsInChildren<TowerJumpPad>(true).Length, 1, CombatArenaPaths[i]);
+                    Assert.GreaterOrEqual(instance.GetComponentsInChildren<TowerHookAnchor>(true).Length, 1, CombatArenaPaths[i]);
+
+                    for (int v = 0; v < interiorVariant.VariantCount; v++)
                     {
-                        string details = string.Join("\n", issues.ConvertAll(issue => $"[{issue.Severity}] {issue.Message}"));
-                        Assert.Fail($"{CombatArenaPaths[i]} had {errorCount} EncounterValidator errors:\n{details}");
+                        Assert.AreEqual(v, interiorVariant.SelectVariant(v), $"{CombatArenaPaths[i]} variant {v}");
+                        Physics.SyncTransforms();
+
+                        Assert.GreaterOrEqual(instance.GetComponentsInChildren<TowerJumpPad>(false).Length, 1,
+                            $"{CombatArenaPaths[i]} variant {v} needs active TowerJumpPad");
+                        Assert.GreaterOrEqual(instance.GetComponentsInChildren<TowerHookAnchor>(false).Length, 1,
+                            $"{CombatArenaPaths[i]} variant {v} needs active TowerHookAnchor");
+
+                        issues.Clear();
+                        EncounterValidator.ValidateRoom(director, issues);
+                        int errorCount = EncounterValidator.CountSeverity(issues, ValidationSeverity.Error);
+                        if (errorCount > 0)
+                        {
+                            string details = string.Join("\n", issues.ConvertAll(issue => $"[{issue.Severity}] {issue.Message}"));
+                            Assert.Fail($"{CombatArenaPaths[i]} (Variant {v}) had {errorCount} EncounterValidator errors:\n{details}");
+                        }
                     }
                 }
             }

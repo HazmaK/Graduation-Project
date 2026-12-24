@@ -111,7 +111,9 @@ namespace RetroFPS.Editor
                 GameObject existing = PrefabUtility.LoadPrefabContents(PrefabPath);
                 try
                 {
-                    if (UpgradeNewRunMenu(existing)) Save(existing, PrefabPath);
+                    bool changed = UpgradeNewRunMenu(existing);
+                    changed |= EnsurePauseFonts(existing);
+                    if (changed) Save(existing, PrefabPath);
                 }
                 finally { PrefabUtility.UnloadPrefabContents(existing); }
                 ValidatePause(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
@@ -248,6 +250,30 @@ namespace RetroFPS.Editor
             { Set(controller, "sceneLeavePrompt", prompt); changed = true; }
             return changed;
         }
+
+        private static bool EnsurePauseFonts(GameObject root)
+        {
+            bool changed = false;
+            Transform titleTransform = root.transform.Find("SafeArea/Root/Title");
+            if (titleTransform != null && titleTransform.TryGetComponent(out TMP_Text titleLabel))
+            {
+                TMP_FontAsset expectedTitle = theme.TitleFont != null ? theme.TitleFont : theme.UiFont;
+                if (titleLabel.font != expectedTitle) { titleLabel.font = expectedTitle; changed = true; }
+                if (titleLabel.fontSize < 24f) { titleLabel.fontSize = 24f; changed = true; }
+                if (titleLabel.enableAutoSizing && titleLabel.fontSizeMin < 24f) { titleLabel.fontSizeMin = 24f; changed = true; }
+            }
+
+            Transform errorTransform = root.transform.Find("SafeArea/LoadError");
+            if (errorTransform != null && errorTransform.TryGetComponent(out TMP_Text errorLabel))
+            {
+                if (errorLabel.font != theme.UiFont) { errorLabel.font = theme.UiFont; changed = true; }
+                if (errorLabel.fontSize < 24f) { errorLabel.fontSize = 24f; changed = true; }
+                if (errorLabel.enableAutoSizing && errorLabel.fontSizeMin < 24f) { errorLabel.fontSizeMin = 24f; changed = true; }
+            }
+            changed |= UiFontBuilder.SyncStaleFonts(root, theme.UiFont);
+            return changed;
+        }
+
         /// <summary>Wires only the supplied prefab/player; safe for CombatHudBuilder to call after HUD creation.</summary>
         public static void EnsurePlayerPause(GameObject player)
         {

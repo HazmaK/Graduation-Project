@@ -21,6 +21,7 @@ namespace RetroFPS.Tests.EditMode
         private readonly List<GameObject> _objects = new List<GameObject>();
         private GameObject _player;
         private Camera _camera;
+        private RepeaterArbalestWeapon _impalerBow;
         private RunState _run;
         private Random.State _random;
 
@@ -51,6 +52,7 @@ namespace RetroFPS.Tests.EditMode
             RunEvents.SetCurrentRun(null);
             WeaponController.NotifyWeaponSwitchedForTesting(99f);
             MetaRuntime.ResetForTesting();
+            if (_impalerBow != null) Invoke(_impalerBow, "OnDestroy");
             foreach (GameObject obj in _objects) Object.DestroyImmediate(obj);
             _objects.Clear();
             foreach (var entry in _feedback) entry.Key.SetValue(null, entry.Value);
@@ -217,23 +219,31 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(movement.Velocity.z, Is.EqualTo(-6.5f * 1.65f).Within(0.001f));
         }
 
+        /// <summary>A mark captured on impact primes the rune even if it expires before detonation.</summary>
         [Test]
-        public void EmberFanCostsFourAndBurstsAroundTheMarkedTarget()
+        public void EmberFanCostsFourAndSpreadsSunderBeyondNormalSuperRadius()
         {
-            var bow = _player.AddComponent<RepeaterArbalestWeapon>();
+            var ammo = _player.AddComponent<PlayerAmmoInventory>();
+            ammo.AddAmmo(AmmoType.Bolts, 10);
+            int before = ammo.CurrentBolts;
+            var bow = _impalerBow = ArbalestImpalerBoltTests.CreateBow(_player, _camera, ammo);
             Assert.That(bow.AltAmmoCost, Is.EqualTo(3));
             Equip(WeaponRuneId.ArbalestEmberFan);
             Assert.That(bow.AltAmmoCost, Is.EqualTo(4));
             var enemy = Enemy(Vector3.forward * 4f);
-            var neighbour = Enemy(Vector3.forward * 4f + Vector3.right * 2f);
+            var neighbour = Enemy(Vector3.forward * 4f + Vector3.right * 6.5f);
             SunderMarks.Apply(enemy, enemy.transform, 3f, 1.25f);
             Physics.SyncTransforms();
-            var hits = new RaycastHit[4];
-            Assert.That(Physics.RaycastNonAlloc(_player.transform.position, Vector3.forward, hits, 6f), Is.EqualTo(1));
-            Invoke(bow, "ApplyHitDamage", hits[0], 20f, true);
-            Assert.That(enemy.DamageCalls, Is.EqualTo(1));
-            Assert.That(enemy.LastDamage, Is.EqualTo(25f));
-            Assert.That(neighbour.LastDamage, Is.EqualTo(40f));
+            bow.FireAlt();
+            Assert.That(ammo.CurrentBolts, Is.EqualTo(before - 4));
+            Assert.That(enemy.LastDamage, Is.EqualTo(35f));
+            SunderMarks.Remove(enemy);
+            Physics.SyncTransforms();
+            var stake = Get<ArbalestImpalerBolt[]>(bow, "_stakes")[0];
+            stake.TakeDamage(1f, stake.transform.position, Vector3.up);
+            Assert.That(neighbour.LastDamage, Is.EqualTo(155f));
+            Assert.That(SunderMarks.GetMultiplier(neighbour), Is.EqualTo(1.25f));
+            Assert.That(SunderMarks.GetMultiplier(enemy), Is.EqualTo(1.25f));
         }
 
         [TestCase(true)]

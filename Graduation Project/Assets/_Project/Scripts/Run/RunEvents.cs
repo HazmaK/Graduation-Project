@@ -32,6 +32,13 @@ namespace RetroFPS.Run
         /// <summary>Raised after an open floor summary closes and the floor advances.</summary>
         public static event Action OnFloorContinued;
 
+        /// <summary>Requests a floor or encounter announcement.</summary>
+        public static event Action<string, string> OnTowerBannerRequested;
+
+        /// <summary>Publishes the Tower title and supporting text to HUD listeners.</summary>
+        public static void RaiseTowerBanner(string title, string subtitle) =>
+            OnTowerBannerRequested?.Invoke(title, subtitle);
+
         /// <summary>Captures a Tower floor unless there is no run or a summary is already open.</summary>
         public static void RaiseFloorCleared()
         {
@@ -58,6 +65,24 @@ namespace RetroFPS.Run
 
         /// <summary>The currently open offer, or an empty offer when closed.</summary>
         public static CardOffer CurrentCardOffer => _currentCardOffer;
+
+        /// <summary>Raised when the arena reward slowdown begins.</summary>
+        public static event Action OnArenaClearSlowMoStarted;
+
+        /// <summary>Raised when the arena reward reaches its freeze beat.</summary>
+        public static event Action OnArenaClearFreezeBeat;
+
+        /// <summary>Raised when gameplay starts easing back after a reward.</summary>
+        public static event Action OnArenaClearResumeStarted;
+
+        /// <summary>Signals the start of the arena reward slowdown.</summary>
+        public static void RaiseArenaClearSlowMoStarted() => OnArenaClearSlowMoStarted?.Invoke();
+
+        /// <summary>Signals the frozen interval before the offer opens.</summary>
+        public static void RaiseArenaClearFreezeBeat() => OnArenaClearFreezeBeat?.Invoke();
+
+        /// <summary>Signals the start of the post-offer resume ramp.</summary>
+        public static void RaiseArenaClearResumeStarted() => OnArenaClearResumeStarted?.Invoke();
 
         /// <summary>Raised when a new card offer opens.</summary>
         public static event Action<CardOffer> OnCardOfferOpened;
@@ -415,6 +440,9 @@ namespace RetroFPS.Run
             ArafSealsCollected = 0;
             ArafSealsTotal = 0;
             ArafAwakeningLevel = 0;
+            OnArenaClearSlowMoStarted = null;
+            OnArenaClearFreezeBeat = null;
+            OnArenaClearResumeStarted = null;
             OnCardOfferOpened = null;
             OnCardOfferRerolled = null;
             _activeOfferReroller = null;
@@ -425,6 +453,7 @@ namespace RetroFPS.Run
 #endif
             OnFloorCleared = null;
             OnFloorContinued = null;
+            OnTowerBannerRequested = null;
             _isFloorSummaryOpen = false;
             _lastFloorSummary = default;
             _isCardOfferOpen = false;

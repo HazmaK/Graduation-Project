@@ -16,6 +16,10 @@ namespace RetroFPS.Combat
         public static Texture2D CreateEmberAtlas() =>
             CreateTexture("Ember_Atlas", 32, 8, BuildEmberAtlasPixels());
 
+        /// <summary>Creates a four-frame 16x16 pixel-art explosion animation sheet (64x16): flash, fireball, ring, ash.</summary>
+        public static Texture2D CreateExplosionAtlas() =>
+            CreateTexture("Explosion_Pixel_Atlas", 64, 16, BuildExplosionAtlasPixels());
+
         /// <summary>Creates a seeded cutout for a pooled surface mark.</summary>
         public static Texture2D CreateDecalTexture(BloodDecalType type, int variant, int seed) =>
             CreateTexture($"Blood_{type}_{variant}", 32, 32, BuildDecalPixels(type, variant, seed));
@@ -74,6 +78,51 @@ namespace RetroFPS.Combat
             for (int x = 0; x < 8; x++)
                 if ((masks[cell * 8 + y] & (128 >> x)) != 0)
                     pixels[(7 - y) * 32 + cell * 8 + x] = Edge;
+            return pixels;
+        }
+
+        /// <summary>Returns four 16x16 pixel-art explosion frames in bottom-up pixel order (64x16).</summary>
+        public static Color32[] BuildExplosionAtlasPixels()
+        {
+            // 4 frames x 16 rows of 16-bit masks (MSB = left).
+            // Frame 0: sharp pixel flash starburst
+            // Frame 1: jagged pixelated fireball cloud
+            // Frame 2: expanding hollow ember/smoke ring
+            // Frame 3: breaking pixel ash/soot puffs
+            ushort[] masks =
+            {
+                // Frame 0: Starburst Flash
+                0x0000, 0x0180, 0x0180, 0x13C8,
+                0x0FF0, 0x07E0, 0x3FFC, 0x7FFE,
+                0x7FFE, 0x3FFC, 0x07E0, 0x0FF0,
+                0x13C8, 0x0180, 0x0180, 0x0000,
+                // Frame 1: Pixel Fireball
+                0x0000, 0x07C0, 0x1FF0, 0x3FF8,
+                0x7FFC, 0x7FFE, 0xFFFE, 0xFFFF,
+                0xFFFF, 0x7FFF, 0x7FFE, 0x3FFC,
+                0x3FF8, 0x1FF0, 0x07E0, 0x0000,
+                // Frame 2: Expanding Ember/Smoke Ring
+                0x0000, 0x07E0, 0x1FF8, 0x3C3C,
+                0x781E, 0x700E, 0xE007, 0xE007,
+                0xE007, 0xE007, 0x700E, 0x781E,
+                0x3C3C, 0x1FF8, 0x07E0, 0x0000,
+                // Frame 3: Breaking Ash Puffs
+                0x0000, 0x0600, 0x0F00, 0x0618,
+                0x303C, 0x7818, 0x3000, 0x0006,
+                0x600F, 0xF006, 0x6000, 0x0030,
+                0x0C78, 0x1E30, 0x0C00, 0x0000
+            };
+
+            var pixels = new Color32[64 * 16];
+            for (int cell = 0; cell < 4; cell++)
+            for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
+            {
+                if ((masks[cell * 16 + y] & (0x8000 >> x)) == 0) continue;
+                // Slightly brighter center on early frames for chunky retro pixel shading.
+                bool inner = cell <= 1 && x >= 5 && x <= 10 && y >= 5 && y <= 10;
+                pixels[(15 - y) * 64 + cell * 16 + x] = inner ? Edge : Core;
+            }
             return pixels;
         }
 

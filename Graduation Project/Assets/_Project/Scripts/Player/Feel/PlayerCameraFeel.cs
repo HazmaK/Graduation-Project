@@ -141,9 +141,7 @@ namespace RetroFPS
             }
 
             float dt = Pause.GamePause.UnscaledDeltaTime;
-            _pitch.Step(0f, punchFrequency, punchDamping, dt);
-            _yaw.Step(0f, punchFrequency, punchDamping, dt);
-            _roll.Step(0f, punchFrequency, punchDamping, dt);
+            StepPunch(dt);
             _vertical.Step(0f, landFrequency, landDamping, dt);
 
             Vector3 travelled = transform.position - _previousPosition;
@@ -171,15 +169,28 @@ namespace RetroFPS
             float phase = _bobPhase * Mathf.PI * 2f;
             _positionOffset = new Vector3(Mathf.Cos(phase) * bobLateral * _bobWeight,
                 Mathf.Clamp(_vertical.Value, -maxLandDip, maxLandDip) + Mathf.Sin(phase * 2f) * bobVertical * _bobWeight, 0f);
-            _rotationOffset = new Vector3(Mathf.Clamp(_pitch.Value, -9f, 9f),
-                Mathf.Clamp(_yaw.Value, -5f, 5f), _roll.Value);
         }
 
+        private void StepPunch(float dt)
+        {
+            _pitch.Step(0f, punchFrequency, punchDamping, dt);
+            _yaw.Step(0f, punchFrequency, punchDamping, dt);
+            _roll.Step(0f, punchFrequency, punchDamping, dt);
+            _rotationOffset = new Vector3(Mathf.Clamp(_pitch.Value, -9f, 9f),
+                Mathf.Clamp(_yaw.Value, -5f, 5f), Mathf.Clamp(_roll.Value, -6f, 6f));
+        }
+
+        /// <summary>Applies pitch and yaw without adding roll.</summary>
         public void AddViewPunch(float pitchDegrees, float yawDegrees)
+            => AddViewPunch(pitchDegrees, yawDegrees, 0f);
+
+        /// <summary>Adds a spring impulse with the requested peak angles in degrees.</summary>
+        public void AddViewPunch(float pitchDegrees, float yawDegrees, float rollDegrees)
         {
             // Peak displacement equals the requested degrees (spring at rest; display clamps still apply).
             _pitch.AddVelocity(pitchDegrees * _punchImpulseScale);
             _yaw.AddVelocity(yawDegrees * _punchImpulseScale);
+            _roll.AddVelocity(rollDegrees * _punchImpulseScale);
         }
 
         // At damping 0.6, an impulse of roughly 2 * omega * peak reaches the requested dip.

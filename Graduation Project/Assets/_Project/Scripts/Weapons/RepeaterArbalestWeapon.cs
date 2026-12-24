@@ -11,7 +11,7 @@ namespace RetroFPS.Weapons
     /// <summary>
     /// Slot 1: Hızlı Menzilli Arbalest / Nailgun.
     /// Birincil Atış: Namludan çıkan parlayan arbalet okları (3D Bolt & Tracer) fırlatır (Full-Auto).
-    /// İkincil Atış (Alt-Fire): Yatay yay şeklinde 5 oku aynı anda fırlatır (Shotgun Spread).
+    /// İkincil Atış: Patlatılabilir Kor Kazığı.
     /// </summary>
     public class RepeaterArbalestWeapon : WeaponBase
     {
@@ -21,10 +21,22 @@ namespace RetroFPS.Weapons
         [SerializeField] private float primaryRange = 60f;
         [SerializeField] private float primarySpread = 0.8f;
 
-        [Header("İkincil Yatay Yay (Shotgun) Ayarları")]
-        [SerializeField] private float altDamagePerPellet = 25f;
-        [SerializeField] private int altPelletCount = 5;
+        [Header("Impaler Detonator Bolt")]
         [SerializeField] private float altCooldown = 0.30f;
+        [SerializeField] private float altDirectDamage = 28f;
+        [SerializeField] private float altRange = 60f;
+        [SerializeField] private float impalerFuseDuration = 2.6f;
+        [SerializeField] private float autoBlastRadius = 3.5f;
+        [SerializeField] private float autoBlastDamage = 65f;
+        [SerializeField] private float autoStunDuration = 0.6f;
+        [SerializeField] private float superBlastRadius = 5.2f;
+        [SerializeField] private float superBlastDamage = 120f;
+        [SerializeField] private float superStunDuration = 1.4f;
+        [SerializeField] private float superGuardBreakDuration = 2.2f;
+        [SerializeField] private int superAmmoRefund = 3;
+        [SerializeField] private float runeBonusRadius = 1.5f;
+        [SerializeField] private float runeBonusDamage = 35f;
+        [SerializeField] private float runeSunderDuration = 4f;
 
         [Header("Görsel Ok (Bolt) Efekti")]
         [SerializeField] private GameObject boltVisualPrefab;
@@ -49,8 +61,35 @@ namespace RetroFPS.Weapons
         private float _bloom;
         private readonly VisualArrowFlyer[] _arrowPool = new VisualArrowFlyer[16];
         private readonly RaycastHit[] _rayHits = new RaycastHit[32];
-        private readonly IDamageable[] _altBlastTargets = new IDamageable[8];
-        private int _altBlastTargetCount;
+        private readonly ArbalestImpalerBolt[] _stakes = new ArbalestImpalerBolt[6];
+        private Transform _impalerRoot;
+        private Material _emberMaterial;
+        private ulong _shotSequence;
+
+        internal float ImpalerFuseDuration => impalerFuseDuration;
+        internal float AutoBlastRadius => autoBlastRadius;
+        internal float AutoBlastDamage => autoBlastDamage;
+        internal float AutoStunDuration => autoStunDuration;
+        internal float SuperBlastRadius => superBlastRadius;
+        internal float SuperBlastDamage => superBlastDamage;
+        internal float SuperStunDuration => superStunDuration;
+        internal float SuperGuardBreakDuration => superGuardBreakDuration;
+        internal int SuperAmmoRefund => superAmmoRefund;
+        internal float RuneBonusRadius => runeBonusRadius;
+        internal float RuneBonusDamage => runeBonusDamage;
+        internal float RuneSunderDuration => runeSunderDuration;
+
+        internal int ActiveImpalerCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < _stakes.Length; i++)
+                    if (_stakes[i] != null && _stakes[i].IsArmed) count++;
+                return count;
+            }
+        }
+
         private int _nextArrow;
         private Transform _arrowRoot;
         private Material _boltMaterial;
@@ -83,14 +122,17 @@ namespace RetroFPS.Weapons
             SetupBoltMaterial();
             SetupTracer();
             SetupArrowPool();
+            SetupImpalerPool();
             _crosshairHUD = FindAnyObjectByType<CrosshairHUD>();
         }
 
+        /// <inheritdoc/>
         public override void Initialize(PlayerLook look, Camera playerCamera)
         {
             base.Initialize(look, playerCamera);
             SetupBoltMaterial();
             SetupArrowPool();
+            SetupImpalerPool();
         }
 
         private void SetupBoltMaterial()
@@ -123,6 +165,7 @@ namespace RetroFPS.Weapons
             _tracerLine.sharedMaterial = _boltMaterial;
         }
 
+        /// <inheritdoc/>
         public override void Tick(float deltaTime)
         {
             // Recover after the firing interval; continuous fire must accumulate bloom.
@@ -158,6 +201,7 @@ namespace RetroFPS.Weapons
             }
         }
 
+        /// <inheritdoc/>
         public override void FirePrimary()
         {
             Camera cam = PlayerCamera;
@@ -224,6 +268,7 @@ namespace RetroFPS.Weapons
 
         }
 
+        /// <inheritdoc/>
         public override void FireAlt()
         {
             Camera cam = PlayerCamera;
@@ -244,32 +289,20 @@ namespace RetroFPS.Weapons
                 return;
             }
             _altCooldownTimer = altCooldown / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
-            _primaryCooldownTimer = 0.35f / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
+            _primaryCooldownTimer = 0.25f / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
 
-            Vector3 startPos = FirePoint != null ? FirePoint.position : cam.transform.position + cam.transform.forward * 0.4f;
-            _altBlastTargetCount = 0;
-
-            for (int i = 0; i < altPelletCount; i++)
+            Vector3 shootDir = cam.transform.forward;
+            Vector3 startPos = FirePoint != null ? FirePoint.position : cam.transform.position + shootDir * 0.4f;
+            Vector3 rayOrigin = cam.transform.position + shootDir * 0.35f;
+            Vector3 endPos = rayOrigin + shootDir * altRange;
+            if (CombatRaycast.Nearest(rayOrigin, shootDir, altRange, GameLayers.PlayerAttackMask, _rayHits, out RaycastHit hit)
+                && !hit.collider.transform.IsChildOf(transform.root))
             {
-                float spreadAngle = (i - 2) * 2.8f;
-                Vector3 shootDir = Quaternion.AngleAxis(spreadAngle, cam.transform.up) * cam.transform.forward;
-                Vector3 endPos = startPos + shootDir * (primaryRange * 0.8f);
-                Vector3 rayOrigin = cam.transform.position + shootDir * 0.35f;
-
-                if (CombatRaycast.Nearest(rayOrigin, shootDir, primaryRange * 0.8f, GameLayers.PlayerAttackMask, _rayHits, out RaycastHit hit))
-                {
-                    if (!hit.collider.transform.IsChildOf(transform.root))
-                    {
-                        endPos = hit.point;
-                        ApplyHitDamage(hit, altDamagePerPellet, true);
-                    }
-                }
-
-                if (spawnVisualArrow)
-                {
-                    SpawnFlyingArrow(startPos, endPos, shootDir);
-                }
+                endPos = hit.point;
+                FireImpaler(hit, shootDir);
             }
+            ShowTracer(startPos, endPos);
+            if (spawnVisualArrow) SpawnFlyingArrow(startPos, endPos, shootDir);
 
             if (Viewmodel != null) Viewmodel.AddRecoil(0.14f, 9.0f, 2.5f);
             if (_look != null)
@@ -283,6 +316,59 @@ namespace RetroFPS.Weapons
             if (CombatVFXManager.Instance != null) CombatVFXManager.Instance.TriggerMuzzleFlash(startPos, altMuzzleFlashColor, 4.5f);
             if (_crosshairHUD != null) _crosshairHUD.TriggerRecoilBloom(18f);
         }
+
+        private void SetupImpalerPool()
+        {
+            if (_impalerRoot != null) return;
+            _impalerRoot = new GameObject("Arbalest_Impaler_Pool").transform;
+            _emberMaterial = new Material(_boltMaterial);
+            _emberMaterial.color = new Color(3f, 0.85f, 0.16f, 1f);
+            Collider[] playerColliders = transform.root.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < _stakes.Length; i++)
+            {
+                var stake = new GameObject("Impaler").AddComponent<ArbalestImpalerBolt>();
+                stake.Initialize(this, playerColliders, _emberMaterial);
+                stake.transform.SetParent(_impalerRoot, false);
+                _stakes[i] = stake;
+            }
+        }
+
+        private ArbalestImpalerBolt AcquireStake()
+        {
+            ArbalestImpalerBolt oldest = _stakes[0];
+            for (int i = 0; i < _stakes.Length; i++)
+            {
+                ArbalestImpalerBolt stake = _stakes[i];
+                if (!stake.IsArmed) return stake;
+                if (stake.Sequence < oldest.Sequence) oldest = stake;
+            }
+            oldest.Detonate(false);
+            return oldest;
+        }
+
+        private void FireImpaler(RaycastHit hit, Vector3 direction)
+        {
+            Collider col = hit.collider;
+            CombatTargetLookup.Binding binding = CombatTargetLookup.Get(col);
+            if (binding.Entity is ArbalestImpalerBolt existing)
+            {
+                existing.Detonate(true);
+                return;
+            }
+
+            IDamageable root = MechanicalCardEffects.RootTarget(binding.Entity);
+            IEncounterEnemy enemy = root as IEncounterEnemy ?? binding.Enemy;
+            bool marked = root != null && SunderMarks.GetMultiplier(root) > 1f;
+            if (binding.Damageable != null) ApplyHitDamage(hit, altDirectDamage);
+
+            ArbalestImpalerBolt stake = AcquireStake();
+            bool lethal = enemy != null && (col == null || !enemy.IsAlive);
+            stake.Stick(hit.point, direction, enemy != null && !lethal ? col : null,
+                root, enemy, marked, transform.root, _ammoInventory, _look, ++_shotSequence);
+            if (lethal) stake.Detonate(false);
+        }
+
+        internal void NotifyStakeHit(bool isCrit) => NotifyHit(isCrit);
 
         private void SetupArrowPool()
         {
@@ -306,7 +392,7 @@ namespace RetroFPS.Weapons
                 foreach (Collider collider in arrow.GetComponentsInChildren<Collider>(true))
                 {
                     collider.enabled = false;
-                    Destroy(collider);
+                    ReleaseObject(collider);
                 }
                 _arrowPool[i] = arrow.GetComponent<VisualArrowFlyer>() ?? arrow.AddComponent<VisualArrowFlyer>();
                 arrow.SetActive(false);
@@ -358,7 +444,7 @@ namespace RetroFPS.Weapons
             return end;
         }
 
-        private void ApplyHitDamage(RaycastHit hit, float damage, bool alt = false)
+        private void ApplyHitDamage(RaycastHit hit, float damage)
         {
             CombatTargetLookup.Binding binding = CombatTargetLookup.Get(hit.collider);
             IDamageable damageable = binding.Damageable;
@@ -375,8 +461,6 @@ namespace RetroFPS.Weapons
                 damageable.TakeDamage(damage, hit.point, hit.normal, false);
                 if (wasMarked && !enemy.IsAlive)
                     MechanicalCardEffects.OnSunderKill(root, hit.point, transform.root);
-                if (alt && sunder > 1f && MetaRuntime.Profile.IsRuneEquipped(WeaponRuneId.ArbalestEmberFan) && TryMarkAltBlastTarget(root))
-                    MechanicalCardEffects.TriggerAoEBlast(hit.point, 3.2f, 40f, 0f, 0f, transform.root, root);
                 NotifyHit(crit);
                 if (DamageNumberSystem.Instance != null)
                     DamageNumberSystem.Instance.SpawnDamageNumber(hit.point, displayDamage, crit);
@@ -390,16 +474,6 @@ namespace RetroFPS.Weapons
             }
         }
 
-        private bool TryMarkAltBlastTarget(IDamageable root)
-        {
-            if (root == null) return false;
-            for (int i = 0; i < _altBlastTargetCount; i++)
-                if (ReferenceEquals(_altBlastTargets[i], root)) return false;
-            if (_altBlastTargetCount < _altBlastTargets.Length)
-                _altBlastTargets[_altBlastTargetCount++] = root;
-            return true;
-        }
-
         private void ShowTracer(Vector3 start, Vector3 end)
         {
             if (_tracerLine == null) return;
@@ -410,6 +484,7 @@ namespace RetroFPS.Weapons
             _tracerTimer = 0.08f;
         }
 
+        /// <inheritdoc/>
         public override void OnUnequip()
         {
             base.OnUnequip();
@@ -419,14 +494,20 @@ namespace RetroFPS.Weapons
             }
         }
 
+        internal static void ReleaseObject(Object obj)
+        {
+            if (obj == null) return;
+            if (Application.isPlaying) Destroy(obj);
+            else DestroyImmediate(obj);
+        }
+
         private void OnDestroy()
         {
-            if (_arrowRoot != null) Destroy(_arrowRoot.gameObject);
-            if (_boltMaterial != null) Destroy(_boltMaterial);
-            if (_tracerLine != null && _tracerLine.gameObject != null)
-            {
-                Destroy(_tracerLine.gameObject);
-            }
+            if (_impalerRoot != null) ReleaseObject(_impalerRoot.gameObject);
+            if (_arrowRoot != null) ReleaseObject(_arrowRoot.gameObject);
+            if (_tracerLine != null) ReleaseObject(_tracerLine.gameObject);
+            ReleaseObject(_emberMaterial);
+            ReleaseObject(_boltMaterial);
         }
     }
 
@@ -440,6 +521,7 @@ namespace RetroFPS.Weapons
         private float _maxLifetime = 0.8f;
         private float _aliveTime = 0f;
 
+        /// <summary>Starts a pooled arrow flight.</summary>
         public void Initialize(Vector3 target, float speed)
         {
             _targetPoint = target;

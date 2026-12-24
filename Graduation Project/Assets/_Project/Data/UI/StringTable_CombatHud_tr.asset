@@ -213,7 +213,7 @@ MonoBehaviour:
     en: Bone Wings
   - key: hud.card.bone_wings.boon
     value: "\u0130rade dolumu -%18, h\u0131z +%10"
-    en: "Will recharge -18%, speed +10%"
+    en: Will recharge -18%, speed +10%
   - key: hud.card.bone_wings.curse
     value: "Al\u0131nan hasar +%14"
     en: Damage taken +14%
@@ -311,7 +311,7 @@ MonoBehaviour:
     en: Executioner's Oath
   - key: hud.card.executioners_oath.boon
     value: "B\u0131\xE7ak hasar\u0131 +%60, \u0130rade dolumu -%18"
-    en: "Blade damage +60%, Will recharge -18%"
+    en: Blade damage +60%, Will recharge -18%
   - key: hud.card.executioners_oath.curse
     value: "T\xFCm hasar -%18"
     en: All damage -18%
@@ -326,7 +326,7 @@ MonoBehaviour:
     en: Fire rate +38%, damage taken -14%
   - key: hud.card.bell_tower.curse
     value: "\u0130rade dolumu +%22"
-    en: "Will recharge +22%"
+    en: Will recharge +22%
   - key: hud.card.bell_tower.flavor
     value: "Tun\xE7 \xE7an\u0131n alt\u0131nda duran e\u011Filmez ama k\u0131p\u0131rdayamaz."
     en: Who stands beneath the bronze bell never bends, yet barely moves.
@@ -347,7 +347,7 @@ MonoBehaviour:
     en: Hollow Saint
   - key: hud.card.hollow_saint.boon
     value: "+1 Maks. \u0130rade, \u0130rade dolumu -%25, h\u0131z +%20"
-    en: "+1 Max Will, Will recharge -25%, speed +20%"
+    en: +1 Max Will, Will recharge -25%, speed +20%
   - key: hud.card.hollow_saint.curse
     value: "Maksimum can -%20, iyile\u015Fmeler -%20"
     en: Max health -20%, healing -20%
@@ -457,13 +457,13 @@ MonoBehaviour:
     en: Wind Step
   - key: meta.upgrade.wind_step.lv1
     value: "\u0130rade dolumu -%12"
-    en: "Will recharge -12%"
+    en: Will recharge -12%
   - key: meta.upgrade.wind_step.lv2
     value: "Parry +1 \u0130rade iade eder"
     en: Parry restores +1 Will
   - key: meta.upgrade.wind_step.lv3
     value: "+1 Maks. \u0130rade (4 pip)"
-    en: "+1 Max Will (4 pips)"
+    en: +1 Max Will (4 pips)
   - key: meta.upgrade.araf_resilience.name
     value: Araf Direnci
     en: Araf Resilience
@@ -635,7 +635,7 @@ MonoBehaviour:
   - key: meta.card.death_sentence.desc
     value: "Yans\u0131tma \xF6ld\xFCrmesi t\xFCm \u0130rade ve k\u0131l\u0131\xE7
       at\u0131lmas\u0131n\u0131 s\u0131f\u0131rlar; maks can -%15"
-    en: "Reflect kill restores all Will & blade lunge; max health -15%"
+    en: Reflect kill restores all Will & blade lunge; max health -15%
   - key: meta.rune.arbalest_piercing.name
     value: 'Arbalet: Delici Ok'
     en: 'Arbalest: Piercing Bolt'
@@ -643,11 +643,11 @@ MonoBehaviour:
     value: "Arbalet oklar\u0131 d\xFC\u015Fmanlar\u0131 delip ge\xE7er"
     en: Arbalest bolts pierce through enemies
   - key: meta.rune.arbalest_ember_fan.name
-    value: 'Arbalet: Kor Yelpazesi'
-    en: 'Arbalest: Ember Fan'
+    value: "Kor F\xFCnyesi"
+    en: Ember Detonator
   - key: meta.rune.arbalest_ember_fan.desc
-    value: "Alternatif at\u0131\u015F geni\u015F kor ok yelpazesi sa\xE7ar"
-    en: Alt-fire unleashes a wide fan of ember bolts
+    value: "Arbalet sa\u011F t\u0131k\u0131 +1 ok harcar; S\xFCper Patlama +1.5m geni\u015Fler, +35 hasar verir ve Sunder yayar."
+    en: Arbalest alt-fire costs +1 bolt; Super Detonation gains +1.5m radius, +35 damage, and spreads Sunder.
   - key: meta.rune.blade_wide_sunder.name
     value: "K\u0131l\u0131\xE7: Geni\u015F Yar\u0131k"
     en: 'Blade: Wide Sunder'
@@ -924,7 +924,7 @@ MonoBehaviour:
     en: Mercury Step
   - key: hud.card.mercury_step.boon
     value: "+1 Maks. \u0130rade, h\u0131z +%15"
-    en: "+1 Max Will, speed +15%"
+    en: +1 Max Will, speed +15%
   - key: hud.card.mercury_step.curse
     value: "T\xFCm iyile\u015Fmeler -%25"
     en: All healing -25%
@@ -1005,3 +1005,45 @@ MonoBehaviour:
   - key: hud.card.undying_ember.flavor
     value: "Son k\u0131v\u0131lc\u0131m s\xF6nmez, yaln\u0131zca k\xFCl\xFC yakar."
     en: The final spark refuses to die, burning only ash.
+  - key: hud.stats.title
+    value: "KO\u015EU STATLARI"
+    en: RUN STATS
+  - key: hud.stats.sets_title
+    value: "ARKET\u0130P SETLER\u0130"
+    en: ARCHETYPE SETS
+  - key: hud.stats.max_health
+    value: MAKS. CAN
+    en: MAX HEALTH
+  - key: hud.stats.overheal
+    value: FAZLA CAN
+    en: OVERHEAL
+  - key: hud.stats.max_will
+    value: "MAKS. \u0130RADE"
+    en: MAX WILL
+  - key: hud.stats.damage
+    value: GENEL HASAR
+    en: DAMAGE
+  - key: hud.stats.melee
+    value: "BI\xC7AK HASARI"
+    en: MELEE
+  - key: hud.stats.fire_rate
+    value: "ATI\u015E HIZI"
+    en: FIRE RATE
+  - key: hud.stats.move_speed
+    value: HAREKET HIZI
+    en: SPEED
+  - key: hud.stats.will_recharge
+    value: "\u0130RADE DOLUMU"
+    en: WILL RECHARGE
+  - key: hud.stats.damage_taken
+    value: ALINAN HASAR
+    en: DMG TAKEN
+  - key: hud.stats.healing
+    value: "\u0130Y\u0130LE\u015EME"
+    en: HEALING
+  - key: hud.stats.ammo_drop
+    value: CEPHANE
+    en: AMMO DROP
+  - key: hud.stats.orb_drop
+    value: "CAN K\xDCRES\u0130"
+    en: ORB DROP

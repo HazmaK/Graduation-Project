@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace RetroFPS.Run.Cards
 {
-    /// <summary>Places one card altar per cleared Tower encounter, outside the Araf offer budget.</summary>
+    /// <summary>Delivers one card offer per cleared Tower encounter, outside the Araf offer budget.</summary>
     [DisallowMultipleComponent]
     public sealed class TowerRoomCardAltarSpawner : MonoBehaviour
     {
@@ -11,6 +11,7 @@ namespace RetroFPS.Run.Cards
         [SerializeField] private CardCatalog cardCatalog;
         [SerializeField] private ArafCardAltar altarPrefab;
         [SerializeField] private Transform spawnAnchor;
+        [SerializeField] private bool deliverDirectToScreen = true;
         [SerializeField] private float commonWeightMultiplier = 1f;
         [SerializeField] private float rareWeightMultiplier = 0.5f;
         [SerializeField] private float relicWeightMultiplier = 0f;
@@ -55,6 +56,14 @@ namespace RetroFPS.Run.Cards
             spawnAnchor = anchor;
         }
 
+        /// <summary>Sets the weights used for this room's next altar offer.</summary>
+        public void SetRarityMultipliers(float common, float rare, float relic)
+        {
+            commonWeightMultiplier = Mathf.Max(0f, common);
+            rareWeightMultiplier = Mathf.Max(0f, rare);
+            relicWeightMultiplier = Mathf.Max(0f, relic);
+        }
+
         private void Subscribe()
         {
             if (waveDirector == null) return;
@@ -78,7 +87,18 @@ namespace RetroFPS.Run.Cards
             RunState run = RunEvents.CurrentRun;
             if (_completionRecorded || run == null || run.Phase != RunPhase.Tower) return;
             _completionRecorded = true;
-            if (cardCatalog == null || altarPrefab == null) return;
+            if (cardCatalog == null || (!deliverDirectToScreen && altarPrefab == null)) return;
+
+            if (deliverDirectToScreen)
+            {
+                if (!ArenaClearCardOfferDirector.CanTriggerDirectOffer()) return;
+                var rarityDirect = new CardRarityMultipliers(commonWeightMultiplier, rareWeightMultiplier, relicWeightMultiplier);
+                if (!run.CardOffers.TryRollTower(cardCatalog, run.Cards, in rarityDirect, out CardOffer directOffer)) return;
+                CardCatalog catalog = cardCatalog;
+                bool Reroll(out CardOffer next) => run.CardOffers.TryReroll(catalog, run.Cards, in rarityDirect, out next);
+                ArenaClearCardOfferDirector.TriggerDirectOffer(directOffer, Reroll);
+                return;
+            }
 
             var rarity = new CardRarityMultipliers(commonWeightMultiplier, rareWeightMultiplier, relicWeightMultiplier);
             if (!run.CardOffers.TryRollTower(cardCatalog, run.Cards, in rarity, out CardOffer offer)) return;

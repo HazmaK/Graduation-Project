@@ -828,11 +828,12 @@ namespace RetroFPS.Run.Labyrinth
         private void SpawnAltar(Transform anchor, CardRarityMultipliers rarity)
         {
             RunState run = RunEvents.CurrentRun;
-            if (run == null || cardCatalog == null || cardAltarPrefab == null || anchor == null) return;
+            if (run == null || cardCatalog == null || !ArenaClearCardOfferDirector.CanTriggerDirectOffer()) return;
             run.CardOffers.ConfigureVisit(Mathf.Min(3, _seals.Total + _optionalArenaCount));
             if (!run.CardOffers.TryRoll(cardCatalog, run.Cards, rarity, out CardOffer offer)) return;
-            ArafCardAltar altar = Instantiate(cardAltarPrefab, anchor.position, anchor.rotation, anchor);
-            altar.Initialize(offer, cardCatalog, in rarity);
+            CardCatalog catalog = cardCatalog;
+            bool Reroll(out CardOffer next) => run.CardOffers.TryReroll(catalog, run.Cards, in rarity, out next);
+            ArenaClearCardOfferDirector.TriggerDirectOffer(offer, Reroll);
         }
 
         private void HandleSealTaken(ArafSealRoom sealRoom)

@@ -42,11 +42,18 @@ namespace RetroFPS
         [SerializeField, Range(0f, 0.5f)] private float hold;
         [SerializeField, Range(-90f, 90f), Tooltip("Turns the blade about its own axis so more of the flat shows.")]
         private float roll;
+        [SerializeField] private bool reverseEdge;
 
         /// <summary>Creates a swing from its three keys, phase fractions (the rest is recovery) and blade roll.</summary>
         public SwingProfile(SwingKey chamber, SwingKey contact, SwingKey follow, float windup, float strike, float hold,
             float roll = 0f)
+            : this(chamber, contact, follow, windup, strike, hold, roll, false) { }
+
+        /// <summary>Creates a swing with optional opposite-edge alignment (e.g. backhand cuts without wrist flips).</summary>
+        public SwingProfile(SwingKey chamber, SwingKey contact, SwingKey follow, float windup, float strike, float hold,
+            float roll, bool reverseEdge)
         {
+            this.reverseEdge = reverseEdge;
             this.roll = roll;
             this.chamber = chamber;
             this.contact = contact;
@@ -71,15 +78,25 @@ namespace RetroFPS
         /// <summary>Blade roll about its own axis, in degrees.</summary>
         public float Roll => roll;
 
+        /// <summary>Local cutting-edge axis leading the sweep (+X normal, -X reversed).</summary>
+        public Vector3 CuttingEdge => reverseEdge ? Vector3.left : Vector3.right;
+
+        private Quaternion Rotation(Vector3 direction, Vector3 sweep)
+        {
+            // A straight thrust has no angular sweep. Use the grip's lateral travel instead.
+            if (sweep.sqrMagnitude < 1e-6f) sweep = follow.Position - chamber.Position;
+            return MeleeSwingCurve.BladeRotation(direction, reverseEdge ? -sweep : sweep, roll);
+        }
+
         /// <summary>Chamber rotation, edge turned toward the contact pose.</summary>
         public Quaternion ChamberRotation
-            => MeleeSwingCurve.BladeRotation(chamber.Direction, contact.Direction - chamber.Direction, roll);
+            => Rotation(chamber.Direction, contact.Direction - chamber.Direction);
         /// <summary>Contact rotation, edge turned along the chamber-to-follow sweep.</summary>
         public Quaternion ContactRotation
-            => MeleeSwingCurve.BladeRotation(contact.Direction, follow.Direction - chamber.Direction, roll);
+            => Rotation(contact.Direction, follow.Direction - chamber.Direction);
         /// <summary>Follow-through rotation, edge still carrying the sweep.</summary>
         public Quaternion FollowRotation
-            => MeleeSwingCurve.BladeRotation(follow.Direction, follow.Direction - contact.Direction, roll);
+            => Rotation(follow.Direction, follow.Direction - contact.Direction);
     }
 
     /// <summary>Pure, allocation-free evaluation of a <see cref="SwingProfile"/> over normalized time.</summary>
@@ -92,8 +109,10 @@ namespace RetroFPS
         /// </summary>
         public static Quaternion BladeRotation(Vector3 direction, Vector3 motion, float roll = 0f)
         {
+            direction = direction.sqrMagnitude > 1e-6f ? direction.normalized : Vector3.forward;
             Vector3 up = Vector3.Cross(direction, motion);
-            if (up.sqrMagnitude < 1e-4f) up = Vector3.up;
+            if (up.sqrMagnitude < 1e-8f)
+                up = Mathf.Abs(direction.y) < 0.99f ? Vector3.up : Vector3.forward;
             Quaternion rot = Quaternion.LookRotation(direction, up);
             return roll == 0f ? rot : rot * Quaternion.AngleAxis(roll, Vector3.forward);
         }
@@ -112,7 +131,7 @@ namespace RetroFPS
 
             if (t < w)
             {
-                float u = EaseOutQuad(t / w);
+                float u = Smooth(t / w);
                 pos = Vector3.LerpUnclamped(fromPos, restPos + p.Chamber.Position, u);
                 rot = Quaternion.SlerpUnclamped(fromRot, p.ChamberRotation, u);
                 return;
@@ -120,7 +139,7 @@ namespace RetroFPS
 
             if (t < w + s)
             {
-                EvaluatePath(in p, EaseOutCubic((t - w) / s), restPos, out pos, out rot);
+                EvaluatePath(in p, Smooth((t - w) / s), restPos, out pos, out rot);
                 return;
             }
 
@@ -134,7 +153,7 @@ namespace RetroFPS
             }
 
             float recover = Mathf.Max(0.0001f, 1f - (w + s + h));
-            float r = EaseInOutCubic(Mathf.Clamp01((t - w - s - h) / recover));
+            float r = Smooth(Mathf.Clamp01((t - w - s - h) / recover));
             pos = Vector3.LerpUnclamped(followPos, restPos, r);
             rot = Quaternion.SlerpUnclamped(followRot, restRot, r);
         }
@@ -156,9 +175,7 @@ namespace RetroFPS
                 : Quaternion.Slerp(p.ContactRotation, p.FollowRotation, (u - 0.5f) * 2f);
         }
 
-        private static float EaseOutQuad(float x) => 1f - (1f - x) * (1f - x);
-        private static float EaseOutCubic(float x) { float i = 1f - x; return 1f - i * i * i; }
-        private static float EaseInOutCubic(float x)
-            => x < 0.5f ? 4f * x * x * x : 1f - Mathf.Pow(-2f * x + 2f, 3f) * 0.5f;
+        // Zero velocity at chamber, hold and rest. Peak strike velocity is at contact.
+        private static float Smooth(float x) => x * x * (3f - 2f * x);
     }
 }

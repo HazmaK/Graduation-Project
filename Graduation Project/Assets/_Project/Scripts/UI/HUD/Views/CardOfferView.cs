@@ -14,9 +14,18 @@ namespace RetroFPS.UI.HUD
     {
         [SerializeField] private StringTable strings;
         [SerializeField] private GameObject offerLayer;
+        [SerializeField] private CanvasGroup offerCanvasGroup;
+        [SerializeField] private CardOfferAudio offerAudio;
         [SerializeField] private CardOfferChoiceView first, second, third, refuse;
         [SerializeField] private UnityEngine.UI.Button rerollButton;
         [SerializeField] private TMPro.TMP_Text rerollLabel;
+        private const float OverlayFadeDuration = 0.16f;
+        private const float ConfirmDuration = 0.18f;
+        private const float CardStaggerSeconds = 0.09f;
+        private const float RerollStaggerSeconds = 0.06f;
+        private const float ActionsDelaySeconds = 0.24f;
+        private const float ActionsFadeDuration = 0.16f;
+        private const float CardSlideOffsetY = 36f;
         private readonly CardOfferGate gate = new CardOfferGate();
         private CardOffer offer;
         private IPauseService previous;
@@ -24,6 +33,15 @@ namespace RetroFPS.UI.HUD
         private PauseSnapshot restoration;
         private bool stickHeld, ownsEnvironment, inputReady, rerollBound;
         private double openedAt;
+        private CanvasGroup rerollCanvasGroup;
+        private bool confirming;
+        private float confirmElapsed;
+        private CurseBlessingDefinition pendingChosen;
+        private bool overlayFadeActive;
+        private float overlayFadeElapsed;
+        private bool actionsFadeActive;
+        private float actionsFadeDelay;
+        private float actionsFadeElapsed;
         private bool hasRerollCache;
         private LanguageSetting cachedRerollLanguage;
         private int cachedRerollCount;
@@ -32,9 +50,13 @@ namespace RetroFPS.UI.HUD
         private LanguageSetting cachedRefuseLanguage;
         private int cachedRefuseCount;
         private string cachedRefuseText;
-        /// <summary>Whether this modal owns the offer.</summary>
-        public bool IsOpen => gate.State != CardOfferGate.GateState.Closed;
-        private void Awake() => BindRerollButton();
+        /// <summary>Whether this modal owns the offer (including the brief confirm beat).</summary>
+        public bool IsOpen => gate.State != CardOfferGate.GateState.Closed || confirming;
+        private void Awake()
+        {
+            BindRerollButton();
+            EnsurePresentationRefs();
+        }
         private void OnDestroy()
         {
             if (rerollBound && rerollButton != null) rerollButton.onClick.RemoveListener(RequestReroll);
@@ -45,6 +67,26 @@ namespace RetroFPS.UI.HUD
             if (rerollBound || rerollButton == null) return;
             rerollButton.onClick.AddListener(RequestReroll);
             rerollBound = true;
+        }
+        private void EnsurePresentationRefs()
+        {
+            if (offerCanvasGroup == null && offerLayer != null && Application.isPlaying)
+            {
+                if (!offerLayer.TryGetComponent(out offerCanvasGroup))
+                    offerCanvasGroup = offerLayer.AddComponent<CanvasGroup>();
+            }
+            if (offerAudio == null && Application.isPlaying)
+            {
+                if (!TryGetComponent(out offerAudio))
+                    offerAudio = GetComponentInChildren<CardOfferAudio>(true);
+                if (offerAudio == null)
+                    offerAudio = gameObject.AddComponent<CardOfferAudio>();
+            }
+            if (rerollCanvasGroup == null && rerollButton != null && Application.isPlaying)
+            {
+                if (!rerollButton.TryGetComponent(out rerollCanvasGroup))
+                    rerollCanvasGroup = rerollButton.gameObject.AddComponent<CanvasGroup>();
+            }
         }
         /// <summary>Restores authored visibility after the HUD's inactive-text warmup.</summary>
         public void Initialize()
@@ -84,7 +126,13 @@ namespace RetroFPS.UI.HUD
         private void Open(CardOffer value)
         {
             if (IsOpen || offerLayer == null || RunEvents.CurrentRun?.Phase == RunPhase.TrueDeath) return;
+            confirming = false;
+            confirmElapsed = 0f;
+            pendingChosen = null;
             BindRerollButton();
+            EnsurePresentationRefs();
+            HitstopManager hitstop = HitstopManager.Instance;
+            if (hitstop != null) hitstop.CancelHitstop();
             GamePause.Service?.CancelForExclusiveFlow();
             previous = GamePause.Service;
             restoration = Capture();
@@ -108,12 +156,14 @@ namespace RetroFPS.UI.HUD
                 refuse.gameObject.SetActive(canRefuse);
             }
             SetInputReady(false);
+            ResetChoiceVisuals();
             offerLayer.SetActive(true);
             RefreshText(); Highlight(); RefreshReroll(); LayoutCards();
+            StartOfferEntrance(CardStaggerSeconds, ActionsDelaySeconds);
         }
         private void HandleOfferRerolled(CardOffer next)
         {
-            if (!IsOpen || offerLayer == null) return;
+            if (!IsOpen || offerLayer == null || confirming) return;
             bool canRefuse = CanRefuseOffer();
             offer = next;
             gate.Open(next, canRefuse);
@@ -129,12 +179,15 @@ namespace RetroFPS.UI.HUD
                 refuse.gameObject.SetActive(canRefuse);
             }
             SetInputReady(false);
+            ResetChoiceVisuals();
             RefreshText(); Highlight(); RefreshReroll(); LayoutCards();
+            if (Application.isPlaying && offerAudio != null) offerAudio.PlayReroll();
+            StartOfferEntrance(RerollStaggerSeconds, 0.16f);
         }
         /// <summary>Requests a reroll of the currently open card offer after the arming guard.</summary>
         public void RequestReroll()
         {
-            if (!IsOpen || gate.State != CardOfferGate.GateState.Ready) return;
+            if (!IsOpen || confirming || gate.State != CardOfferGate.GateState.Ready) return;
             ClearRerollButtonFocus();
             RunEvents.TryRerollCurrentOffer();
         }
@@ -239,8 +292,8 @@ namespace RetroFPS.UI.HUD
             RectTransform parent = firstRect.parent as RectTransform;
             float contentWidth = parent != null && parent.sizeDelta.x > 0f ? parent.sizeDelta.x : 1580f;
             float cardWidth = firstRect.sizeDelta.x > 0f ? firstRect.sizeDelta.x : 490f;
-            float y = firstRect.anchoredPosition.y;
-            const float gap = 30f;
+            float y = first.HasBaseY ? first.BaseAnchoredY : firstRect.anchoredPosition.y;
+            const float gap = 22f;
             int count = Mathf.Clamp(offer.Count, 1, 3);
             float totalWidth = count * cardWidth + (count - 1) * gap;
             float startX = (contentWidth - totalWidth) * 0.5f;
@@ -285,7 +338,17 @@ namespace RetroFPS.UI.HUD
             _ => "hud.card.rarity.common",
         };
         /// <summary>Changes focus from a pointer hover without confirming.</summary>
-        public void Select(int index) { if (!IsOpen) return; gate.Select(index); Highlight(); }
+        public void Select(int index)
+        {
+            if (!IsOpen || confirming) return;
+            int prev = gate.Selection;
+            gate.Select(index);
+            if (gate.Selection != prev)
+            {
+                Highlight();
+                if (Application.isPlaying && inputReady && offerAudio != null) offerAudio.PlayHoverTick();
+            }
+        }
         private void Highlight()
         {
             bool canRefuse = CanRefuseOffer();
@@ -297,12 +360,32 @@ namespace RetroFPS.UI.HUD
         /// <summary>Resolves once after the arm delay, including mouse confirmation.</summary>
         public void Confirm()
         {
+            if (confirming) return;
             if (!gate.TryConfirm(out CurseBlessingDefinition chosen)) return;
-            RunEvents.ResolveCardOffer(chosen);
-            Close();
+            if (Application.isPlaying && offerAudio != null) offerAudio.PlayConfirm(chosen == null);
+
+            if (!Application.isPlaying || GameSettings.Current.ReduceMotion)
+            {
+                RunEvents.ResolveCardOffer(chosen);
+                Close();
+                return;
+            }
+
+            confirming = true;
+            confirmElapsed = 0f;
+            pendingChosen = chosen;
+            SetInputReady(false);
         }
         private void Close()
         {
+            confirming = false;
+            confirmElapsed = 0f;
+            pendingChosen = null;
+            overlayFadeActive = false;
+            actionsFadeActive = false;
+            ResetChoiceVisuals();
+            if (offerCanvasGroup != null) offerCanvasGroup.alpha = 1f;
+            if (rerollCanvasGroup != null) rerollCanvasGroup.alpha = 1f;
             gate.Close(); offer = default;
             SetInputReady(false);
             if (offerLayer != null) offerLayer.SetActive(false);
@@ -331,6 +414,18 @@ namespace RetroFPS.UI.HUD
         private void Update()
         {
             if (!IsOpen) return;
+
+            float unscaledDt = Time.unscaledDeltaTime;
+            bool reduceMotion = GameSettings.Current.ReduceMotion;
+
+            if (confirming)
+            {
+                TickConfirmBeat(unscaledDt, reduceMotion);
+                return;
+            }
+
+            TickPresentation(unscaledDt, reduceMotion);
+
             // Absolute elapsed time avoids accepting the opening frame's already elapsed delta.
             gate.Tick(Time.unscaledTimeAsDouble - openedAt); openedAt = Time.unscaledTimeAsDouble;
             if (!inputReady && gate.State == CardOfferGate.GateState.Ready) SetInputReady(true);
@@ -351,9 +446,139 @@ namespace RetroFPS.UI.HUD
             stickHeld = held;
             if (gate.State == CardOfferGate.GateState.Ready && keyboard != null && keyboard.rKey.wasPressedThisFrame)
                 RequestReroll();
-            if (direction != 0) { gate.Move(direction); Highlight(); }
+            if (direction != 0)
+            {
+                int prev = gate.Selection;
+                gate.Move(direction);
+                if (gate.Selection != prev)
+                {
+                    Highlight();
+                    if (Application.isPlaying && inputReady && offerAudio != null) offerAudio.PlayHoverTick();
+                }
+            }
             if ((keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame)) ||
                 (gamepad != null && gamepad.buttonSouth.wasPressedThisFrame)) Confirm();
+        }
+        private void StartOfferEntrance(float cardStagger, float actionsDelay)
+        {
+            if (!Application.isPlaying)
+            {
+                if (offerCanvasGroup != null) offerCanvasGroup.alpha = 1f;
+                if (rerollCanvasGroup != null) rerollCanvasGroup.alpha = 1f;
+                overlayFadeActive = false;
+                actionsFadeActive = false;
+                return;
+            }
+
+            bool reduceMotion = GameSettings.Current.ReduceMotion;
+            overlayFadeElapsed = 0f;
+            overlayFadeActive = offerCanvasGroup != null;
+            if (offerCanvasGroup != null) offerCanvasGroup.alpha = 0f;
+
+            if (first != null && offer.Count > 0) first.PrepareEntrance(0f, CardSlideOffsetY, reduceMotion);
+            if (second != null && offer.Count > 1) second.PrepareEntrance(cardStagger, CardSlideOffsetY, reduceMotion);
+            if (third != null && offer.Count > 2) third.PrepareEntrance(2f * cardStagger, CardSlideOffsetY, reduceMotion);
+            if (refuse != null && refuse.gameObject.activeSelf)
+                refuse.PrepareEntrance(reduceMotion ? 0.08f : actionsDelay, 12f, reduceMotion);
+
+            if (rerollCanvasGroup != null && rerollButton != null && rerollButton.gameObject.activeSelf)
+            {
+                rerollCanvasGroup.alpha = 0f;
+                actionsFadeElapsed = 0f;
+                actionsFadeDelay = reduceMotion ? 0.08f : actionsDelay;
+                actionsFadeActive = true;
+            }
+            else
+            {
+                actionsFadeActive = false;
+            }
+        }
+        private void TickPresentation(float unscaledDt, bool reduceMotion)
+        {
+            if (!Application.isPlaying) return;
+
+            if (overlayFadeActive && offerCanvasGroup != null)
+            {
+                overlayFadeElapsed += unscaledDt;
+                float fadeDur = reduceMotion ? 0.08f : OverlayFadeDuration;
+                float t = Mathf.Clamp01(overlayFadeElapsed / fadeDur);
+                offerCanvasGroup.alpha = t;
+                if (t >= 1f) overlayFadeActive = false;
+            }
+
+            if (actionsFadeActive && rerollCanvasGroup != null)
+            {
+                if (actionsFadeDelay > 0f)
+                {
+                    actionsFadeDelay -= unscaledDt;
+                }
+                else
+                {
+                    actionsFadeElapsed += unscaledDt;
+                    float fadeDur = reduceMotion ? 0.08f : ActionsFadeDuration;
+                    float t = Mathf.Clamp01(actionsFadeElapsed / fadeDur);
+                    rerollCanvasGroup.alpha = t;
+                    if (t >= 1f) actionsFadeActive = false;
+                }
+            }
+
+            TickChoiceVisual(first, 0, unscaledDt, reduceMotion);
+            TickChoiceVisual(second, 1, unscaledDt, reduceMotion);
+            TickChoiceVisual(third, 2, unscaledDt, reduceMotion);
+            if (refuse != null && refuse.gameObject.activeSelf)
+            {
+                refuse.TickEntrance(unscaledDt, reduceMotion, out _);
+                refuse.TickHoverScale(unscaledDt, reduceMotion);
+            }
+        }
+        private void TickChoiceVisual(CardOfferChoiceView choice, int index, float unscaledDt, bool reduceMotion)
+        {
+            if (choice == null || !choice.gameObject.activeSelf) return;
+            choice.TickEntrance(unscaledDt, reduceMotion, out bool justStartedReveal);
+            if (justStartedReveal && offerAudio != null && index < offer.Count)
+            {
+                CurseBlessingDefinition card = offer.Get(index);
+                if (card != null) offerAudio.PlayCardReveal(index, card.Rarity);
+            }
+            choice.TickHoverScale(unscaledDt, reduceMotion);
+        }
+        private void TickConfirmBeat(float unscaledDt, bool reduceMotion)
+        {
+            confirmElapsed += unscaledDt;
+            float progress = Mathf.Clamp01(confirmElapsed / ConfirmDuration);
+            int chosenIndex = FindOfferIndex(pendingChosen);
+            if (first != null && first.gameObject.activeSelf) first.ApplyConfirmVisual(progress, chosenIndex == 0, reduceMotion);
+            if (second != null && second.gameObject.activeSelf) second.ApplyConfirmVisual(progress, chosenIndex == 1, reduceMotion);
+            if (third != null && third.gameObject.activeSelf) third.ApplyConfirmVisual(progress, chosenIndex == 2, reduceMotion);
+            if (refuse != null && refuse.gameObject.activeSelf) refuse.ApplyConfirmVisual(progress, chosenIndex < 0, reduceMotion);
+            if (rerollCanvasGroup != null && rerollButton != null && rerollButton.gameObject.activeSelf)
+                rerollCanvasGroup.alpha = 1f - progress;
+
+            if (confirmElapsed >= ConfirmDuration)
+            {
+                CurseBlessingDefinition chosen = pendingChosen;
+                confirming = false;
+                confirmElapsed = 0f;
+                pendingChosen = null;
+                RunEvents.ResolveCardOffer(chosen);
+                Close();
+            }
+        }
+        private int FindOfferIndex(CurseBlessingDefinition target)
+        {
+            if (target == null) return -1;
+            for (int i = 0; i < offer.Count; i++)
+            {
+                if (ReferenceEquals(offer.Get(i), target)) return i;
+            }
+            return -1;
+        }
+        private void ResetChoiceVisuals()
+        {
+            if (first != null) first.ResetVisualInstant();
+            if (second != null) second.ResetVisualInstant();
+            if (third != null) third.ResetVisualInstant();
+            if (refuse != null) refuse.ResetVisualInstant();
         }
         /// <inheritdoc/>
         public PauseSnapshot Capture() => new PauseSnapshot(Time.timeScale, Time.fixedDeltaTime, AudioListener.pause, (int)Cursor.lockState, Cursor.visible);

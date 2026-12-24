@@ -13,7 +13,7 @@ namespace RetroFPS.Rendering.PostFx
         private bool reduceMotion;
         private float healthFraction = 1f;
         private bool dead, inAraf, bossEngaged, bossPhase2, hitstopActive;
-        private Pulse damagePulse, parryCaPulse, parryExposurePulse, dashPulse;
+        private Pulse damagePulse, parryCaPulse, parryExposurePulse, dashPulse, arenaClearCaPulse, arenaClearExposurePulse;
         private float parryExposureCooldown;
 
         /// <summary>Creates an isolated mixer using the supplied tuning asset.</summary>
@@ -56,6 +56,8 @@ namespace RetroFPS.Rendering.PostFx
                 parryCaPulse.Clear();
                 parryExposurePulse.Clear();
                 dashPulse.Clear();
+                arenaClearCaPulse.Clear();
+                arenaClearExposurePulse.Clear();
             }
             if (!postProcessing || toggled) SnapToTargets();
             else Compose();
@@ -110,6 +112,15 @@ namespace RetroFPS.Rendering.PostFx
             Compose();
         }
 
+        /// <summary>Starts a crisp exposure highlight and subtle chromatic aberration pulse on arena clear.</summary>
+        public void NotifyArenaClear()
+        {
+            if (!PulsesAllowed || screenEffects <= 0f) return;
+            arenaClearExposurePulse.Trigger(0.32f, 0.45f);
+            arenaClearCaPulse.Trigger(0.22f, 0.50f);
+            Compose();
+        }
+
         /// <summary>Advances blends and linear pulse decay by positive unscaled seconds.</summary>
         public void Tick(float unscaledDt)
         {
@@ -128,6 +139,8 @@ namespace RetroFPS.Rendering.PostFx
             parryCaPulse.Tick(unscaledDt);
             parryExposurePulse.Tick(unscaledDt);
             dashPulse.Tick(unscaledDt);
+            arenaClearCaPulse.Tick(unscaledDt);
+            arenaClearExposurePulse.Tick(unscaledDt);
             parryExposureCooldown = Mathf.Max(0f, parryExposureCooldown - unscaledDt);
             Compose();
         }
@@ -157,17 +170,21 @@ namespace RetroFPS.Rendering.PostFx
             float staticCa = config.ArafChromaticAberration * ArafWeight
                 + config.BossPhase2ChromaticAberration * BossPhase2Weight;
             float transientCa = PulsesAllowed ? Mathf.Max(damagePulse.Value,
-                Mathf.Max(hitstopActive ? config.HitstopCaFloor : 0f, parryCaPulse.Value)) : 0f;
+                Mathf.Max(hitstopActive ? config.HitstopCaFloor : 0f,
+                    Mathf.Max(parryCaPulse.Value, arenaClearCaPulse.Value))) : 0f;
             ChromaticAberration = postProcessing
                 ? Mathf.Clamp((staticCa + transientCa) * screenEffects, 0f, config.ChromaticAberrationCap) : 0f;
             LensDistortion = postProcessing
                 ? Mathf.Clamp((config.ArafLensDistortion * ArafWeight
                     - (PulsesAllowed ? dashPulse.Value : 0f)) * screenEffects, config.LensDistortionMinimum, 0f) : 0f;
+            float transientExposure = PulsesAllowed
+                ? Mathf.Max(parryExposurePulse.Value, arenaClearExposurePulse.Value) * screenEffects
+                : 0f;
             PostExposure = Mathf.Clamp(brightness * config.BrightnessEvRange
                 + config.BaseExposure * BaseWeight + config.ArafExposure * ArafWeight
                 + config.BossExposure * BossWeight
                 + config.DeathExposure * DeathWeight
-                + (PulsesAllowed ? parryExposurePulse.Value * screenEffects : 0f),
+                + transientExposure,
                 config.ExposureMinimum, config.ExposureMaximum);
         }
 

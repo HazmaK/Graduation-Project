@@ -11,6 +11,17 @@ namespace RetroFPS.Weapons
     /// <summary>Slot 2 melee driver: buffered combo, projectile cutting, execution lunge and height-scaled slam.</summary>
     public class ExecutionerBladeWeapon : WeaponBase
     {
+        [Header("Blade Feel")]
+        [SerializeField, Min(0f)] private float lightSlashWindup = 0.045f;
+        [SerializeField] private float slashRollPunch = 2.2f;
+        [SerializeField] private float overheadRollPunch = 0.6f;
+        [SerializeField] private float lightHitFovKick = -1.5f;
+        [SerializeField] private float finisherHitFovKick = -3.0f;
+        [SerializeField] private float lightImpactFeedback = 0.75f;
+        [SerializeField] private float finisherImpactFeedback = 1.25f;
+        [SerializeField] private float guardBounceViewmodelIntensity = 1.15f;
+        [SerializeField] private BladeSlashTrailView slashTrail;
+
         [Header("Combo")]
         [SerializeField] private float lightSlashDamage = 34f;
         [SerializeField] private float backhandSlashDamage = 42f;
@@ -194,7 +205,10 @@ namespace RetroFPS.Weapons
             if (_altState == null) _altState = new BladeAltState();
             if (_combo == null)
                 _combo = new BladeComboState(lightSlashCooldown, backhandSlashCooldown, FinisherCooldown,
-                    comboResetTime, primaryBufferWindow, overheadWindup);
+                    comboResetTime, primaryBufferWindow, overheadWindup, lightSlashWindup);
+            if (slashTrail == null) slashTrail = GetComponent<BladeSlashTrailView>();
+            if (slashTrail == null && Application.isPlaying)
+                slashTrail = gameObject.AddComponent<BladeSlashTrailView>();
             if (_harvestTracker == null) _harvestTracker = new BloodHarvestTracker(harvestTargetCapacity);
             if (_slamLandedCallback == null) _slamLandedCallback = OnMeteorSlamLanded;
         }
@@ -214,7 +228,7 @@ namespace RetroFPS.Weapons
             AdvanceCooldowns(deltaTime);
             Camera cam = PlayerCamera;
             if (cam == null) { _combo.CancelPending(); return; }
-            if (_combo.TryResolveFinisher()) ResolveComboSwing(cam, 3);
+            if (_combo.TryResolveStrike(out int resolvedStep)) ResolveComboSwing(cam, resolvedStep);
             if (_combo.TryStartBuffered(out int step)) StartComboSwing(cam, step);
             if (_bladeLungeActive)
             {
@@ -254,6 +268,7 @@ namespace RetroFPS.Weapons
         public override void CancelPendingActions()
         {
             _combo?.CancelPending();
+            if (slashTrail != null) slashTrail.Clear();
             _bladeLungeActive = false;
         }
 
@@ -261,6 +276,7 @@ namespace RetroFPS.Weapons
         public void QuickSwipe()
         {
             if (Pause.GamePause.IsGameplayInputBlocked) return;
+            if (slashTrail != null) slashTrail.TriggerTrail(quickSwipeDuration * 0.7f, BladeTrailStyle.Normal);
             if (Viewmodel != null) Viewmodel.TriggerMeleeBackhand(quickSwipeDuration);
             if (CombatAudio.Instance != null) CombatAudio.Instance.PlayBladeSwing(quickSwipePitch);
             Camera cam = PlayerCamera;
@@ -272,6 +288,8 @@ namespace RetroFPS.Weapons
         {
             Camera cam = PlayerCamera;
             if (Pause.GamePause.IsGameplayInputBlocked || cam == null) return;
+            // Input can arrive before Tick on the first frame after recovery.
+            if (_combo.TryResolveStrike(out int dueStep)) ResolveComboSwing(cam, dueStep);
             if (_combo.Press(out int step)) StartComboSwing(cam, step);
         }
 
@@ -287,17 +305,24 @@ namespace RetroFPS.Weapons
                 else if (step == 2) Viewmodel.TriggerMeleeBackhand(backhandSlashCooldown);
                 else Viewmodel.TriggerMeleeOverhead(overheadAnimationDuration);
             }
+            float speed = SpeedEdgeMultiplier();
+            BladeTrailStyle style = step == 3 ? BladeTrailStyle.Finisher :
+                speed >= speedEdgePitchThreshold ? BladeTrailStyle.SpeedEdge : BladeTrailStyle.Normal;
+            float duration = step == 3 ? overheadAnimationDuration : step == 1 ? lightSlashCooldown : backhandSlashCooldown;
+            float delay = step == 3 ? overheadWindup : lightSlashWindup;
+            if (slashTrail != null) slashTrail.TriggerTrail(duration * 0.55f, style, delay * 0.65f);
             if (CombatAudio.Instance != null)
             {
                 if (step == 3) CombatAudio.Instance.PlayBladeFinisher();
-                else PlaySwingSound(step, SpeedEdgeMultiplier());
+                else PlaySwingSound(step, speed);
             }
             if (_look != null)
                 _look.AddViewPunch(step == 3 ? overheadPitchPunch : lightPitchPunch,
-                    step == 3 ? 0f : step == 1 ? -slashYawPunch : slashYawPunch);
+                    step == 3 ? 0f : step == 1 ? -slashYawPunch : slashYawPunch,
+                    step == 1 ? slashRollPunch : step == 2 ? -slashRollPunch : overheadRollPunch);
             if (_crosshairHUD != null)
                 _crosshairHUD.TriggerRecoilBloom(step == 1 ? lightBloom : step == 2 ? backhandBloom : overheadBloom);
-            if (step != 3) ResolveComboSwing(cam, step);
+            if (_combo.PendingStrikeStep == 0) ResolveComboSwing(cam, step);
         }
 
         private void PlaySwingSound(int step, float multiplier)
@@ -388,6 +413,16 @@ namespace RetroFPS.Weapons
                 if (finisher && target is IStunnable stunnable)
                     stunnable.Stun(finisherStunSeconds, cam.transform.forward * finisherKnockback);
             }
+            if (damagedEnemy)
+            {
+                Vector3 against = finisher ? Vector3.up : comboStep == 1 ? Vector3.right : Vector3.left;
+                if (Viewmodel != null)
+                    Viewmodel.AddMeleeImpactFeedback(against + Vector3.back,
+                        finisher ? finisherImpactFeedback : lightImpactFeedback);
+                if (_look != null) _look.DoFovKick(finisher ? finisherHitFovKick : lightHitFovKick);
+            }
+            if (damaged == 0 && blocked && Viewmodel != null)
+                Viewmodel.AddMeleeGuardBounce(guardBounceViewmodelIntensity);
             if (comboStep == 0) return;
             if (damagedEnemy && HitstopManager.Instance != null)
                 HitstopManager.Instance.TriggerHitstop(finisher ? overheadHitstopDuration : lightHitstopDuration,
@@ -424,6 +459,7 @@ namespace RetroFPS.Weapons
         {
             _altState.StartLunge(executionLungeCooldown);
             _combo.DelayPrimary(lungePrimaryRecovery);
+            if (slashTrail != null) slashTrail.TriggerTrail(lungeAnimationDuration * 0.7f, BladeTrailStyle.Lunge);
             if (Viewmodel != null) Viewmodel.TriggerMeleeLunge(lungeAnimationDuration);
             if (CombatAudio.Instance != null) CombatAudio.Instance.PlayBladeLunge();
             if (_crosshairHUD != null) _crosshairHUD.TriggerRecoilBloom(lungeBloom);
@@ -539,6 +575,7 @@ namespace RetroFPS.Weapons
         {
             _altState.StartSlam(slamCooldown, _bladeLungeActive && _movement.IsLunging);
             _combo.DelayPrimary(slamPrimaryRecovery);
+            if (slashTrail != null) slashTrail.TriggerTrail(slamAnimationDuration * 0.7f, BladeTrailStyle.Slam);
             _bladeLungeActive = false;
             _slamStartY = _movement.transform.position.y;
             if (Viewmodel != null) Viewmodel.TriggerMeleeSlam(slamAnimationDuration);

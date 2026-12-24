@@ -282,6 +282,23 @@ namespace RetroFPS
             _cameraTargetHeight = heightY;
         }
 
+        /// <summary>Replaces vertical momentum and adds the pad's horizontal boost.</summary>
+        public void Launch(Vector3 worldVelocity)
+        {
+            if (_isSliding) StopSlide();
+            if (_isGrappling) StopGrapple();
+            _isDashing = false;
+            _isLunging = false;
+            _isInvincible = false;
+            _onLungeFinished = null;
+            _isMeteorSlamming = false;
+            _onMeteorLanded = null;
+            _isGrounded = false;
+            _coyoteTimer = 0f;
+            _jumpBufferTimer = 0f;
+            _velocity = new Vector3(_velocity.x + worldVelocity.x, worldVelocity.y, _velocity.z + worldVelocity.z);
+        }
+
         public void AddImpulse(Vector3 worldVelocity)
         {
             if (_isDashing || _isGrappling || _isLunging || _isMeteorSlamming) return;

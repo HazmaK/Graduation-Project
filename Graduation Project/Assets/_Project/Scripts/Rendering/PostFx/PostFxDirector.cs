@@ -104,6 +104,7 @@ namespace RetroFPS.Rendering.PostFx
             if (playerParry != null) playerParry.OnParrySuccess += HandleParry;
             RunEvents.OnPhaseChanged += HandlePhase;
             RunEvents.OnRunChanged += HandleRunChanged;
+            RunEvents.OnArenaClearSlowMoStarted += HandleArenaClear;
             BossEvents.OnBossEngaged += HandleBossEngaged;
             BossEvents.OnBossPhaseChanged += HandleBossPhase;
             BossEvents.OnBossDisengaged += HandleBossDisengaged;
@@ -133,6 +134,7 @@ namespace RetroFPS.Rendering.PostFx
             if (playerParry != null) playerParry.OnParrySuccess -= HandleParry;
             RunEvents.OnPhaseChanged -= HandlePhase;
             RunEvents.OnRunChanged -= HandleRunChanged;
+            RunEvents.OnArenaClearSlowMoStarted -= HandleArenaClear;
             BossEvents.OnBossEngaged -= HandleBossEngaged;
             BossEvents.OnBossPhaseChanged -= HandleBossPhase;
             BossEvents.OnBossDisengaged -= HandleBossDisengaged;
@@ -154,6 +156,7 @@ namespace RetroFPS.Rendering.PostFx
         private void HandleRevived() => mixer.SetDead(false);
         private void HandleDash() => mixer.NotifyDash();
         private void HandleParry(bool projectile) => mixer.NotifyParry();
+        private void HandleArenaClear() => mixer.NotifyArenaClear();
 
         private void HandlePhase(RunPhase phase)
         {

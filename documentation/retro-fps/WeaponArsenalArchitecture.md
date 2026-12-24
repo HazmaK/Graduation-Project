@@ -50,7 +50,7 @@ classDiagram
         -float maxBloomSpread = 2.2f
         -float bloomPerShot = 0.22f
         +FirePrimary() : Hitscan Arbalest Bolt
-        +FireAlt() : 3-Round Burst
+        +FireAlt() : Impaler Detonator Bolt
     }
 
     class ExecutionerBladeWeapon {
@@ -171,7 +171,10 @@ Tempo ve infaz odaklı yakın dövüş silahıdır; ücretsiz DPS, dokunulmazlı
 
 ### 5. `RepeaterArbalestWeapon.cs` (Seri Arbalest)
 - **Birincil Ateş (Sol Tık):** Hızlı delici cıvata atışları (Atış başı 1 Ok tüketir).
-- **İkincil Ateş (Sağ Tık — Yelpaze / Fan):** `1` İrade + `3` Ok (`ArbalestEmberFan` rünü takılıysa `4` Ok) tüketir ve `0.30 s` kısa kilitlenme uygular.
+- **İkincil Ateş (Sağ Tık — Patlatılabilir Kor Kazığı / Impaler Detonator Bolt):** `1` İrade + `3` Ok (`ArbalestEmberFan` / "Kor Fünyesi" rünü takılıysa `4` Ok) tüketir ve `0.30 s` kısa kilitlenme uygular. Düşmana veya duvar/zemin geometrisine saplanır ve `2.6 s` fitil süresiyle aktif kalır:
+  * **Otomatik Patlama (Auto-Detonation, `2.6 s` fitil):** `3.5 m` yarıçapta `65` alan hasarı ve `0.6 s` sersemletme (`IStunnable.Stun`) uygular.
+  * **Süper Patlama (Super Detonation — saplanmış kazığı vurarak veya yakın dövüşle patlatma):** `5.2 m` yarıçapta `120` alan hasarı, `1.4 s` sersemletme, `2.2 s` Guard Break (`IGuardBreakable.BreakGuard`) uygular, `+3` Ok iade eder ve yakındaki saplanmış kazıklarda zincirleme patlama (chain reaction) tetikler.
+  * **`ArbalestEmberFan` ("Kor Fünyesi") Rünü:** Sağ tık maliyetini `+1` Ok artırır (`4` Ok); Süper Patlama yarıçapını `+1.5 m` genişletir, `+35` hasar ekler ve hedeflere Sunder (Yarık) yayar.
 - **Recoil Bloom (Nişangah Yaylanması):** Her atış dağılıma `bloomPerShot = 0.22` ekler (en fazla `maxBloomSpread = 2.2`); atış aralığı dolduktan sonra `bloomRecovery = 4.5`/s ile toparlanır.
 - **Görsel Fişek:** Arbalest bolt mermisi tracer çizgisi ve darbe noktasında kıvılcım/kan patlaması.
 
