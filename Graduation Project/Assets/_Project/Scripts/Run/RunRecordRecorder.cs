@@ -1,5 +1,6 @@
 using System;
 using RetroFPS.Combat;
+using RetroFPS.Run.Meta;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
@@ -27,6 +28,7 @@ namespace RetroFPS.Run
         private void OnEnable()
         {
             CombatEvents.OnEnemyKilled += _killHandler;
+            RunEvents.OnEscapedAraf += RunBountyTracker.RecordArafEscaped;
             SceneManager.sceneLoaded += _sceneLoadedHandler;
             if (_started) ResolvePlayer();
         }
@@ -40,6 +42,7 @@ namespace RetroFPS.Run
         private void OnDisable()
         {
             CombatEvents.OnEnemyKilled -= _killHandler;
+            RunEvents.OnEscapedAraf -= RunBountyTracker.RecordArafEscaped;
             SceneManager.sceneLoaded -= _sceneLoadedHandler;
             if (_damageSubscribed && _player != null) _player.OnDamageTaken -= _damageHandler;
             _damageSubscribed = false;
@@ -69,6 +72,7 @@ namespace RetroFPS.Run
             RunPhase phase = run.Phase;
             bool inAraf = phase == RunPhase.FallingToAraf || phase == RunPhase.InAraf || phase == RunPhase.EscapingAraf;
             run.Record.RecordKill(inAraf, wasCritical, wasGibbed);
+            RunBountyTracker.RecordKill(wasCritical, MeleeDamageScope.IsActive);
         }
 
         private void HandleDamageTaken(float amount) => RunEvents.CurrentRun?.Record.RecordDamage(amount);

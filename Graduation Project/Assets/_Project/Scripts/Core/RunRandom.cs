@@ -18,7 +18,9 @@ namespace RetroFPS.Run
         /// <summary>Araf curse and blessing card offers.</summary>
         ArafCards = 7,
         /// <summary>Araf tehdit doğuşları.</summary>
-        ArafThreat = 8
+        ArafThreat = 8,
+        /// <summary>Procedural Tower layout selections.</summary>
+        TowerLayout = 9
     }
 
     /// <summary>SplitMix64 ile başlatılan, tahsissiz ve deterministik xoshiro128** üreteci.</summary>

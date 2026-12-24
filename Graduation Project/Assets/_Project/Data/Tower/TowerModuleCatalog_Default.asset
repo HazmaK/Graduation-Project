@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bd91b2ebc6cdcb46904c558824b3e62, type: 3}
+  m_Name: TowerModuleCatalog_Default
+  m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Run.Tower.TowerModuleCatalog
+  entrances:
+  - {fileID: 484235196312995525, guid: 6dd53dd0bce69c6498f3405916f7eed7, type: 3}
+  flatTransitions:
+  - {fileID: 7543383449679526760, guid: bb0c67a5e2181694892ffd38fba0db21, type: 3}
+  - {fileID: 8322482631718000008, guid: bd71da1ddf057634bbf53710ec9a1b24, type: 3}
+  - {fileID: 1490994187716080596, guid: f53c9a5b09475fd40a97c9f59f04a300, type: 3}
+  climbTransitions:
+  - {fileID: 6447620951211071752, guid: 3cf346bbb3b4cd94288d72c550de4301, type: 3}
+  - {fileID: 8577183137505622867, guid: bd0ab951f13e63e42b18da906745e80d, type: 3}
+  arenas:
+  - {fileID: 5592876907227823405, guid: 5313b20cc95a64e46a4c78182acf54fe, type: 3}
+  - {fileID: 8029486131198855039, guid: ace0d6c72fd415c409b2a7dff2c0d831, type: 3}
+  - {fileID: 1433387384377257375, guid: 2eb697a009103aa4294d0b0e88be608d, type: 3}
+  sideShrines:
+  - {fileID: 5148506964887940920, guid: 7a01ba89373488d40acd05bba921dd9f, type: 3}
+  sideArmories:
+  - {fileID: 6362838024162716536, guid: 0a8e7edd944b81440a7831f217a11f1c, type: 3}
+  sideBonusArenas:
+  - {fileID: 5056230108833773375, guid: fc76177b4a0cf7e40a978960e71261e5, type: 3}
+  bossTransitions:
+  - {fileID: 5326583696032383098, guid: d67ec3610a8a9094b96eb08f899f4a0d, type: 3}
+  bossArenas:
+  - {fileID: 3307144228408273601, guid: 07835539139a97048b8ce3e057378414, type: 3}
+  wallCaps:
+  - {fileID: 4677080539028078878, guid: 919e5ad6568715240b34341f1d8ca640, type: 3}

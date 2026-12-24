@@ -19,20 +19,18 @@ MonoBehaviour:
   flavorKey: hud.card.bell_tower.flavor
   accentColor: {r: 0.22, g: 0.58, b: 0.79, a: 1}
   rarity: 1
+  archetype: 1
+  requiresUnlock: 0
   modifiers:
   - stat: 2
     op: 0
-    value: 0.5
+    value: 0.38
     condition: 0
   - stat: 6
     op: 0
-    value: -0.1
-    condition: 0
-  - stat: 3
-    op: 0
-    value: -0.15
+    value: -0.14
     condition: 0
   - stat: 4
     op: 1
-    value: 1.2
+    value: 1.22
     condition: 0

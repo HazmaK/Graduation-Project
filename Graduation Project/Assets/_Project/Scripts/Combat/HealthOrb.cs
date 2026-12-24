@@ -1,3 +1,4 @@
+using RetroFPS.Stats;
 using UnityEngine;
 
 namespace RetroFPS.Combat
@@ -25,10 +26,13 @@ namespace RetroFPS.Combat
         [Tooltip("Bu kürenin kazandırdığı can miktarı")]
         [SerializeField] private float healAmount = 15f;
 
-        [Tooltip("100 HP üzerinde geçici can (Overheal) vermesine izin verilsin mi?")]
+        [Tooltip("Normal iyileşme miktarının tamamı geçici can olarak da verilebilir.")]
         [SerializeField] private bool allowOverheal = false;
 
-        [Tooltip("Overheal açıkken çıkılabilecek maksimum tavan")]
+        [Tooltip("Normal kürelerin tam canda verdiği geçici can oranı. Sıfır bu özelliği kapatır.")]
+        [SerializeField] private float fullHealthOverhealRatio = 0.40f;
+
+        [Tooltip("Geçici can dahil temel can tavanı")]
         [SerializeField] private float overhealCap = 125f;
 
         [Header("Vakum & Manyetik Çekim Parametreleri")]
@@ -84,6 +88,7 @@ namespace RetroFPS.Combat
         private float _currentVacuumSpeed;
         private Vector3 _velocity;
         private float _restingY;
+        private readonly RaycastHit[] _groundHits = new RaycastHit[8];
 
         // Önbelleklenmiş referanslar
         private Transform _playerTransform;
@@ -179,16 +184,15 @@ namespace RetroFPS.Combat
             _velocity = new Vector3(randomCircle.x, Random.Range(3.2f, 4.8f), randomCircle.y);
 
             // Zemin temas yüksekliğini raycast ile bul
-            if (Physics.Raycast(spawnPosition + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, groundProbeDistance, GameLayers.GroundMask, QueryTriggerInteraction.Ignore))
-            {
-                _restingY = hit.point.y + hoverHeight;
-            }
-            else
-            {
-                _restingY = spawnPosition.y + hoverHeight;
-            }
+            _restingY = ProbeRestingY(spawnPosition + Vector3.up * 0.5f, spawnPosition.y + hoverHeight);
 
             _state = OrbState.Launching;
+        }
+
+        private float ProbeRestingY(Vector3 origin, float fallback)
+        {
+            return CombatRaycast.Nearest(origin, Vector3.down, groundProbeDistance, GameLayers.GroundMask,
+                _groundHits, out RaycastHit hit) ? hit.point.y + hoverHeight : fallback;
         }
 
         private void Update()
@@ -242,10 +246,7 @@ namespace RetroFPS.Combat
             // enemy can die higher than the spawn probe reaches. No ground below = keep falling until lifetime ends.
             if (_velocity.y < 0f)
             {
-                _restingY = Physics.Raycast(transform.position, Vector3.down, out RaycastHit hit, groundProbeDistance,
-                    GameLayers.GroundMask, QueryTriggerInteraction.Ignore)
-                    ? hit.point.y + hoverHeight
-                    : float.NegativeInfinity;
+                _restingY = ProbeRestingY(transform.position, float.NegativeInfinity);
             }
 
             // Zemin yüksekliğine ulaştığında yay hareketini bitir ve havada asılı kal
@@ -271,9 +272,10 @@ namespace RetroFPS.Combat
             // Oyuncu kontrolü
             if (_playerTransform == null || _playerHealth == null || _playerHealth.IsDead) return;
 
-            // Sektör Standardı: Oyuncunun canı zaten %100 ise ve overheal kapalıysa küre yerde kalsın!
-            // Boşa harcanmaz, taktiksel bir kaynak olarak arenada bekler.
-            if (!allowOverheal && _playerHealth.CurrentHealth >= _playerHealth.MaxHealth) return;
+            float maxHealth = _playerHealth.MaxHealth;
+            float effectiveOverhealCap = Mathf.Max(maxHealth, PlayerStats.Get(StatId.OverhealCap, overhealCap));
+            float pickupCap = allowOverheal || fullHealthOverhealRatio > 0f ? effectiveOverhealCap : maxHealth;
+            if (_playerHealth.CurrentHealth >= pickupCap) return;
 
             // Mesafe kontrolü (Sıfır GC kare mesafe)
             Vector3 playerCenter = _playerTransform.position + Vector3.up * 1.0f;
@@ -321,11 +323,14 @@ namespace RetroFPS.Combat
         {
             if (_playerHealth == null) return;
 
-            // Canı yenile
-            bool healed = _playerHealth.Heal(_currentHealAmount, allowOverheal, overhealCap);
-            if (!healed && !allowOverheal && _playerHealth.CurrentHealth >= _playerHealth.MaxHealth)
+            // Another pickup or parry may have filled the player during flight.
+            float before = _playerHealth.CurrentHealth;
+            bool overflow = !allowOverheal && before >= _playerHealth.MaxHealth;
+            bool healed = overflow
+                ? fullHealthOverhealRatio > 0f && _playerHealth.Heal(_currentHealAmount * fullHealthOverhealRatio, true, overhealCap)
+                : _playerHealth.Heal(_currentHealAmount, allowOverheal, overhealCap);
+            if (!healed)
             {
-                // Can zaten fullenmişse geri havada asılı kalma moduna geç
                 _state = OrbState.Hovering;
                 return;
             }
@@ -338,7 +343,7 @@ namespace RetroFPS.Combat
 
             if (DamageNumberSystem.Instance != null)
             {
-                DamageNumberSystem.Instance.SpawnHealNumber(transform.position, _currentHealAmount);
+                DamageNumberSystem.Instance.SpawnHealNumber(transform.position, _playerHealth.CurrentHealth - before);
             }
 
             Despawn();

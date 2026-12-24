@@ -112,6 +112,7 @@ namespace RetroFPS.Editor
             strings = Asset<StringTable>(Data + "StringTable_MainMenu_tr.asset", out _);
             // Keyed upserts fill each missing cell without replacing authored copy or unknown keys.
             if (strings.PopulateBilingualDefaults()) EditorUtility.SetDirty(strings);
+            UpsertMetaStrings();
             strings.ValidateEntries();
             // NewScene(Single) unloads unreferenced assets, so the font loaded before it may be destroyed.
             if (font == null)
@@ -143,6 +144,132 @@ namespace RetroFPS.Editor
             ValidateTranslations();
             if (themeCreated) EditorUtility.SetDirty(theme);
         }
+        private static void UpsertMetaStrings()
+        {
+            StringTable.Translation[] meta =
+            {
+                new StringTable.Translation("menu.altar", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
+                new StringTable.Translation("meta.altar.title", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
+                new StringTable.Translation("meta.shards.balance", "RUH CEVHER\u0130: {0}", "SOUL SHARDS: {0}"),
+                new StringTable.Translation("meta.level_format", "{0}  Lv {1}/{2}", "{0}  Lv {1}/{2}"),
+                new StringTable.Translation("meta.cost_format", "Y\u00dcKSELT ({0})", "UPGRADE ({0})"),
+                new StringTable.Translation("meta.maxed", "MAKS", "MAX"),
+                new StringTable.Translation("meta.back", "GER\u0130", "BACK"),
+                new StringTable.Translation("meta.upgrade.fate_dice.name", "Kader Zar\u0131", "Fate's Dice"),
+                new StringTable.Translation("meta.upgrade.fate_dice.lv1", "Her ko\u015fuda +1 kart yenileme hakk\u0131", "+1 card reroll per run"),
+                new StringTable.Translation("meta.upgrade.fate_dice.lv2", "Suna\u011f\u0131n sundu\u011fu kart se\u00e7imi 3'e \u00e7\u0131kar", "Card altars offer 3 choices"),
+                new StringTable.Translation("meta.upgrade.fate_dice.lv3", "Her ko\u015fuda toplam 2 kart yenileme hakk\u0131", "Total 2 card rerolls per run"),
+                new StringTable.Translation("meta.upgrade.wind_step.name", "R\u00fczgar Ad\u0131m\u0131", "Wind Step"),
+                new StringTable.Translation("meta.upgrade.wind_step.lv1", "\u0130rade dolumu -%12", "Will recharge -12%"),
+                new StringTable.Translation("meta.upgrade.wind_step.lv2", "Parry +1 \u0130rade iade eder", "Parry restores +1 Will"),
+                new StringTable.Translation("meta.upgrade.wind_step.lv3", "+1 Maks. \u0130rade (4 pip)", "+1 Max Will (4 pips)"),
+                new StringTable.Translation("meta.upgrade.araf_resilience.name", "Araf Direnci", "Araf Resilience"),
+                new StringTable.Translation("meta.upgrade.araf_resilience.lv1", "Araf yaras\u0131 azami can kayb\u0131 -5", "Araf wound max health penalty -5"),
+                new StringTable.Translation("meta.upgrade.araf_resilience.lv2", "Araf m\u00fch\u00fcrleri topland\u0131\u011f\u0131nda +15 can verir", "Araf seals heal +15 health on pickup"),
+                new StringTable.Translation("meta.upgrade.araf_resilience.lv3", "Araf yaras\u0131 azami can kayb\u0131 toplam -10", "Total Araf wound max health penalty -10"),
+                new StringTable.Translation("meta.upgrade.keen_verdict.name", "Keskin H\u00fck\u00fcm", "Keen Verdict"),
+                new StringTable.Translation("meta.upgrade.keen_verdict.lv1", "Parry ba\u015far\u0131lar\u0131nda +4 fazla can verir", "Successful parry grants +4 overheal"),
+                new StringTable.Translation("meta.upgrade.keen_verdict.lv2", "Parry penceresi +0.02 sn uzar", "Parry active window +0.02s"),
+                new StringTable.Translation("meta.upgrade.keen_verdict.lv3", "Yans\u0131t\u0131lan mermiler +%50 fazla hasar verir", "Reflected projectiles deal +50% damage"),
+                new StringTable.Translation("meta.upgrade.blood_vein.name", "Kan Damar\u0131", "Blood Vein"),
+                new StringTable.Translation("meta.upgrade.blood_vein.lv1", "Azami can +10 artar", "+10 max health"),
+                new StringTable.Translation("meta.upgrade.blood_vein.lv2", "Fazla can erime h\u0131z\u0131 %25 yava\u015flar", "Overheal decay rate -25%"),
+                new StringTable.Translation("meta.upgrade.blood_vein.lv3", "Azami can toplam +20 artar", "Total +20 max health"),
+                new StringTable.Translation("meta.tab.upgrades", "Y\u00dcKSELTMELER", "UPGRADES"),
+                new StringTable.Translation("meta.tab.cards", "KAD\u0130M KARTLAR", "RELICS"),
+                new StringTable.Translation("meta.tab.runes", "S\u0130LAH R\u00dcNLER\u0130", "RUNES"),
+                new StringTable.Translation("meta.tab.bounties", "G\u00d6REVLER", "BOUNTIES"),
+                new StringTable.Translation("meta.bounty.reward_format", "+{0}", "+{0}"),
+                new StringTable.Translation("meta.bounty.done", "TAMAM", "DONE"),
+                new StringTable.Translation("meta.bounty.progress_format", "{0}  ({1}/{2})", "{0}  ({1}/{2})"),
+                new StringTable.Translation("meta.bounty.first_blood.name", "K\u0131z\u0131l Hasat", "Crimson Harvest"),
+                new StringTable.Translation("meta.bounty.first_blood.desc", "Tek ko\u015fuda 50 d\u00fc\u015fman \u00f6ld\u00fcr", "Kill 50 enemies in one run"),
+                new StringTable.Translation("meta.bounty.parry_initiate.name", "H\u00fck\u00fcm \u00c7\u0131ra\u011f\u0131", "Parry Initiate"),
+                new StringTable.Translation("meta.bounty.parry_initiate.desc", "Tek ko\u015fuda 8 ba\u015far\u0131l\u0131 parry yap", "Land 8 parries in one run"),
+                new StringTable.Translation("meta.bounty.parry_master.name", "H\u00fck\u00fcm Ustas\u0131", "Parry Master"),
+                new StringTable.Translation("meta.bounty.parry_master.desc", "Tek ko\u015fuda 25 ba\u015far\u0131l\u0131 parry yap", "Land 25 parries in one run"),
+                new StringTable.Translation("meta.bounty.sunder_executioner.name", "Yar\u0131k Cellad\u0131", "Sunder Executioner"),
+                new StringTable.Translation("meta.bounty.sunder_executioner.desc", "Yar\u0131kl\u0131 12 d\u00fc\u015fman\u0131 bitir", "Kill 12 Sundered enemies"),
+                new StringTable.Translation("meta.bounty.slam_breaker.name", "Meteor K\u0131r\u0131c\u0131", "Slam Breaker"),
+                new StringTable.Translation("meta.bounty.slam_breaker.desc", "Meteor Slam ile 5 kalkan k\u0131r", "Break 5 guards with Meteor Slam"),
+                new StringTable.Translation("meta.bounty.blade_reaper.name", "K\u0131l\u0131\u00e7 Bi\u00e7icisi", "Blade Reaper"),
+                new StringTable.Translation("meta.bounty.blade_reaper.desc", "Yak\u0131n d\u00f6v\u00fc\u015fle 35 d\u00fc\u015fman \u00f6ld\u00fcr", "Kill 35 enemies with melee"),
+                new StringTable.Translation("meta.bounty.critical_eye.name", "Keskin G\u00f6z", "Critical Eye"),
+                new StringTable.Translation("meta.bounty.critical_eye.desc", "30 kritik \u00f6ld\u00fcrme yap", "Score 30 critical kills"),
+                new StringTable.Translation("meta.bounty.room_sweeper.name", "Kule Temizleyici", "Room Sweeper"),
+                new StringTable.Translation("meta.bounty.room_sweeper.desc", "Tek ko\u015fuda 6 oda temizle", "Clear 6 tower rooms in one run"),
+                new StringTable.Translation("meta.bounty.araf_survivor.name", "Araf Ka\u00e7k\u0131n\u0131", "Araf Survivor"),
+                new StringTable.Translation("meta.bounty.araf_survivor.desc", "Araf'tan sa\u011f ka\u00e7", "Escape Purgatory alive"),
+                new StringTable.Translation("meta.bounty.seal_breaker.name", "M\u00fch\u00fcr K\u0131r\u0131c\u0131", "Seal Breaker"),
+                new StringTable.Translation("meta.bounty.seal_breaker.desc", "3 Araf m\u00fchr\u00fc k\u0131r", "Break 3 Purgatory seals"),
+                new StringTable.Translation("meta.bounty.judge_vanquisher.name", "Yarg\u0131\u00e7 Fatihi", "Judge Vanquisher"),
+                new StringTable.Translation("meta.bounty.judge_vanquisher.desc", "Yarg\u0131\u00e7'\u0131 alt et", "Defeat The Judge"),
+                new StringTable.Translation("meta.bounty.reflect_killer.name", "Ayna H\u00fckm\u00fc", "Reflect Killer"),
+                new StringTable.Translation("meta.bounty.reflect_killer.desc", "Yans\u0131t\u0131lan mermiyle 5 d\u00fc\u015fman \u00f6ld\u00fcr", "Kill 5 enemies with reflected shots"),
+                new StringTable.Translation("meta.unlocked", "A\u00c7IK", "UNLOCKED"),
+                new StringTable.Translation("meta.equipped", "TAKILI", "EQUIPPED"),
+                new StringTable.Translation("meta.equip", "TAK", "EQUIP"),
+                new StringTable.Translation("meta.card.verdict_echo.name", "H\u00fck\u00fcm Yank\u0131s\u0131", "Verdict's Echo"),
+                new StringTable.Translation("meta.card.verdict_echo.desc", "Parry 5 m \u015fok dalgas\u0131 vurur (45 hasar + stun); \u0131ska toparlanma +0.15 sn", "Parry triggers 5m shockwave (45 dmg + stun); whiff recovery +0.15s"),
+                new StringTable.Translation("meta.card.broken_seal.name", "K\u0131r\u0131k M\u00fch\u00fcr", "Broken Seal"),
+                new StringTable.Translation("meta.card.broken_seal.desc", "Yar\u0131kl\u0131 d\u00fc\u015fman silahla \u00f6l\u00fcnce patlar (60 hasar + Yar\u0131k); Yar\u0131k s\u00fcresi 2.5 sn", "Sundered enemy explodes on gun kill (60 dmg + Sunder); Sunder lasts 2.5s"),
+                new StringTable.Translation("meta.card.ash_wake.name", "K\u00fcl G\u00f6\u00e7\u00fc", "Ash Wake"),
+                new StringTable.Translation("meta.card.ash_wake.desc", "At\u0131lma arkas\u0131nda 0.6 sn sonra patlayan kor b\u0131rak\u0131r (55 hasar); dash -0.04 sn", "Dash leaves a delayed ember blast (55 dmg); dash duration -0.04s"),
+                new StringTable.Translation("meta.card.blood_tempest.name", "Kan F\u0131rt\u0131nas\u0131", "Blood Tempest"),
+                new StringTable.Translation("meta.card.blood_tempest.desc", "Meteor Slam isabet ba\u015f\u0131na +12 fazla can ve +2 fi\u015fek; cephane d\u00fc\u015f\u00fc\u015f\u00fc yar\u0131lan\u0131r", "Meteor Slam grants +12 overheal & +2 shells per hit; normal ammo drops halved"),
+                new StringTable.Translation("meta.card.brief_ember.name", "K\u0131sa \u00d6m\u00fcrl\u00fc Kor", "Brief Ember"),
+                new StringTable.Translation("meta.card.brief_ember.desc", "Silah de\u011fi\u015fiminden 1.5 sn i\u00e7inde +%40 hasar; 3 sn ayn\u0131 silahta -%15 hasar", "+40% damage for 1.5s after swap; -15% damage after 3s on same weapon"),
+                new StringTable.Translation("meta.card.death_sentence.name", "\u00d6l\u00fcm Cezas\u0131", "Death Sentence"),
+                new StringTable.Translation("meta.card.death_sentence.desc", "Yans\u0131tma \u00f6ld\u00fcrmesi t\u00fcm \u0130rade ve k\u0131l\u0131\u00e7 at\u0131lmas\u0131n\u0131 s\u0131f\u0131rlar; maks can -%15", "Reflect kill restores all Will & blade lunge; max health -15%"),
+                new StringTable.Translation("meta.rune.arbalest_piercing.name", "Arbalet: Delici Kaz\u0131k", "Arbalest: Piercing Bolt"),
+                new StringTable.Translation("meta.rune.arbalest_piercing.desc", "Oklar 1 d\u00fc\u015fman\u0131 delip arkadakine vurur; at\u0131\u015f h\u0131z\u0131 -%12", "Bolts pierce 1 enemy to hit behind; fire rate -12%"),
+                new StringTable.Translation("meta.rune.arbalest_ember_fan.name", "Arbalet: Kor Yelpazesi", "Arbalest: Ember Fan"),
+                new StringTable.Translation("meta.rune.arbalest_ember_fan.desc", "5'li yelpaze Yar\u0131kl\u0131 hedefte +40 alan patlamas\u0131 yapar; maliyet 6 ok", "Alt-fire fan blasts Sundered targets for +40 AoE; costs 6 bolts"),
+                new StringTable.Translation("meta.rune.blade_wide_sunder.name", "K\u0131l\u0131\u00e7: Kasap K\u0131v\u0131lc\u0131m\u0131", "Blade: Wide Sunder"),
+                new StringTable.Translation("meta.rune.blade_wide_sunder.desc", "Bitirici Yar\u0131k menzili 5.5 m geni\u015fler; bitirici beklemesi +0.10 sn", "Finisher Sunder expands to 5.5m wide cone; finisher cooldown +0.10s"),
+                new StringTable.Translation("meta.rune.blade_aerial_harvest.name", "K\u0131l\u0131\u00e7: Y\u0131ld\u0131r\u0131m At\u0131l\u0131\u015f\u0131", "Blade: Aerial Harvest"),
+                new StringTable.Translation("meta.rune.blade_aerial_harvest.desc", "K\u0131l\u0131\u00e7 at\u0131lmas\u0131 havadaki hedefte Kan Hasad\u0131 verir; at\u0131lma hasar\u0131 75", "Blade Lunge triggers Blood Harvest on airborne targets; lunge damage 75"),
+                new StringTable.Translation("meta.rune.shotgun_sunder_hook.name", "Pompal\u0131: Alevli Kanca", "Shotgun: Sunder Hook"),
+                new StringTable.Translation("meta.rune.shotgun_sunder_hook.desc", "Et Kancas\u0131 hedefe 3 sn Yar\u0131k uygular; kanca beklemesi +0.30 sn", "Meat Hook applies 3s Sunder on latch; hook cooldown +0.30s"),
+                new StringTable.Translation("meta.rune.shotgun_recoil_boost.name", "Pompal\u0131: Geri Tepme Motoru", "Shotgun: Recoil Boost"),
+                new StringTable.Translation("meta.rune.shotgun_recoil_boost.desc", "Havada geri tepme itkisi +%65 artar; sa\u00e7ma da\u011f\u0131l\u0131m\u0131 +%15", "Airborne recoil impulse +65%; pellet spread +15%")
+            };
+            if (strings.UpsertEntries(meta)) EditorUtility.SetDirty(strings);
+            ApplyWillEnergyMetaCopy();
+        }
+
+        private static void ApplyWillEnergyMetaCopy()
+        {
+            (string key, string tr, string en)[] updates =
+            {
+                ("meta.upgrade.wind_step.lv1", "\u0130rade dolumu -%12", "Will recharge -12%"),
+                ("meta.upgrade.wind_step.lv2", "Parry +1 \u0130rade iade eder", "Parry restores +1 Will"),
+                ("meta.upgrade.wind_step.lv3", "+1 Maks. \u0130rade (4 pip)", "+1 Max Will (4 pips)"),
+                ("meta.card.death_sentence.desc", "Yans\u0131tma \u00f6ld\u00fcrmesi t\u00fcm \u0130rade ve k\u0131l\u0131\u00e7 at\u0131lmas\u0131n\u0131 s\u0131f\u0131rlar; maks can -%15", "Reflect kill restores all Will & blade lunge; max health -15%")
+            };
+            var serialized = new SerializedObject(strings);
+            SerializedProperty entries = serialized.FindProperty("entries");
+            bool changed = false;
+            for (int i = 0; i < entries.arraySize; i++)
+            {
+                SerializedProperty entry = entries.GetArrayElementAtIndex(i);
+                string key = entry.FindPropertyRelative("key").stringValue;
+                for (int u = 0; u < updates.Length; u++)
+                {
+                    if (key != updates[u].key) continue;
+                    SerializedProperty turkish = entry.FindPropertyRelative("value");
+                    SerializedProperty english = entry.FindPropertyRelative("en");
+                    if (turkish.stringValue != updates[u].tr) { turkish.stringValue = updates[u].tr; changed = true; }
+                    if (english.stringValue != updates[u].en) { english.stringValue = updates[u].en; changed = true; }
+                    break;
+                }
+            }
+            if (!changed) return;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            strings.RebuildCache();
+            EditorUtility.SetDirty(strings);
+        }
+
         private static void AddFallback(TMP_FontAsset font, TMP_FontAsset fallback)
         {
             if (font == null || fallback == null)
@@ -200,7 +327,7 @@ namespace RetroFPS.Editor
             if (key == "menu.load_error" || key == "display.revert_title"
                 || key == "display.revert_countdown_format" || key == "quit.prompt") return 40;
             if (key == "display.keep" || key == "display.revert" || key == "quit.yes" || key == "quit.no") return 10;
-            if (key == "menu.start" || key == "menu.settings" || key == "menu.quit" || key == "settings.back") return 14;
+            if (key == "menu.start" || key == "menu.altar" || key == "menu.settings" || key == "menu.quit" || key == "settings.back") return 14;
             if (key.StartsWith("settings.window_mode.", StringComparison.Ordinal)
                 || key.StartsWith("language.", StringComparison.Ordinal) || key == "settings.on" || key == "settings.off") return 18;
             return key.StartsWith("settings.", StringComparison.Ordinal) ? 26 : int.MaxValue;
@@ -372,7 +499,7 @@ namespace RetroFPS.Editor
             version.color = theme.TextDim;
             TMP_Text error = Label(safe, "LoadError", null, theme.SettingsLabelSize, 0, 0, 700, 50);
             error.rectTransform.anchorMin = error.rectTransform.anchorMax = Vector2.zero;
-            error.rectTransform.anchoredPosition = new Vector2(0, 370); error.color = theme.Danger;
+            error.rectTransform.anchoredPosition = new Vector2(0, 435); error.color = theme.Danger;
             error.gameObject.SetActive(false);
 
             RectTransform dialogs = Rect("DialogLayer", root.transform); Stretch(dialogs);
@@ -392,6 +519,130 @@ namespace RetroFPS.Editor
             var fadeGroup = fadeImage.gameObject.AddComponent<CanvasGroup>(); fadeGroup.alpha = 1; fadeGroup.blocksRaycasts = true;
             var fader = fade.gameObject.AddComponent<ScreenFader>(); Set(fader, "theme", theme); Set(fader, "overlay", fadeGroup);
             SavePrefab(root, "MainMenuCanvas");
+        }
+
+        private static void BuildAltarPanel(Transform safe)
+        {
+            RectTransform panel = Rect("AltarPanel", safe);
+            panel.anchorMin = panel.anchorMax = Vector2.zero; panel.pivot = Vector2.zero;
+            panel.anchoredPosition = new Vector2(0, 40); Size(panel, 1140, 920);
+            var panelGroup = panel.gameObject.AddComponent<CanvasGroup>();
+            panelGroup.alpha = 0; panelGroup.interactable = panelGroup.blocksRaycasts = false;
+            var frame = Image(panel, "Frame", MainMenuPlaceholderArt.Sprite("PanelFrame_A"), Color.white, 0, 0, 0, 0);
+            Stretch(frame.rectTransform); frame.type = UnityEngine.UI.Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 1f / 3f;
+            var jewel = Image(panel, "Jewel", MainMenuPlaceholderArt.Sprite("Sigil_A_BoneSeal"), Color.white, 0, 0, 45, 21);
+            jewel.rectTransform.anchorMin = jewel.rectTransform.anchorMax = new Vector2(0.5f, 1); jewel.rectTransform.anchoredPosition = Vector2.zero;
+
+            RectTransform content = Rect("Content", panel); Stretch(content);
+            content.offsetMin = new Vector2(30, 24); content.offsetMax = new Vector2(-30, -24);
+
+            TMP_Text title = Label(content, "Title", null, theme.SettingsTitleSize, 0, 0, 1080, 48);
+            Top(title.rectTransform, 24);
+            TMP_Text balance = Label(content, "ShardsBalance", null, theme.SettingsLabelSize, 0, 0, 1080, 36);
+            Top(balance.rectTransform, 72); balance.color = new Color(1f, 0.80f, 0.32f);
+            var divider = Image(content, "Divider", null, new Color(theme.TextDim.r, theme.TextDim.g, theme.TextDim.b, 0.4f), 0, 0, 700, 3);
+            Top(divider.rectTransform, 98);
+
+            const int tabCount = 4;
+            var tabButtons = new UnityEngine.UI.Button[tabCount];
+            var tabLabels = new TMP_Text[tabCount];
+            string[] tabKeys = { "meta.tab.upgrades", "meta.tab.cards", "meta.tab.runes", "meta.tab.bounties" };
+            for (int t = 0; t < tabCount; t++)
+            {
+                UnityEngine.UI.Button tabBtn = Button(content, "Tab" + t, tabKeys[t], t * 273f, 0, 261, 18f);
+                RectTransform tabRect = (RectTransform)tabBtn.transform;
+                Size(tabRect, 261, 52);
+                Top(tabRect, 134);
+                tabRect.anchoredPosition = new Vector2(t * 273f, tabRect.anchoredPosition.y);
+                TMP_Text tabLabel = tabBtn.transform.Find("Label").GetComponent<TMP_Text>();
+                LocalizedText stale = tabLabel.GetComponent<LocalizedText>();
+                if (stale != null) Object.DestroyImmediate(stale, true);
+                Size(tabLabel.rectTransform, 240, 48);
+                tabLabel.fontSizeMin = 15f; tabLabel.fontSizeMax = 18f; tabLabel.fontSize = 18f;
+                tabLabel.text = string.Empty;
+                tabButtons[t] = tabBtn; tabLabels[t] = tabLabel;
+            }
+
+            const int count = 6;
+            var rowRoots = new GameObject[count];
+            var buyButtons = new UnityEngine.UI.Button[count];
+            var nameTexts = new TMP_Text[count];
+            var descTexts = new TMP_Text[count];
+            var costTexts = new TMP_Text[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                float yTop = 174f + i * 102f;
+                RectTransform rowRoot = Rect("Row" + i, content);
+                Top(rowRoot, yTop + 47f);
+                Size(rowRoot, 1080, 94);
+                rowRoots[i] = rowRoot.gameObject;
+
+                Image(rowRoot, "RowBand", null, theme.RowBand, 0, 0, 1080, 94);
+                TMP_Text name = Label(rowRoot, "Name", null, 24f, 16, 22f, 690, 36);
+                name.fontSizeMin = 20f; name.fontSizeMax = 24f; name.fontSize = 24f;
+                name.color = theme.Focus;
+                TMP_Text desc = Label(rowRoot, "Desc", null, 19f, 16, -20f, 690, 44);
+                desc.textWrappingMode = TextWrappingModes.Normal;
+                desc.fontSizeMin = 16f; desc.fontSizeMax = 19f; desc.fontSize = 19f;
+                desc.color = theme.TextDim;
+
+                UnityEngine.UI.Button buyBtn = Button(rowRoot, "Buy", "meta.maxed", 720, 0, 340, 22f);
+                Size((RectTransform)buyBtn.transform, 340, 60);
+                TMP_Text cost = buyBtn.transform.Find("Label").GetComponent<TMP_Text>();
+                LocalizedText stale = cost.GetComponent<LocalizedText>();
+                if (stale != null) Object.DestroyImmediate(stale, true);
+                Size(cost.rectTransform, 270, 52);
+                cost.fontSizeMin = 18f; cost.fontSizeMax = 22f; cost.fontSize = 22f;
+                cost.text = string.Empty;
+
+                buyButtons[i] = buyBtn; nameTexts[i] = name; descTexts[i] = desc; costTexts[i] = cost;
+            }
+
+            UnityEngine.UI.Button backBtn = Button(content, "Back", "meta.back", 0, 0, 1080, theme.SettingsLabelSize);
+            Top((RectTransform)backBtn.transform, 828);
+            TMP_Text backLabel = backBtn.transform.Find("Label").GetComponent<TMP_Text>();
+
+            for (int t = 0; t < tabCount; t++)
+            {
+                tabButtons[t].navigation = new UnityEngine.UI.Navigation
+                {
+                    mode = UnityEngine.UI.Navigation.Mode.Explicit,
+                    selectOnLeft = tabButtons[(t + tabCount - 1) % tabCount],
+                    selectOnRight = tabButtons[(t + 1) % tabCount],
+                    selectOnUp = backBtn,
+                    selectOnDown = buyButtons[0]
+                };
+            }
+            for (int i = 0; i < count; i++)
+            {
+                buyButtons[i].navigation = new UnityEngine.UI.Navigation
+                {
+                    mode = UnityEngine.UI.Navigation.Mode.Explicit,
+                    selectOnUp = i == 0 ? (UnityEngine.UI.Selectable)tabButtons[0] : buyButtons[i - 1],
+                    selectOnDown = i == count - 1 ? (UnityEngine.UI.Selectable)backBtn : buyButtons[i + 1]
+                };
+            }
+            backBtn.navigation = new UnityEngine.UI.Navigation
+            {
+                mode = UnityEngine.UI.Navigation.Mode.Explicit,
+                selectOnUp = buyButtons[count - 1],
+                selectOnDown = tabButtons[0]
+            };
+
+            var view = panel.gameObject.AddComponent<AltarPanelView>();
+            Set(view, "strings", strings);
+            Set(view, "titleText", title);
+            Set(view, "shardsBalanceText", balance);
+            Set(view, "backButton", backBtn);
+            Set(view, "backLabel", backLabel);
+            SetArray(view, "tabButtons", tabButtons);
+            SetArray(view, "tabLabels", tabLabels);
+            SetArray(view, "rowRoots", rowRoots);
+            SetArray(view, "buyButtons", buyButtons);
+            SetArray(view, "nameTexts", nameTexts);
+            SetArray(view, "descTexts", descTexts);
+            SetArray(view, "costTexts", costTexts);
         }
 
         private static void BuildArt(int layer)

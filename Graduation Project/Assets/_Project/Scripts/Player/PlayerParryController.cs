@@ -3,6 +3,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using RetroFPS.Combat;
 using RetroFPS.Weapons;
+using RetroFPS.Meta;
+using RetroFPS.Run.Cards;
+using RetroFPS.Run.Meta;
 
 namespace RetroFPS
 {
@@ -26,7 +29,18 @@ namespace RetroFPS
         [SerializeField] private float reflectedDamageMultiplier = 2.5f;
         [SerializeField] private AudioClip customParrySound;
 
+        [Header("Parry Overheal")]
+        [SerializeField] private float parryOverhealAmount = 8f;
+        [SerializeField] private float parryOverhealCap = 125f;
+
         private PlayerLook _look;
+        private PlayerHealth _playerHealth;
+        private PlayerMovement _movement;
+
+        /// <summary>Speed multiplier shared by scan and contact reflections.</summary>
+        public float ReflectedSpeedMultiplier => reflectedSpeedMultiplier;
+        /// <summary>Damage multiplier including Keen Verdict.</summary>
+        public float ReflectedDamageMultiplier => reflectedDamageMultiplier + MetaRuntime.Profile.ReflectedDamageBonus;
         private Camera _cam;
         private WeaponController _weapons;
         private CounterVerdictTimer _timer;
@@ -52,8 +66,11 @@ namespace RetroFPS
 
         private void Awake()
         {
-            _timer = new CounterVerdictTimer(counterActiveWindow, counterWhiffRecovery);
+            _timer = new CounterVerdictTimer(counterActiveWindow + MetaRuntime.Profile.ParryActiveWindowBonus,
+                counterWhiffRecovery);
+            _movement = GetComponentInParent<PlayerMovement>();
             _look = GetComponent<PlayerLook>();
+            _playerHealth = GetComponentInParent<PlayerHealth>();
             _weapons = GetComponent<WeaponController>();
             if (_look != null) _cam = _look.PlayerCam;
             if (_cam == null) _cam = Camera.main ?? FindAnyObjectByType<Camera>();
@@ -103,11 +120,17 @@ namespace RetroFPS
             if (IsParrying) CheckAndReflectProjectiles();
         }
 
+        private bool TryStartCounter()
+        {
+            _timer.SetWhiffRecovery(counterWhiffRecovery + (MechanicalCardEffects.HasVerdictEchoCurse ? 0.15f : 0f));
+            return _timer.TryStart();
+        }
+
         private void HandleInput()
         {
             bool pressed = (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
                         || (Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame);
-            if (!pressed || !_timer.TryStart()) return;
+            if (!pressed || !TryStartCounter()) return;
 
             OnParryTriggered?.Invoke();
             if (_weapons != null) _weapons.TryPlayQuickBlade();
@@ -128,7 +151,7 @@ namespace RetroFPS
                     || (toProj.sqrMagnitude >= 0.0001f
                         && Vector3.Angle(aimDirection, toProj.normalized) > counterAngle * 0.5f)) continue;
 
-                proj.Deflect(aimDirection, reflectedSpeedMultiplier, reflectedDamageMultiplier);
+                proj.Deflect(aimDirection, ReflectedSpeedMultiplier, ReflectedDamageMultiplier);
                 if (!proj.IsDeflected) continue;
                 TriggerParryFeedback(true);
                 if (DamageNumberSystem.Instance != null)
@@ -246,6 +269,16 @@ namespace RetroFPS
         private void TriggerParryFeedback(bool isProjectile)
         {
             _timer.NotifySuccess();
+            RunBountyTracker.RecordParry();
+            if (MechanicalCardEffects.HasVerdictEcho)
+                MechanicalCardEffects.TriggerAoEBlast(transform.position, 5f, 45f, 1f, 0f, transform.root);
+            MetaProfileData profile = MetaRuntime.Profile;
+            float heal = parryOverhealAmount + profile.ParryOverhealBonus;
+            if (_playerHealth != null && heal > 0f)
+                _playerHealth.Heal(heal, true, parryOverhealCap);
+            if (profile.ParryRefundsDash && _movement != null)
+                _movement.RestoreDashCharge(1);
+
             Vector3 effectPos = _cam != null
                 ? _cam.transform.position + _cam.transform.forward * 1.5f
                 : transform.position + transform.forward * 1.5f;

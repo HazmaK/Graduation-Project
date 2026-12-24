@@ -26,7 +26,10 @@ namespace RetroFPS
         /// <summary>Seconds remaining in whiff recovery; zero outside recovery.</summary>
         public float RecoveryRemaining => _recoveryRemaining;
         /// <summary>Recovery fraction, from one at entry to zero when ready.</summary>
-        public float RecoveryNormalized => IsRecovering ? _recoveryRemaining / _whiffRecovery : 0f;
+        public float RecoveryNormalized => IsRecovering && _whiffRecovery > 0f ? _recoveryRemaining / _whiffRecovery : 0f;
+
+        /// <summary>Updates future whiff recovery without restarting an active window or cooldown.</summary>
+        public void SetWhiffRecovery(float whiffRecovery) => _whiffRecovery = Math.Max(0f, whiffRecovery);
 
         /// <summary>Starts or restarts a ready strike and clears its previous success.</summary>
         public bool TryStart()
@@ -76,7 +79,7 @@ namespace RetroFPS
         public void Configure(float activeWindow, float whiffRecovery)
         {
             _activeWindow = Math.Max(0f, activeWindow);
-            _whiffRecovery = Math.Max(0f, whiffRecovery);
+            SetWhiffRecovery(whiffRecovery);
             Reset();
         }
     }

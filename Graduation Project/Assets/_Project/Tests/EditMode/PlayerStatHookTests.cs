@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using RetroFPS.Combat;
+using RetroFPS.Player;
+using RetroFPS.Core.Energy;
 using RetroFPS.Pause;
 using RetroFPS.Run.Cards;
 using RetroFPS.Stats;
@@ -247,18 +249,20 @@ namespace RetroFPS.Tests.EditMode
         public void MovementAndDashHudReadEffectiveValuesWithoutMutatingBases()
         {
             var movement = _health.GetComponent<PlayerMovement>();
-            Add(StatId.MoveSpeed, StatOp.Multiply, 2f);
+            Add(StatId.MoveSpeed, StatOp.Multiply, 1.25f);
             Add(StatId.DashRechargeTime, StatOp.Multiply, 0.5f);
-            Set(movement, "_currentDashCharges", 1);
-            Set(movement, "_dashRechargeTimer", 0.3f);
-            Assert.That(movement.WalkSpeed, Is.EqualTo(16f));
+            Invoke(movement, "Awake");
+            var energy = movement.GetComponent<PlayerEnergy>();
+            Assert.That(energy.TryConsume(2), Is.True);
+            ((EnergyPool)Get(energy, "_pool")).Tick(0.425f, energy.BaseRechargeTime);
+            Assert.That(movement.WalkSpeed, Is.EqualTo(10f));
             Assert.That(movement.DashRechargeNormalized, Is.EqualTo(0.5f).Within(0.00001f));
             Set(movement, "_isLunging", true);
             Set(movement, "_lungeDirection", Vector3.forward);
             movement.StopLunge();
-            Assert.That(movement.Velocity.z, Is.EqualTo(16f * 1.35f));
+            Assert.That(movement.Velocity.z, Is.EqualTo(10f * 1.35f));
             Assert.That(Get(movement, "walkSpeed"), Is.EqualTo(8f));
-            Assert.That(Get(movement, "dashRechargeTime"), Is.EqualTo(1.2f));
+            Assert.That(Get(movement, "dashRechargeTime"), Is.EqualTo(1.7f));
         }
 
         [TestCase(0f, 4, 1)]

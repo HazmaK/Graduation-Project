@@ -2,6 +2,7 @@ using System;
 using RetroFPS.Combat.Navigation;
 using RetroFPS.Run.Araf;
 using RetroFPS.Run.Cards;
+using RetroFPS.Meta;
 using UnityEngine;
 
 namespace RetroFPS.Run.Labyrinth
@@ -41,6 +42,7 @@ namespace RetroFPS.Run.Labyrinth
         private ArafRoomRoller _roller;
         private ArafTuning _tuning;
         private ArafSealTracker _seals;
+        private PlayerHealth _cachedPlayerHealth;
         private ArafAwakening _awakening;
         private ArafRoomSlot[] _slots;
         private RunRandom _roomsRng;
@@ -225,7 +227,7 @@ namespace RetroFPS.Run.Labyrinth
                 if (roles[i] == ArafRoomRole.OptionalArena) _optionalArenaCount++;
                 else if (roles[i] == ArafRoomRole.SealArena) sealArenas++;
             }
-            RunEvents.CurrentRun?.CardOffers.ConfigureVisit(_seals.Total + _optionalArenaCount);
+            RunEvents.CurrentRun?.CardOffers.ConfigureVisit(Mathf.Min(3, _seals.Total + _optionalArenaCount));
             for (int i = 0; i < _slots.Length; i++) BuildRoom(_slots[i], roles[i]);
             if (logGeneration)
                 Debug.Log($"[ArafLabyrinthDirector] Arenalar: {sealArenas} mühür, {_optionalArenaCount} isteğe bağlı; {totalRooms - sealArenas - _optionalArenaCount} sakin oda.", this);
@@ -293,7 +295,7 @@ namespace RetroFPS.Run.Labyrinth
             _roomsRng = RunEvents.GetStream(RunStream.ArafRooms);
             _seals = new ArafSealTracker(pickedCount);
             _awakening = new ArafAwakening(maxAwakening);
-            RunEvents.CurrentRun?.CardOffers.ConfigureVisit(_seals.Total + _optionalArenaCount);
+            RunEvents.CurrentRun?.CardOffers.ConfigureVisit(Mathf.Min(3, _seals.Total + _optionalArenaCount));
             CreateGeneratedRoot(_totalRooms);
 
             RunRandom cosmeticRng = RunEvents.GetStream(RunStream.Cosmetic);
@@ -827,10 +829,10 @@ namespace RetroFPS.Run.Labyrinth
         {
             RunState run = RunEvents.CurrentRun;
             if (run == null || cardCatalog == null || cardAltarPrefab == null || anchor == null) return;
-            run.CardOffers.ConfigureVisit(_seals.Total + _optionalArenaCount);
+            run.CardOffers.ConfigureVisit(Mathf.Min(3, _seals.Total + _optionalArenaCount));
             if (!run.CardOffers.TryRoll(cardCatalog, run.Cards, rarity, out CardOffer offer)) return;
             ArafCardAltar altar = Instantiate(cardAltarPrefab, anchor.position, anchor.rotation, anchor);
-            altar.Initialize(offer);
+            altar.Initialize(offer, cardCatalog, in rarity);
         }
 
         private void HandleSealTaken(ArafSealRoom sealRoom)
@@ -840,6 +842,13 @@ namespace RetroFPS.Run.Labyrinth
                 sealRoom.OnSealTaken -= HandleSealTaken;
             }
             if (_seals == null || !_seals.TryCollect(out int idx)) return;
+            RunEvents.CurrentRun?.Record.RecordSealBroken();
+            float heal = MetaRuntime.Profile.ArafSealHealAmount;
+            if (heal > 0f)
+            {
+                if (_cachedPlayerHealth == null) _cachedPlayerHealth = FindAnyObjectByType<PlayerHealth>();
+                if (_cachedPlayerHealth != null) _cachedPlayerHealth.Heal(heal);
+            }
 
             int sealSlotIndex = -1;
             if (_sealRooms != null)
@@ -877,6 +886,42 @@ namespace RetroFPS.Run.Labyrinth
                 _hubPortal.SetSealed(false);
             }
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Dev-only access to the active card catalog.</summary>
+        public CardCatalog DevCardCatalog => cardCatalog;
+
+        /// <summary>Dev-only helper that collects all remaining Araf seals and unseals the escape portal.</summary>
+        public void DevCompleteAllSealsAndOpenPortal()
+        {
+            if (_seals != null)
+            {
+                while (_seals.TryCollect(out _))
+                {
+                    RunEvents.CurrentRun?.Record.RecordSealBroken();
+                }
+                RunEvents.RaiseArafSealsChanged(_seals.Collected, _seals.Total);
+            }
+            if (_slotBeacons != null)
+            {
+                for (int i = 0; i < _slotBeacons.Length; i++)
+                {
+                    if (_slotBeacons[i] != null) _slotBeacons[i].Silence();
+                }
+            }
+            if (_slotLightPillars != null)
+            {
+                for (int i = 0; i < _slotLightPillars.Length; i++)
+                {
+                    if (_slotLightPillars[i] != null) _slotLightPillars[i].Extinguish();
+                }
+            }
+            if (_hubPortal != null)
+            {
+                _hubPortal.SetSealed(false);
+            }
+        }
+#endif
 
         private void HandleContentActiveChanged(bool active)
         {

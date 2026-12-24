@@ -19,6 +19,8 @@ MonoBehaviour:
   flavorKey: hud.card.pilgrims_flask.flavor
   accentColor: {r: 0.4, g: 0.51, b: 0.41, a: 1}
   rarity: 0
+  archetype: 1
+  requiresUnlock: 0
   modifiers:
   - stat: 7
     op: 0
@@ -26,9 +28,9 @@ MonoBehaviour:
     condition: 0
   - stat: 9
     op: 1
-    value: 1.5
+    value: 1.4
     condition: 0
-  - stat: 2
+  - stat: 0
     op: 0
-    value: -0.12
+    value: -0.1
     condition: 0

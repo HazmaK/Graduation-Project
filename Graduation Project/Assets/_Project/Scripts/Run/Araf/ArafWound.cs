@@ -1,3 +1,4 @@
+using System;
 using RetroFPS.Stats;
 
 namespace RetroFPS.Run.Araf
@@ -8,12 +9,21 @@ namespace RetroFPS.Run.Araf
         /// <summary>Reserved modifier source, separate from card sources 1 through 16.</summary>
         public const int SourceId = 1000;
 
-        /// <summary>Replaces the existing wound with a flat penalty; null sheets and nonpositive amounts do nothing.</summary>
+        /// <summary>Replaces the wound with a percentage penalty capped at 50%; null sheets and invalid amounts do nothing.</summary>
         public static bool Apply(StatSheet sheet, float amount)
         {
-            if (sheet == null || amount <= 0f) return false;
-            sheet.RemoveSource(SourceId);
-            return sheet.Add(SourceId, new StatModifier(StatId.MaxHealth, StatOp.AddFlat, -amount));
+            if (sheet == null || amount <= 0f || float.IsNaN(amount)) return false;
+            float percent = Math.Min(0.50f, amount / 100f);
+            sheet.BeginBatch();
+            try
+            {
+                sheet.RemoveSource(SourceId);
+                return sheet.Add(SourceId, new StatModifier(StatId.MaxHealth, StatOp.AddPercent, -percent));
+            }
+            finally
+            {
+                sheet.EndBatch();
+            }
         }
 
         /// <summary>Removes the wound without affecting other modifier sources; null sheets are ignored.</summary>

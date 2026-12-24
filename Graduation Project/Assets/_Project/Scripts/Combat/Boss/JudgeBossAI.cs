@@ -540,6 +540,17 @@ namespace RetroFPS
             if (_health <= 0f) _loop.NotifyPhaseHealthDepleted();
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Dev-only helper that immediately finishes The Judge regardless of current phase or invulnerability.</summary>
+        public void DevForceKill()
+        {
+            if (_dead) return;
+            _health = 0f;
+            BossEvents.RaiseBossHealthChanged(0f, _maxHealth);
+            Die(transform.position, Vector3.up, true);
+        }
+#endif
+
         /// <inheritdoc />
         public void Stun(float duration, Vector3 knockbackDir)
         {
@@ -1001,7 +1012,6 @@ namespace RetroFPS
             if (CombatVFXManager.Instance != null)
             {
                 CombatVFXManager.Instance.SpawnFleshGibs(transform.position, -hitNormal, deathGibs);
-                CombatVFXManager.Instance.SpawnHitImpact(hitPoint, hitNormal, true, false);
             }
             if (CombatAudio.Instance != null) CombatAudio.Instance.PlayGibExplosion(transform.position);
             if (HitstopManager.Instance != null)

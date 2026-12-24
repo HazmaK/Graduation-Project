@@ -8,9 +8,11 @@ using UnityEngine;
 
 namespace RetroFPS.UI.HUD
 {
-    /// <summary>Renders prebuilt dash pips and quantized Counter-Verdict/hook readiness in reserved cells.</summary>
+    /// <summary>Renders dynamic Will pips (2..6) and quantized Counter-Verdict readiness in reserved cells.</summary>
     public sealed class AbilityHudView : MonoBehaviour
     {
+        private const int MaxWillPips = 6;
+
         [SerializeField] private HudConfig config;
         [SerializeField] private HudTheme theme;
         [SerializeField] private StringTable strings;
@@ -21,40 +23,35 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private UnityEngine.UI.Image parryFill, hookFill, activeChip;
         private PlayerMovement movement;
         private PlayerParryController parry;
-        private GothicShotgunWeapon shotgun;
         private UnityEngine.UI.Image[] pips;
-        private CooldownDisplayCache dashCache, parryCache, hookCache;
+        private RectTransform[] pipTransforms;
+        private CooldownDisplayCache dashCache, parryCache;
         private readonly char[] digits = new char[256];
-        private string ready, active, cooldown, success, hookReady, hookCooldown, dashFormat;
-        private int charges = -1, maximum = -1;
+        private string ready, active, cooldown, success, dashFormat;
+        private int charges = -1, maximum = -1, activePipCount;
         private float successUntil, dashFlashUntil;
         private bool reduceMotion, showingSuccess, dashTextDirty, stateTextDirty;
 
-        /// <summary>Creates exactly the authored number of pips before any recharge/dash event.</summary>
+        /// <summary>Creates the initial Will pips and retires the legacy hook cooldown cell.</summary>
         public void Initialize(PlayerMovement source, PlayerParryController counter)
         {
             movement = source; parry = counter;
             if (config == null || theme == null || strings == null) return;
             if (pipRoot != null) pipRoot.gameObject.SetActive(movement != null);
-            int count = movement != null ? Mathf.Max(0, movement.MaxDashCharges) : 0;
-            if (pips != null && pips.Length == count) return;
-            dashCache = new CooldownDisplayCache(config.CooldownFillSteps);
-            parryCache = new CooldownDisplayCache(config.CooldownFillSteps);
-            hookCache = new CooldownDisplayCache(config.CooldownFillSteps);
-            RefreshLanguage(GameSettings.Current.Language);
-            HudText.Prewarm(dashCurrent);
-            HudText.Prewarm(parryState, success); HudText.Prewarm(hookState, hookCooldown);
-            dashTextDirty = stateTextDirty = true;
-            pips = new UnityEngine.UI.Image[count];
-            for (int i = 0; i < count; i++)
+            RetireHookCell();
+            int count = movement != null ? Mathf.Clamp(movement.MaxDashCharges, 0, MaxWillPips) : 0;
+            if (dashCache == null)
             {
-                UnityEngine.UI.Image pip = Instantiate(pipTemplate, pipRoot);
-                pip.gameObject.SetActive(true);
-                // Fit authored N in the reserved cell; labels retain the complete numeric count.
-                float pitch = Mathf.Min(theme.AbilityGlyphSize.x + theme.PipGap, 104f / Mathf.Max(1, count));
-                Vector2 position = pip.rectTransform.anchoredPosition; position.x = i * pitch;
-                pip.rectTransform.anchoredPosition = position;
-                pips[i] = pip.transform.Find("Fill").GetComponent<UnityEngine.UI.Image>();
+                dashCache = new CooldownDisplayCache(config.CooldownFillSteps);
+                parryCache = new CooldownDisplayCache(config.CooldownFillSteps);
+                RefreshLanguage(GameSettings.Current.Language);
+                HudText.Prewarm(dashCurrent);
+                HudText.Prewarm(parryState, success);
+                dashTextDirty = stateTextDirty = true;
+            }
+            if (pips == null || activePipCount != count)
+            {
+                EnsurePipCapacity(count);
             }
             if (pipTemplate != null) pipTemplate.gameObject.SetActive(false);
         }
@@ -66,24 +63,27 @@ namespace RetroFPS.UI.HUD
             dashFormat = strings.Get("hud.dash.counter", language);
             ready = strings.Get("hud.parry.ready", language); active = strings.Get("hud.parry.active", language);
             cooldown = strings.Get("hud.parry.cooldown", language); success = strings.Get("hud.parry.success", language);
-            hookReady = strings.Get("hud.hook.ready", language); hookCooldown = strings.Get("hud.hook.cooldown", language);
             dashTextDirty = stateTextDirty = true;
             if (charges >= 0) SetDash(charges, maximum);
             if (showingSuccess && parryState != null) parryState.text = success;
             Poll();
         }
 
-        /// <summary>Sets a cached shotgun reference only on weapon changes.</summary>
-        public void SetWeapon(WeaponBase weapon) { shotgun = weapon as GothicShotgunWeapon; Poll(); }
+        /// <summary>Retained for HudBindings weapon-change compatibility; Meat Hook now consumes Will pips.</summary>
+        public void SetWeapon(WeaponBase weapon) { }
 
-        /// <summary>Snapshots charges without creating or moving any layout cells.</summary>
+        /// <summary>Snapshots Will charges and dynamically grows/activates pips (2..6) only when max changes.</summary>
         public void SetDash(int current, int max)
         {
-            if (!dashTextDirty && current == charges && max == maximum) return;
+            int clampedMax = Mathf.Clamp(max, 0, MaxWillPips);
+            if (!dashTextDirty && current == charges && clampedMax == maximum) return;
             dashTextDirty = false;
             if (charges >= 0 && current != charges && !reduceMotion) dashFlashUntil = GamePause.UnscaledTime + 0.12f;
-            charges = current; maximum = max;
-            HudText.Template(dashCurrent, dashFormat, current, max, digits);
+            bool maxChanged = clampedMax != maximum;
+            charges = current;
+            maximum = clampedMax;
+            if (maxChanged) EnsurePipCapacity(clampedMax);
+            HudText.Template(dashCurrent, dashFormat, current, clampedMax, digits);
             RenderPips();
         }
 
@@ -131,25 +131,74 @@ namespace RetroFPS.UI.HUD
                     if (parryFill != null) parryFill.color = parryCache.Active ? theme.MenuTheme.Focus : theme.MenuTheme.Text;
                 }
                 if (parryFill != null) parryFill.fillAmount = parryCache.Active ? 1f : parryCache.Fill;
-            }
-            bool hookChanged = hookCache.Update(shotgun != null ? 1f - shotgun.HookCooldownNormalized : 1f,
-                false, shotgun != null);
-            if (stateTextDirty || hookChanged)
-            {
-                if (hookCell != null) hookCell.alpha = shotgun != null ? 1f : 0f;
-                if (hookState != null) hookState.text = shotgun != null && shotgun.CanFireAlt ? hookReady : hookCooldown;
-                if (hookFill != null) hookFill.fillAmount = hookCache.Fill;
+                RetireHookCell();
             }
             stateTextDirty = false;
+        }
+
+        private void RetireHookCell()
+        {
+            if (hookCell == null) return;
+            hookCell.alpha = 0f;
+            if (hookCell.gameObject.activeSelf) hookCell.gameObject.SetActive(false);
+        }
+
+        private void EnsurePipCapacity(int targetMax)
+        {
+            activePipCount = Mathf.Clamp(targetMax, 0, MaxWillPips);
+            if (pipTemplate == null || pipRoot == null) return;
+            int existing = pips != null ? pips.Length : 0;
+            if (activePipCount > existing)
+            {
+                var nextPips = new UnityEngine.UI.Image[activePipCount];
+                var nextTransforms = new RectTransform[activePipCount];
+                for (int i = 0; i < existing; i++)
+                {
+                    nextPips[i] = pips[i];
+                    nextTransforms[i] = pipTransforms[i];
+                }
+                for (int i = existing; i < activePipCount; i++)
+                {
+                    UnityEngine.UI.Image pip = Instantiate(pipTemplate, pipRoot);
+                    nextTransforms[i] = pip.rectTransform;
+                    Transform fill = pip.transform.Find("Fill");
+                    nextPips[i] = fill != null ? fill.GetComponent<UnityEngine.UI.Image>() : pip;
+                }
+                pips = nextPips;
+                pipTransforms = nextTransforms;
+            }
+            if (pips == null || theme == null) return;
+            // Fit authored/dynamic N pips inside the reserved 128px Will cell without overlapping.
+            float basePitch = theme.AbilityGlyphSize.x + theme.PipGap;
+            float pitch = Mathf.Min(basePitch, 104f / Mathf.Max(1, activePipCount));
+            float scale = basePitch > 0f ? Mathf.Clamp(pitch / basePitch, 0.52f, 1f) : 1f;
+            Vector3 pipScale = new Vector3(scale, scale, 1f);
+            for (int i = 0; i < pips.Length; i++)
+            {
+                RectTransform pipTransform = pipTransforms[i];
+                if (pipTransform == null) continue;
+                bool activePip = i < activePipCount;
+                if (pipTransform.gameObject.activeSelf != activePip) pipTransform.gameObject.SetActive(activePip);
+                if (activePip)
+                {
+                    Vector2 position = pipTransform.anchoredPosition;
+                    position.x = i * pitch;
+                    pipTransform.anchoredPosition = position;
+                    pipTransform.localScale = pipScale;
+                }
+            }
         }
 
         private void RenderPips()
         {
             if (pips == null || theme == null) return;
-            for (int i = 0; i < pips.Length; i++)
+            Color tint = !reduceMotion && dashFlashUntil > GamePause.UnscaledTime ? theme.MenuTheme.Focus : theme.MenuTheme.Text;
+            int count = Mathf.Min(activePipCount, pips.Length);
+            for (int i = 0; i < count; i++)
             {
+                if (pips[i] == null) continue;
                 pips[i].fillAmount = i < charges ? 1f : i == charges && charges < maximum && dashCache != null ? dashCache.Fill : 0f;
-                pips[i].color = !reduceMotion && dashFlashUntil > GamePause.UnscaledTime ? theme.MenuTheme.Focus : theme.MenuTheme.Text;
+                pips[i].color = tint;
             }
         }
     }

@@ -59,6 +59,7 @@ Assets/
 │   ├── MainMenu.unity                 # [Index 0] Ana menü
 │   ├── SampleScene.unity              # [Index 1] Test / geliştirme sahnesi
 │   ├── TestLevel_Gauntlet.unity       # [Index 2] Gauntlet & Yargıç (Judge) boss arenası (+ lightmap klasörü)
+│   ├── ProceduralTower.unity          # Prosedürel Kule sahnesi (TowerDirector + RuntimeNavMeshBaker)
 │   ├── Araf.unity                     # [Index 3] Modüler Araf labirenti ve yüzen adalar
 │   └── mert_level.unity               # [Index 4] Ekip sandbox / seviye sahnesi
 ├── Settings/                          # URP Pipeline, Renderer ve default post-process profilleri (7 .asset)
@@ -112,6 +113,7 @@ Assets/_Project/Data/
 ├── Rendering/
 │   ├── Lighting/                 # New Lighting Settings.lighting (TestLevel_Gauntlet ışık ayarı)
 │   └── PostFx/                   # PostFxConfig_Default + 6 Volume profili (Base, Araf, Boss, BossPhase2, LowHealth, Death)
+├── Tower/                        # TowerModuleCatalog_Default.asset (prosedürel kule modül kataloğu)
 ├── UI/                           # MenuTheme_KanVeKemik, HudTheme_KanVeKemik, HudConfig_Default,
 │                                 # StringTable_{MainMenu,CombatHud}_tr, MainMenu_DynamicFallback (6 .asset)
 └── Waves/                        # WaveSet_Gauntlet_*, WaveSet_Room02_*, WaveSetPool_Gauntlet (6 .asset)
@@ -136,6 +138,7 @@ Assets/_Project/Prefabs/
 ├── Player/                       # Player.prefab (iç içe CombatHud, PauseMenu, PostFx_Rig içerir)
 ├── Rendering/                    # PostFx_Rig.prefab
 ├── Systems/                      # CombatSystems.prefab, RunDirector.prefab
+├── Tower/                        # 15 modüler kule prefab'ı (Entrance, Transitions, Arenas, SideRooms, Boss, Kit)
 └── UI/
     ├── CombatHud/                # CombatHud.prefab
     ├── MainMenu/                 # Ana menü ve satır prefab'ları (8 .prefab)
@@ -175,6 +178,7 @@ Assets/_Project/Scripts/
 │   ├── Cards/                    # Lanet/Lütuf kartları, sunak ve envanter (8 .cs)
 │   └── Labyrinth/                # Labirent üretimi ve direktörü (28 .cs)
 │       └── Dungeon/              # Modüler soket tabanlı zindan üreticisi (7 .cs)
+├── Tower/                        # [RetroFPS.Run.Tower] Prosedürel kule üretimi, soketler ve TowerDirector (8 .cs)
 ├── UI/                           # CrosshairHUD (1 .cs)
 │   ├── HUD/                      # [RetroFPS.HUD.asmdef] Data (1), Logic (8), Views (16)
 │   ├── Menu/                     # [RetroFPS.Menu.asmdef] Data (3), Logic (8), Views (12)

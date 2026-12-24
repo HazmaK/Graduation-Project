@@ -94,9 +94,10 @@ namespace RetroFPS.Stats
             Changed();
         }
 
-        /// <summary>Applies flat, additive percentage, then multiplicative adjustments, clamped at zero.</summary>
+        /// <summary>Applies flat, percentage and multiplicative adjustments, then ratio bounds for positive bases.</summary>
         public float Evaluate(StatId stat, float baseValue)
         {
+            if (float.IsNaN(baseValue) || float.IsInfinity(baseValue)) return 0f;
             float flat = 0f;
             float percent = 0f;
             float multiply = 1f;
@@ -111,7 +112,33 @@ namespace RetroFPS.Stats
                     case StatOp.Multiply: multiply *= modifier.Value; break;
                 }
             }
-            return Math.Max(0f, (baseValue + flat) * Math.Max(0f, 1f + percent) * multiply);
+            float raw = (baseValue + flat) * Math.Max(0f, 1f + percent) * multiply;
+            if (float.IsNaN(raw) || raw <= 0f) raw = 0f;
+            if (baseValue <= 0f) return float.IsInfinity(raw) ? 0f : raw;
+            GetRatioBounds(stat, out float minRatio, out float maxRatio);
+            return Math.Max(baseValue * minRatio, Math.Min(baseValue * maxRatio, raw));
+        }
+
+        /// <summary>Returns the base-relative safety bounds; unknown identifiers retain the nonnegative raw value.</summary>
+        public static void GetRatioBounds(StatId stat, out float minRatio, out float maxRatio)
+        {
+            switch (stat)
+            {
+                case StatId.DamageDealt: minRatio = 0.60f; maxRatio = 2.00f; return;
+                case StatId.MeleeDamage: minRatio = 0.60f; maxRatio = 2.25f; return;
+                case StatId.FireRate: minRatio = 0.65f; maxRatio = 1.75f; return;
+                case StatId.MoveSpeed: minRatio = 0.80f; maxRatio = 1.45f; return;
+                case StatId.DashRechargeTime: minRatio = 0.45f; maxRatio = 1.60f; return;
+                case StatId.MaxHealth: minRatio = 0.55f; maxRatio = 1.80f; return;
+                case StatId.DamageTaken: minRatio = 0.55f; maxRatio = 1.85f; return;
+                case StatId.HealReceived:
+                case StatId.HarvestHeal: minRatio = 0.35f; maxRatio = 2.25f; return;
+                case StatId.OrbDropChance: minRatio = 0.00f; maxRatio = 2.00f; return;
+                case StatId.AmmoPickupAmount: minRatio = 0.50f; maxRatio = 2.00f; return;
+                case StatId.OverhealCap: minRatio = 1.00f; maxRatio = 2.00f; return;
+                case StatId.MaxEnergy: minRatio = 0.66f; maxRatio = 2.0f; return;
+                default: minRatio = 0f; maxRatio = float.PositiveInfinity; return;
+            }
         }
 
         private bool Matches(StatCondition condition)

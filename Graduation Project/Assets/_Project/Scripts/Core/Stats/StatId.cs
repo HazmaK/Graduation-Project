@@ -26,13 +26,15 @@ namespace RetroFPS.Stats
         /// <summary>Ammo supplied by pickups.</summary>
         AmmoPickupAmount = 10,
         /// <summary>Overheal limit.</summary>
-        OverhealCap = 11
+        OverhealCap = 11,
+        /// <summary>Maximum shared Will pips.</summary>
+        MaxEnergy = 12
     }
 
     /// <summary>Bounds for the stat identifiers.</summary>
     public static class StatIds
     {
         /// <summary>Number of supported statistics.</summary>
-        public const int Count = 12;
+        public const int Count = 13;
     }
 }

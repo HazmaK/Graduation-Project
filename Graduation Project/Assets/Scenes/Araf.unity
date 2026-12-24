@@ -180,6 +180,8 @@ MonoBehaviour:
   stingSource: {fileID: 632644194}
   awakeningSting: {fileID: 8300000, guid: d8d8d200f84204641b134d098c662e16, type: 3}
   fogLerpSeconds: 3
+  arafAmbientLight: {r: 0.21, g: 0.2, b: 0.26, a: 1}
+  arafFarClipPlane: 450
 --- !u!82 &632644194
 AudioSource:
   m_ObjectHideFlags: 0

@@ -19,22 +19,24 @@ MonoBehaviour:
   flavorKey: hud.card.red_hour.flavor
   accentColor: {r: 0.88, g: 0.66, b: 0.3, a: 1}
   rarity: 2
+  archetype: 0
+  requiresUnlock: 0
   modifiers:
   - stat: 2
     op: 0
-    value: 0.5
+    value: 0.32
     condition: 0
   - stat: 1
     op: 0
-    value: 0.5
+    value: 0.4
     condition: 0
   - stat: 3
     op: 0
-    value: 0.15
+    value: 0.12
     condition: 0
   - stat: 7
     op: 0
-    value: -0.25
+    value: -0.22
     condition: 0
   - stat: 9
     op: 1

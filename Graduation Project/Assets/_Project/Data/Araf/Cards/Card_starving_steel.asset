@@ -19,6 +19,8 @@ MonoBehaviour:
   flavorKey: hud.card.starving_steel.flavor
   accentColor: {r: 0.24, g: 0.48, b: 0.88, a: 1}
   rarity: 1
+  archetype: 0
+  requiresUnlock: 0
   modifiers:
   - stat: 1
     op: 0

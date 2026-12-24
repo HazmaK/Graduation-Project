@@ -2,6 +2,8 @@ using UnityEngine;
 using RetroFPS.Stats;
 using RetroFPS.Combat;
 using RetroFPS.UI;
+using RetroFPS.Meta;
+using RetroFPS.Run.Cards;
 
 namespace RetroFPS.Weapons
 {
@@ -19,12 +21,13 @@ namespace RetroFPS.Weapons
         [Header("Meat Hook")]
         [SerializeField] private float hookRange = 32f;
         [SerializeField] private float hookPullSpeed = 29f;
-        [SerializeField] private float hookCooldown = 0.85f;
+        [SerializeField] private float hookCooldown = 0.30f;
         [SerializeField] private float hookImpactDamage = 10f;
         [SerializeField] private Transform hookFirePoint;
 
         private float _primaryCooldownTimer;
         private float _altCooldownTimer;
+        private float _hookLockoutDuration;
         private LineRenderer _chainLine;
         private Material _chainMaterial;
         private PlayerMovement _movement;
@@ -50,9 +53,13 @@ namespace RetroFPS.Weapons
         public override int PrimaryAmmoCost => 2;
         public override int AltAmmoCost => 0;
         public override bool CanFirePrimary => _primaryCooldownTimer <= 0f;
-        public override bool CanFireAlt => _altCooldownTimer <= 0f;
+        public override bool CanFireAlt => (_movement != null && _movement.IsGrappling)
+            || (_altCooldownTimer <= 0f && HasEnergy(1));
         /// <summary>Remaining hook cooldown fraction; zero is ready.</summary>
-        public float HookCooldownNormalized => hookCooldown <= 0f ? 0f : Mathf.Clamp01(_altCooldownTimer / (hookCooldown / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f))));
+        public float HookCooldownNormalized => _hookLockoutDuration <= 0f ? 0f : Mathf.Clamp01(_altCooldownTimer / _hookLockoutDuration);
+        private bool HasSunderHook => MetaRuntime.Profile.IsRuneEquipped(WeaponRuneId.ShotgunSunderHook);
+        private float HookCooldownSeconds => (hookCooldown + (HasSunderHook ? 0.30f : 0f))
+            / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
 
         private void Awake()
         {
@@ -100,10 +107,16 @@ namespace RetroFPS.Weapons
             _chainLine.sharedMaterial = _chainMaterial;
         }
 
+        /// <inheritdoc/>
+        public override void TickHolstered(float deltaTime)
+        {
+            _primaryCooldownTimer = Mathf.Max(0f, _primaryCooldownTimer - deltaTime);
+            _altCooldownTimer = Mathf.Max(0f, _altCooldownTimer - deltaTime);
+        }
+
         public override void Tick(float deltaTime)
         {
-            if (_primaryCooldownTimer > 0f) _primaryCooldownTimer -= deltaTime;
-            if (_altCooldownTimer > 0f) _altCooldownTimer -= deltaTime;
+            TickHolstered(deltaTime);
             if (_chainLine == null) return;
             bool grappling = _movement != null && _movement.IsGrappling;
             _chainLine.enabled = grappling;
@@ -134,11 +147,15 @@ namespace RetroFPS.Weapons
             _wallImpactCount = 0;
             _blastHit = false;
             _blastAnyCrit = false;
+            bool boost = MetaRuntime.Profile.IsRuneEquipped(WeaponRuneId.ShotgunRecoilBoost);
+            float spread = spreadAngle * (boost ? 1.15f : 1f) * Mathf.Deg2Rad;
+            float pelletDamage = damagePerPellet * PlayerStats.Get(StatId.DamageDealt, 1f)
+                * WeaponController.GetBriefEmberMultiplier();
 
             // Resolve all pellet rays before applying accumulated damage.
             for (int i = 0; i < pelletCount; i++)
             {
-                Vector2 circle = Random.insideUnitCircle * (spreadAngle * Mathf.Deg2Rad);
+                Vector2 circle = Random.insideUnitCircle * spread;
                 Vector3 direction = (camForward + camRight * circle.x + camUp * circle.y).normalized;
                 Vector3 endPos = startPos + direction * range;
                 Vector3 origin = cam.transform.position + direction * 0.35f;
@@ -146,7 +163,7 @@ namespace RetroFPS.Weapons
                     && !hit.collider.transform.IsChildOf(transform.root))
                 {
                     endPos = hit.point;
-                    AccumulatePellet(hit, damagePerPellet * PlayerStats.Get(StatId.DamageDealt, 1f));
+                    AccumulatePellet(hit, pelletDamage);
                 }
                 if (i % 3 == 0 && CombatVFXManager.Instance != null)
                     CombatVFXManager.Instance.SpawnBulletTracer(startPos, endPos, new Color(1f, 0.65f, 0.15f));
@@ -162,7 +179,7 @@ namespace RetroFPS.Weapons
             // AddImpulse kanca sırasında yok sayılır: önce kancayı bırak, sonra geri tepmeyi uygula.
             if (_movement != null && _movement.IsGrappling) _movement.StopGrapple(true);
             if (_movement != null && !_movement.IsGrounded)
-                _movement.AddImpulse(-camForward * airborneKnockback);
+                _movement.AddImpulse(-camForward * airborneKnockback * (boost ? 1.65f : 1f));
             if (Viewmodel != null) Viewmodel.AddRecoil(0.24f, 16f, 4f);
             if (_look != null)
             {
@@ -215,35 +232,51 @@ namespace RetroFPS.Weapons
             _blastNormals[index] = hit.normal;
         }
 
-        private static void ApplyBlastTarget(IDamageable target, float damage, float displayDamage,
+        private void ApplyBlastTarget(IDamageable target, float damage, float displayDamage,
             Vector3 point, Vector3 normal, bool crit)
         {
+            IDamageable root = MechanicalCardEffects.RootTarget(target);
+            IEncounterEnemy enemy = root as IEncounterEnemy;
+            bool wasMarked = enemy != null && enemy.IsAlive && SunderMarks.GetMultiplier(root) > 1f;
             // Hitbox multiplies the raw sum exactly once.
             target.TakeDamage(damage, point, normal, crit);
+            if (wasMarked && !enemy.IsAlive)
+                MechanicalCardEffects.OnSunderKill(root, point, transform.root);
             if (DamageNumberSystem.Instance != null)
                 DamageNumberSystem.Instance.SpawnDamageNumber(point, displayDamage, crit);
+        }
+
+        private void StartHookLockout(float duration)
+        {
+            _hookLockoutDuration = _altCooldownTimer = duration;
         }
 
         public override void FireAlt()
         {
             Camera cam = PlayerCamera;
-            if (cam == null || _movement == null || !CanFireAlt) return;
+            if (_movement == null || !CanFireAlt) return;
             if (_movement.IsGrappling)
             {
                 _movement.StopGrapple(true);
-                _altCooldownTimer = 0.35f / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
+                StartHookLockout(0.25f);
                 return;
             }
-            _altCooldownTimer = hookCooldown / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
+            if (cam == null) return;
             if (_look != null) _look.AddViewPunch(0.8f, 0f);
             if (TryFindEnemyHookTarget(cam, out RaycastHit hit, out IDamageable damageable,
                 out IStunnable stunnable, out Transform enemyTransform))
             {
+                if (!TryConsumeEnergy(1)) return;
+                StartHookLockout(HookCooldownSeconds);
                 if (stunnable != null) stunnable.Stun(1.5f, Vector3.zero);
                 if (damageable != null)
                 {
-                    float hookDamage = ApplySunderDamage(damageable, hookImpactDamage * PlayerStats.Get(StatId.DamageDealt, 1f));
+                    float hookDamage = ApplySunderDamage(damageable, hookImpactDamage
+                        * PlayerStats.Get(StatId.DamageDealt, 1f) * WeaponController.GetBriefEmberMultiplier());
                     damageable.TakeDamage(hookDamage, hit.point, hit.normal, false);
+                    IDamageable root = MechanicalCardEffects.RootTarget(damageable);
+                    if (HasSunderHook && root is IEncounterEnemy enemy && enemy.IsAlive)
+                        SunderMarks.Apply(root, enemyTransform, 3f, 1.25f);
                     NotifyHit(false);
                     if (DamageNumberSystem.Instance != null)
                         DamageNumberSystem.Instance.SpawnDamageNumber(hit.point, hookDamage, false);
@@ -253,7 +286,11 @@ namespace RetroFPS.Weapons
                 if (Viewmodel != null) Viewmodel.AddRecoil(0.08f, 6f, 1.5f);
                 if (_look != null) _look.AddTrauma(0.12f);
             }
-            else if (CombatAudio.Instance != null) CombatAudio.Instance.PlayGrappleLaunch();
+            else
+            {
+                StartHookLockout(0.30f);
+                if (CombatAudio.Instance != null) CombatAudio.Instance.PlayGrappleLaunch();
+            }
         }
 
         private bool TryFindEnemyHookTarget(Camera cam, out RaycastHit bestHit,
@@ -322,7 +359,7 @@ namespace RetroFPS.Weapons
         {
             base.OnUnequip();
             if (_chainLine != null) _chainLine.enabled = false;
-            if (_movement != null && _movement.IsGrappling) _movement.StopGrapple(false);
+            if (_movement != null && _movement.IsGrappling) _movement.StopGrapple(true);
         }
 
         private void OnDestroy()

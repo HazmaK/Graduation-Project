@@ -53,12 +53,14 @@ MonoBehaviour:
   eventSystem: {fileID: 0}
   rootGroup: {fileID: 0}
   settingsGroup: {fileID: 0}
+  altarGroup: {fileID: 0}
   dimGroup: {fileID: 0}
   rootItems: []
   settingsItems: []
   quitDialog: {fileID: 0}
   revertDialog: {fileID: 0}
   settingsPanel: {fileID: 0}
+  altarPanel: {fileID: 0}
   fader: {fileID: 0}
   versionLabel: {fileID: 0}
   loadError: {fileID: 0}

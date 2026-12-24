@@ -34,6 +34,7 @@ flowchart LR
 
     subgraph CONTROLLERS["Oyuncu Motoru"]
         PM["PlayerMovement\nCharacterController"]
+        PE["PlayerEnergy\nEnergyPool (Will / İRADE)"]
         PL["PlayerLook\nCamera Root"]
         PH["PlayerHealth\nIDamageable"]
         PP["PlayerParryController\nKarşı Hüküm"]
@@ -46,6 +47,7 @@ flowchart LR
     LookAction --> PL
     ParryAction --> PP
     
+    PM <-->|TryConsume / OnEnergyChanged| PE
     PM -->|Hız ve Durum Verisi| PL
     PM -.->|OnJumped / OnLanded / OnDashStarted / OnSlideStarted| PCF
     PCF -->|Position/RotationOffset| PL
@@ -106,6 +108,13 @@ flowchart LR
 ### 5. `PlayerDebugHUD.cs` (Performans ve Hız Göstergesi)
 - **Konum:** `Assets/_Project/Scripts/Player/PlayerDebugHUD.cs`
 - **Anlık Telemetri:** Oyuncunun yatay hızını (u/s), mevcut hareket durumunu (Grounded, Air, Sliding, Dashing) ve anlık FPS değerini sıfır bellek tahsisli pre-cached string'ler ile ekrana yansıtır.
+
+### 6. `PlayerEnergy.cs` & `EnergyPool` (Birleşik İrade / Will Kaynağı)
+- **Konum:** `Assets/_Project/Scripts/Core/Energy/EnergyPool.cs` (Saf C# POCO, sıfır GC) ve `Assets/_Project/Scripts/Player/PlayerEnergy.cs` (`MonoBehaviour`).
+- **Birleşik Ekonomi:** Dash ve üç silahın tüm Sağ Tık (Alt-Fire) yetenekleri tek bir pip tabanlı **İrade (Will)** havuzundan (`BaseMax = 3`, aralık `[2, 6]`, sıralı dolum `1.7f` sn/pip) beslenir.
+- **Stat Entegrasyonu:** Maksimum kapasite `StatId.MaxEnergy` (`12`, aralık `[2, 6]`) ile, dolum süresi ise `StatId.DashRechargeTime` (`4`) ile ölçeklenir.
+- **`PlayerMovement` & HUD Köprüsü:** `PlayerMovement` bileşeni `Awake()`'te `PlayerEnergy`'yi önbellekler (yoksa ekler), `TryDash()` üzerinden `1` İrade harcar ve `OnEnergyChanged` olayını `OnDashChargesChanged` üzerinden `HudBindings` / `AbilityHudView` (`2..6` dinamik pip, `İRADE {0}/{1}` / `WILL {0}/{1}`) tarafına iletir.
+- **Meta & Kart Etkileri:** `Wind Step` Lv1 dolumu `-12%` azaltır, Lv2 başarılı parry'de `+1` İrade iade eder, Lv3 `+1` Maks. İrade (`4` pip) verir. `mercury_step` (`+1` Maks. İrade) ve `hollow_saint` (`+1` Maks. İrade, `DashRechargeTime * 0.75`) `StatId.MaxEnergy` kullanır.
 
 ---
 

@@ -43,6 +43,8 @@ namespace RetroFPS.Weapons
         public void ResetLungeCooldown(float cooldown)
             => _lungeCooldown = Math.Max(0f, cooldown);
 
+        public void ResetLungeCooldownImmediate() => _lungeCooldown = 0f;
+
         /// <summary>Starts only slam recovery and snapshots its height cap before landing clears the airtime marker.</summary>
         public void StartSlam(float cooldown, bool isLunging)
         {

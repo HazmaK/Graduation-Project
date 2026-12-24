@@ -38,9 +38,18 @@ namespace RetroFPS.Pause
             || (service != null && service.IsLeaving)
             || (runDirector != null && runDirector.IsSceneLoadInProgress);
         /// <summary>Fresh primitive eligibility, independent of whether the menu is already open.</summary>
-        public bool CanPause => EvaluateEligibility(gameplayScene, player != null && !player.IsDead,
-            trueDeathOpen, RunEvents.IsCardOfferOpen, RunEvents.IsFloorSummaryOpen, IsSceneLoadInProgress, runDirector != null && runDirector.IsTransitioning,
-            run != null, phase);
+        public bool CanPause
+        {
+            get
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (Dev.DevCheatsState.IsPanelOpen) return false;
+#endif
+                return EvaluateEligibility(gameplayScene, player != null && !player.IsDead,
+                    trueDeathOpen, RunEvents.IsCardOfferOpen || RunEvents.IsAltarModalOpen || RunEvents.IsPurifyShrineOpen, RunEvents.IsFloorSummaryOpen, IsSceneLoadInProgress, runDirector != null && runDirector.IsTransitioning,
+                    run != null, phase);
+            }
+        }
         /// <summary>Raised after load/preflight failure has restored visible pause ownership.</summary>
         public event Action SceneLeaveFailed;
 
@@ -115,7 +124,7 @@ namespace RetroFPS.Pause
                 if (ReferenceEquals(GamePause.Service, service)) GamePause.SetService(null);
                 // An exclusive modal torn down after this runtime holds a service that wraps ours; drop it so the
                 // next scene's OnEnable never sees a foreign owner (the modal's own Close tolerates this).
-                else if (GamePause.Service != null && (RunEvents.IsCardOfferOpen || RunEvents.IsFloorSummaryOpen)) GamePause.SetService(null);
+                else if (GamePause.Service != null && (RunEvents.IsCardOfferOpen || RunEvents.IsFloorSummaryOpen || RunEvents.IsAltarModalOpen || RunEvents.IsPurifyShrineOpen)) GamePause.SetService(null);
             }
             ownsService = false;
         }
@@ -208,8 +217,11 @@ namespace RetroFPS.Pause
         public bool TryPause()
         {
             if (!ownsService) return false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Dev.DevCheatsState.IsPanelOpen) return false;
+#endif
             return service.TryPause(gameplayScene, player != null && !player.IsDead, trueDeathOpen,
-                IsSceneLoadInProgress, !RunEvents.IsCardOfferOpen && !RunEvents.IsFloorSummaryOpen && (runDirector == null || !runDirector.IsTransitioning)
+                IsSceneLoadInProgress, !RunEvents.IsCardOfferOpen && !RunEvents.IsFloorSummaryOpen && !RunEvents.IsAltarModalOpen && !RunEvents.IsPurifyShrineOpen && (runDirector == null || !runDirector.IsTransitioning)
                     && (run == null || phase == RunPhase.Tower || phase == RunPhase.InAraf));
         }
 

@@ -3,14 +3,14 @@ using System;
 namespace RetroFPS.UI.Menu
 {
     /// <summary>The menu's mutually exclusive input contexts.</summary>
-    public enum MainMenuState { FirstLoad, Root, Settings, RevertPrompt, QuitConfirm, Loading }
+    public enum MainMenuState { FirstLoad, Root, Settings, RevertPrompt, QuitConfirm, Loading, Altar }
     /// <summary>Logical focus destinations; views map them to selectable objects.</summary>
-    public enum MenuFocusTarget { None, Start, Settings, Quit, MasterVolume, WindowMode, Resolution, Revert, No, Language, NewRun }
+    public enum MenuFocusTarget { None, Start, Settings, Quit, MasterVolume, WindowMode, Resolution, Revert, No, Language, NewRun, Altar, AltarFirstUpgrade }
 
     /// <summary>Caller-driven menu logic. Accepted buttons act after their 80 ms press feedback.</summary>
     public sealed class MainMenuStateMachine
     {
-        private enum Pending { None, Settings, Quit, Start, Back, Keep, Revert, ConfirmQuit }
+        private enum Pending { None, Settings, Quit, Start, Back, Keep, Revert, ConfirmQuit, Altar }
         private readonly float firstLoadSeconds;
         private readonly float pressSeconds;
         private readonly string sceneName;
@@ -62,6 +62,7 @@ namespace RetroFPS.UI.Menu
             switch (action)
             {
                 case Pending.Settings: Change(MainMenuState.Settings, MenuFocusTarget.Language); break;
+                case Pending.Altar: Change(MainMenuState.Altar, MenuFocusTarget.AltarFirstUpgrade); break;
                 case Pending.Quit: Change(MainMenuState.QuitConfirm, MenuFocusTarget.No); break;
                 case Pending.Start:
                     HasLoadError = false;
@@ -71,6 +72,7 @@ namespace RetroFPS.UI.Menu
                 case Pending.Back:
                     if (State == MainMenuState.Settings) Change(MainMenuState.Root, MenuFocusTarget.Settings);
                     else if (State == MainMenuState.QuitConfirm) Change(MainMenuState.Root, MenuFocusTarget.Quit);
+                    else if (State == MainMenuState.Altar) Change(MainMenuState.Root, MenuFocusTarget.Altar);
                     else ResolveDisplay(false);
                     break;
                 case Pending.Keep: ResolveDisplay(true); break;
@@ -80,6 +82,8 @@ namespace RetroFPS.UI.Menu
         }
         /// <summary>Requests AYARLAR from the root.</summary>
         public bool OpenSettings() => Queue(Pending.Settings, MainMenuState.Root);
+        /// <summary>Requests KEFARET SUNAĞI from the root.</summary>
+        public bool OpenAltar() => Queue(Pending.Altar, MainMenuState.Root);
         /// <summary>Requests ÇIKIŞ from the root, defaulting to HAYIR.</summary>
         public bool OpenQuitConfirm() => Queue(Pending.Quit, MainMenuState.Root);
         /// <summary>Requests one gameplay start after the press feedback.</summary>
@@ -89,7 +93,7 @@ namespace RetroFPS.UI.Menu
         /// <summary>Requests Back; root and locked contexts are no-ops.</summary>
         public bool Back()
         {
-            if (State != MainMenuState.Settings && State != MainMenuState.QuitConfirm && State != MainMenuState.RevertPrompt) return false;
+            if (State != MainMenuState.Settings && State != MainMenuState.QuitConfirm && State != MainMenuState.RevertPrompt && State != MainMenuState.Altar) return false;
             return Queue(Pending.Back, State);
         }
         /// <summary>Opens a display prompt, superseding a pending Settings press and remembering its row.</summary>

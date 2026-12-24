@@ -31,7 +31,9 @@ flowchart TD
     Kule -->|"Gerçek Ölüm"| Silinir["RunState yeniden oluşur (sahne reload)\nKartlar ve modifier'lar silinir"]
 ```
 
-- **Bulma:** Kart yalnızca Araf labirentinde, temizlenmiş bir **Combat** veya **Ambush** odasının içinde spawn olan sunakta bulunur. Kule tarafında kart kaynağı yoktur.
+- **Bulma:** Araf'ta temizlenen **Combat** ve **Ambush** odaları ile Kule'de sunak bileşeni bağlanmış karşılaşmalar kart teklif edebilir.
+- **Kule kurulumu:** Kule sahnesi aktifken `RetroFPS/Wire Tower Card Altars` komutu tüm `WaveSpawnDirector` nesnelerine `TowerRoomCardAltarSpawner` bağlar. `CardCatalog_Default.asset` ve `CardAltar.prefab` otomatik atanır. Komut elle çalıştırılır ve sahneyi kaydetmez.
+- **Konum:** Varsa `spawnAnchor`, yoksa bileşenin konumu kullanılır. `GameLayers.GroundMask` ile aşağı taramada en yakın zemin seçilir. Zemin bulunamazsa başlangıç konumu korunur.
 - **Seçme:** `CardOfferView` oyunu dondurur (`Time.timeScale = 0`); seçim, 400 ms'lik bir koruma süresinden sonra aktif olur.
 - **Etki:** Seçilen kartın modifier'ları `CardInventory.TryAcquire` ile tek batch içinde `StatSheet`'e eklenir. Kart ve modifier'ları aynı anda ya tamamı ya hiç eklenir.
 - **Kuleye dönüş:** Aynı `RunState` kullanıldığı için kartlar Araf'tan kaçıştan sonra da geçerlidir.
@@ -43,10 +45,11 @@ flowchart TD
 
 | Karar | Uygulama |
 | :--- | :--- |
-| Sunak kaynağı | Yalnızca temizlenen **Combat** ve **Ambush** odaları sunak üretir (`ArafLabyrinthDirector.HandleRoomCleared`). Diğer oda tipleri üretmez. |
-| Teklif limiti | Run başına en fazla **2** teklif (`CardOfferRoller.MaxOffersPerVisit = 2`). Sayaç `RunState.CardOffers` üzerindedir; Araf ziyareti başına sıfırlanmaz. |
-| Teklif içeriği | Her teklif **2 kart** gösterir; oyuncu birini seçer veya **Reddet** seçeneğini kullanır. Tek kart kalmışsa teklif tek kartla açılabilir. |
-| Tekrar | Aynı teklif içinde ve oyuncunun zaten sahip olduğu kartlar tekrar edilmez (`CardOfferRoller`, reservoir sampling ile eşit olasılık). |
+| Sunak kaynağı | Araf'ta `ArafLabyrinthDirector.HandleRoomCleared`, Kule'de `WaveSpawnDirector.OnEncounterCompleted`. |
+| Teklif limiti | Kule'de karşılaşma başına bir sunak. `TryRollTower` görülen kartları Araf ile paylaşır ve Araf'ın `OffersMade` sayacını artırmaz. Araf limiti `ConfigureVisit` ile belirlenir. |
+| Teklif içeriği | `RunState(seed)` iki kart ve sıfır yenileme ile başlar. `RunDirector.Awake`, `ConfigureMeta` ile Fate Dice seviyesine göre en çok üç kart ve iki yenileme tanımlar. Kalan kart sayısı daha azsa teklif küçülür. |
+| Tekrar | Kule, Araf ve yenilemeler aynı görülmüş kimlikleri kullanır. İki seçenek için sınır 24, üç seçenek için 36 kimliktir. Sahip olunan kartlar elenir. Her çekiliş nadirlik ağırlıklarını kullanır. |
+| Yenileme | `ArafCardAltar`, katalog ve nadirlik çarpanlarını saklar. `RunEvents.TryRerollCurrentOffer` yalnızca yeni kart bulunduğunda bir hak harcar ve `OnCardOfferRerolled` gönderir. Araf teklif sayacı değişmez. |
 | Modal | Donmuş (`timeScale = 0`), exclusive pause servisi ile; açılışta sopa/tuş girdisi bekletilir. |
 | Kart kapasitesi | En fazla **16** kart (`CardInventory.MaxCards`). |
 | Stat hedefleri | Yalnızca oyuncu statları (`StatId`). Düşman statları katmanda yoktur. |
@@ -143,8 +146,10 @@ Her kartın lokalize anahtarları `hud.card.<id>.name`, `.boon`, `.curse`, `.fla
 | `CardOfferRoller` | POCO / `Run/Cards/` | Teklif zarı; `RunStream.ArafCards` ile, tekrar etmeden. |
 | `CardInventory` | POCO / `Run/Cards/` | Sahip olunan kartlar (16), `TryAcquire` ile modifier ekleme. |
 | `ArafCardAltar` | MonoBehaviour / `Run/Cards/` | Trigger ile teklifi açar; tek kullanımlık. |
+| `TowerRoomCardAltarSpawner` | MonoBehaviour / `Run/Cards/` | Yalnızca `RunPhase.Tower` evresinde teklif üretir. Common, Rare ve Relic ağırlık çarpanları sırasıyla 1, 0.5 ve 0'dır. Yeni karşılaşma başlayınca sunak hakkı yenilenir. |
 | `RunState` | POCO / `Run/RunState.cs` | `Stats`, `Cards`, `CardOffers` üyelerini tutar. |
-| `RunDirector` | MonoBehaviour / `Run/RunDirector.cs` | `RunState`'i Awake'te oluşturur, `PlayerStats.SetCurrent` ile bağlar, OnDestroy'da temizler. |
+| `RunDirector` | MonoBehaviour / `Run/RunDirector.cs` | Profilin can ve atılma değiştiricilerini koşu başında uygular. Oda, mühür, boss ve öldürme kayıtlarından hesaplanan ödülü ilk zaferde veya gerçek ölüm bildiriminden önce bir kez verir. `RunRecord.LastShardsAwarded` sonucu saklar. |
+| `MetaRuntime.Profile` | `Core/Meta/` | Wind Step atılma dolumunu ve savuşturma iadesini, Blood Vein azami canı ve fazla can kaybını etkiler. Keen Verdict savuşturma süresini, iyileştirmeyi ve her iki yansıtma yolunun hasarını artırır. Araf Resilience yara cezasını azaltır ve mühür alındığında can verir. |
 | `RunEvents` | statik / `Run/RunEvents.cs` | Kart olayları ve `ResolveCardOffer`. |
 | `ArafLabyrinthDirector` | MonoBehaviour / `Run/Labyrinth/` | Temizlenen Combat/Ambush odasına sunak yerleştirir (`cardCatalog`, `cardAltarPrefab`). |
 | `CardOfferView` | MonoBehaviour / `UI/HUD/Views/` | Modal: girdi, geri sayım, dondurma, metin. |
@@ -253,7 +258,7 @@ Sıra önemlidir:
 - Tam oyun boyunca boşta (idle) GC kontrolü yapılmadı.
 - Kart sayıları ilk geçiş ayarıdır (first-pass tuning), dengeleme yapılmadı.
 - Kazanım banner'ı kod varsayılanına göre 1.8 s tutulur (`HudConfig.bannerHoldMs = 1800`), üstüne 150 ms giriş ve 300 ms çıkış fade eklenir.
-- Kule tarafında kart kaynağı yok; kartlar yalnızca Araf sunaklarından çıkar.
+- Kule sahnesinde sunakların çalışması için bağlama komutunun çalıştırılması ve sahnenin kaydedilmesi gerekir.
 - Düşman statları katmanda yok; düşmanlar `StatSheet`'ten etkilenmez.
 - Olay tabanlı tetikleyiciler (ör. "X olduğunda kart etkisi") henüz yok.
 

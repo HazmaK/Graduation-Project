@@ -83,7 +83,7 @@ flowchart TD
 
 ### 3. Atılma (Dash) ve Hasar Almama Penceresi (I-Frames)
 - **Hız Patlaması:** 0.25 saniye süresince 30f sabit hız patlaması (`dashSpeed = 30f`, `dashDuration = 0.25f`).
-- **Şarj Sistemi:** 3 adet bağımsız dolan şarj (Her şarj 1.2 saniyede yenilenir, `dashRechargeTime`).
+- **Şarj Sistemi:** En fazla 3 şarj tutulur. Her şarjın temel yenilenme süresi 2 saniyedir (`dashRechargeTime`). Kartlar bu süreyi `StatId.DashRechargeTime` üzerinden değiştirir.
 - **I-Frames (Hasar Almamazlık):**
   * Atılma boyunca `PlayerMovement.IsDashing` bayrağı aktiftir.
   * Bu 0.25 saniyelik pencerede oyuncuya gelen mermiler veya yakın dövüş saldırıları `PlayerHealth` tarafından sıfır hasar olarak işlenir. Bu sayede oyuncu düşman saldırılarının içinden geçebilir.

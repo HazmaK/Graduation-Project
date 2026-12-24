@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using RetroFPS.Combat;
 using RetroFPS.Pause;
+using RetroFPS.Run.Cards;
+using RetroFPS.Run.Meta;
+using RetroFPS.Weapons;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -91,11 +94,14 @@ namespace RetroFPS
 
         /// <summary>Raised before damage when a reflected projectile impacts a collider.</summary>
         public static event System.Action<EnemyProjectile, Collider> OnDeflectedImpact;
+        /// <summary>Raised after a reflected hit kills a previously living encounter enemy.</summary>
+        public static event System.Action<EnemyProjectile, IEncounterEnemy> OnDeflectedKill;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetDeflectedImpactSubscribers()
         {
             OnDeflectedImpact = null;
+            OnDeflectedKill = null;
             _activeProjectiles.Clear();
             _playerParries = null;
             ShooterBindings.Clear();
@@ -326,7 +332,7 @@ namespace RetroFPS
             PlayerParryController parry = !_isDeflected ? ParryFor(collider) : null;
             if (parry != null && parry.IsParrying && parry.IsFacingTarget(transform.position))
             {
-                Deflect(parry.GetAimDirection());
+                Deflect(parry.GetAimDirection(), parry.ReflectedSpeedMultiplier, parry.ReflectedDamageMultiplier);
                 parry.NotifyProjectileParried();
                 return;
             }
@@ -396,14 +402,27 @@ namespace RetroFPS
             bool punish = _isDeflected && _originalShooter != null && _reflectPunishable != null
                 && !(_reflectPunishable is Object punishable && punishable == null)
                 && (hitCollider.transform == _originalShooter || hitCollider.transform.IsChildOf(_originalShooter));
-            IDamageable damageable = CombatTargetLookup.Get(hitCollider).Damageable;
+            CombatTargetLookup.Binding binding = CombatTargetLookup.Get(hitCollider);
+            IDamageable damageable = binding.Damageable;
+            IEncounterEnemy enemy = binding.Enemy ?? MechanicalCardEffects.RootTarget(binding.Entity) as IEncounterEnemy;
+            bool wasAlive = _isDeflected && enemy != null && enemy.IsAlive;
             if (_isDeflected && heavy)
             {
-                IGuardBreakable guard = hitCollider.GetComponentInParent<IGuardBreakable>();
+                IGuardBreakable guard = enemy as IGuardBreakable ?? binding.Entity as IGuardBreakable;
                 if (guard != null) guard.BreakGuard(reflectedGuardBreakDuration);
             }
             if (punish) _reflectPunishable.OnOwnProjectileReflectedHit(heavy, damage, point, normal);
             else if (damageable != null) damageable.TakeDamage(damage, point, normal, _isDeflected);
+            if (wasAlive && !enemy.IsAlive)
+            {
+                RunBountyTracker.RecordReflectKill();
+                if (MechanicalCardEffects.HasDeathSentence)
+                {
+                    FindAnyObjectByType<PlayerMovement>()?.RestoreAllDashCharges();
+                    FindAnyObjectByType<ExecutionerBladeWeapon>(FindObjectsInactive.Include)?.ResetLungeCooldownImmediate();
+                }
+                OnDeflectedKill?.Invoke(this, enemy);
+            }
             if (_isDeflected && (punish || damageable != null) && HitstopManager.Instance != null)
                 HitstopManager.Instance.TriggerHitstop(reflectedHitstopDuration, reflectedHitstopTimeScale);
             Release();

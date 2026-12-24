@@ -163,7 +163,7 @@ MonoBehaviour:
   airborneKnockback: 5.2
   hookRange: 32
   hookPullSpeed: 29
-  hookCooldown: 0.85
+  hookCooldown: 0.3
   hookImpactDamage: 10
   hookFirePoint: {fileID: 6877372287423338303}
 --- !u!1 &460445370606953832
@@ -527,7 +527,7 @@ MonoBehaviour:
   primarySpread: 0.8
   altDamagePerPellet: 25
   altPelletCount: 5
-  altCooldown: 0.65
+  altCooldown: 0.3
   boltVisualPrefab: {fileID: 6556063635379250585, guid: 4d46ac3a3d0d2074b9b933951bb38c04, type: 3}
   tracerColor: {r: 0.95, g: 0.72, b: 0.35, a: 0.85}
   primaryMuzzleFlashColor: {r: 1, g: 0.72, b: 0.32, a: 1}
@@ -595,6 +595,7 @@ GameObject:
   - component: {fileID: 6592472749984716966}
   - component: {fileID: 2672204519215826301}
   - component: {fileID: 7387142265642954257}
+  - component: {fileID: 1055811846194189209}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -740,7 +741,7 @@ MonoBehaviour:
   dashSpeed: 30
   dashDuration: 0.25
   maxDashCharges: 3
-  dashRechargeTime: 5
+  dashRechargeTime: 1.7
   lungeFov: 14
   cameraHolder: {fileID: 4508715376019674550}
 --- !u!114 &1486507966235886669
@@ -825,6 +826,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RetroFPS.PlayerHealth
   maxHealth: 100
+  overhealDecayRate: 3.5
   enableAutoHeal: 0
   autoHealDelay: 4.5
   autoHealRate: 12
@@ -870,6 +872,8 @@ MonoBehaviour:
   reflectedSpeedMultiplier: 1.7
   reflectedDamageMultiplier: 2.5
   customParrySound: {fileID: 0}
+  parryOverhealAmount: 8
+  parryOverhealCap: 125
 --- !u!114 &188974621851040827
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -974,6 +978,20 @@ MonoBehaviour:
   health: {fileID: 8207310616486761660}
   eventSystemGuard: {fileID: 5879812188771503977}
   trueDeath: {fileID: 5296283879113072414}
+--- !u!114 &1055811846194189209
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4647128150085499101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 832e7be17be2474aab0d29f563e979f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Player.PlayerEnergy
+  baseMaxEnergy: 3
+  baseRechargeTime: 1.7
 --- !u!1 &4909038972837805670
 GameObject:
   m_ObjectHideFlags: 0
@@ -1178,7 +1196,7 @@ MonoBehaviour:
   lungeDamage: 95
   lungeSpeed: 28
   lungeDuration: 0.22
-  executionLungeCooldown: 2.2
+  executionLungeCooldown: 0.25
   stunnedHarvestHeal: 20
   adrenalineDuration: 1.5
   harvestTargetCapacity: 512
@@ -1188,7 +1206,7 @@ MonoBehaviour:
   lungePrimaryRecovery: 0.35
   lungeAnimationDuration: 0.28
   lungeBloom: 24
-  chainResetCooldown: 0.1
+  chainResetCooldown: 0.15
   chainResetHitstopDuration: 0.06
   chainResetHitstopScale: 0.03
   chainResetFovKick: 6
@@ -1198,8 +1216,8 @@ MonoBehaviour:
   harvestHitstopScale: 0.02
   harvestGibCount: 3
   slamDownwardSpeed: 34
-  slamCooldown: 1.25
-  slamLandingCooldown: 1
+  slamCooldown: 0.3
+  slamLandingCooldown: 0.3
   slamMinHeight: 1
   slamMaxHeight: 6
   lungeSlamMaxHeight: 4

@@ -441,7 +441,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6233f93a703c0444db892cbe8c09c334, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Combat.EnemyHealthDropper
-  enemyTier: 2
+  enemyTier: 1
   guaranteedDrop: 0
   dropHeightOffset: 0.8
 --- !u!114 &282678557762163184

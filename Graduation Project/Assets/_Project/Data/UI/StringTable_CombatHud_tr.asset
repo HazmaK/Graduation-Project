@@ -128,8 +128,8 @@ MonoBehaviour:
     value: ']'
     en: ']'
   - key: hud.dash.counter
-    value: ATILMA {0}/{1}
-    en: DASH {0}/{1}
+    value: "\u0130RADE {0}/{1}"
+    en: WILL {0}/{1}
   - key: popup.critical
     value: CRIT!
     en: CRIT!
@@ -176,11 +176,11 @@ MonoBehaviour:
     value: Kan Borcu
     en: Blood Debt
   - key: hud.card.blood_debt.boon
-    value: "T\xFCm hasar +%30"
-    en: All damage +30%
+    value: "T\xFCm hasar +%25"
+    en: All damage +25%
   - key: hud.card.blood_debt.curse
-    value: Maksimum can -%25
-    en: Max health -25%
+    value: Maksimum can -%18
+    en: Max health -18%
   - key: hud.card.blood_debt.flavor
     value: Kule borcunu etinden tahsil eder.
     en: The tower collects its due in flesh.
@@ -200,11 +200,11 @@ MonoBehaviour:
     value: Son Nefes
     en: Last Breath
   - key: hud.card.last_breath.boon
-    value: "Can yar\u0131n\u0131n alt\u0131ndayken hasar +%50, h\u0131z +%20"
-    en: 'Below half health: damage +50%, speed +20%'
+    value: "Can yar\u0131n\u0131n alt\u0131ndayken hasar +%45, h\u0131z +%18"
+    en: 'Below half health: damage +45%, speed +18%'
   - key: hud.card.last_breath.curse
-    value: "T\xFCm iyile\u015Fmeler -%35"
-    en: All healing -35%
+    value: "T\xFCm iyile\u015Fmeler -%28"
+    en: All healing -28%
   - key: hud.card.last_breath.flavor
     value: "\xD6l\xFCm yakla\u015Ft\u0131k\xE7a elin a\u011F\u0131rla\u015F\u0131r."
     en: The nearer death comes, the heavier your hand.
@@ -212,11 +212,11 @@ MonoBehaviour:
     value: Kemik Kanatlar
     en: Bone Wings
   - key: hud.card.bone_wings.boon
-    value: "Dash %25 h\u0131zl\u0131 dolar, h\u0131z +%12"
-    en: Dash recharges 25% faster, speed +12%
+    value: "\u0130rade dolumu -%18, h\u0131z +%10"
+    en: "Will recharge -18%, speed +10%"
   - key: hud.card.bone_wings.curse
-    value: "Al\u0131nan hasar +%25"
-    en: Damage taken +25%
+    value: "Al\u0131nan hasar +%14"
+    en: Damage taken +14%
   - key: hud.card.bone_wings.flavor
     value: "Hafif kemik \xE7abuk k\u0131r\u0131l\u0131r."
     en: Light bones break fast.
@@ -224,12 +224,12 @@ MonoBehaviour:
     value: Dolu Kadeh
     en: Brimming Chalice
   - key: hud.card.brimming_chalice.boon
-    value: "Fazla can s\u0131n\u0131r\u0131 +50; fazla can varken at\u0131\u015F
-      h\u0131z\u0131 +%35"
-    en: Overheal cap +50; while overhealed, fire rate +35%
+    value: "Fazla can s\u0131n\u0131r\u0131 +40; fazla can varken at\u0131\u015F
+      h\u0131z\u0131 +%25"
+    en: Overheal cap +40; while overhealed, fire rate +25%
   - key: hud.card.brimming_chalice.curse
-    value: "Can yar\u0131n\u0131n alt\u0131ndayken h\u0131z -%15"
-    en: 'Below half health: speed -15%'
+    value: "Can yar\u0131n\u0131n alt\u0131ndayken iyile\u015Fmeler -%15"
+    en: 'Below half health: healing -15%'
   - key: hud.card.brimming_chalice.flavor
     value: Kadeh doluyken herkes cesurdur.
     en: Everyone is brave while the cup is full.
@@ -237,11 +237,11 @@ MonoBehaviour:
     value: Obur Namlu
     en: Glutton's Barrel
   - key: hud.card.glutton_barrel.boon
-    value: "At\u0131\u015F h\u0131z\u0131 +%40"
-    en: Fire rate +40%
+    value: "At\u0131\u015F h\u0131z\u0131 +%30"
+    en: Fire rate +30%
   - key: hud.card.glutton_barrel.curse
-    value: Toplanan cephane -%50
-    en: Ammo pickups -50%
+    value: Toplanan cephane -%30
+    en: Ammo pickups -30%
   - key: hud.card.glutton_barrel.flavor
     value: "\xC7abuk yer, a\xE7 kal\u0131r."
     en: It eats fast and starves faster.
@@ -261,11 +261,11 @@ MonoBehaviour:
     value: Demir Post
     en: Iron Hide
   - key: hud.card.iron_hide.boon
-    value: "Al\u0131nan hasar -%20"
-    en: Damage taken -20%
+    value: "Al\u0131nan hasar -%20, maksimum can +10"
+    en: Damage taken -20%, max health +10
   - key: hud.card.iron_hide.curse
-    value: "H\u0131z -%10"
-    en: Speed -10%
+    value: "\u0130yile\u015Fmeler -%22"
+    en: Healing -22%
   - key: hud.card.iron_hide.flavor
     value: "Z\u0131rh etine kaynar, ad\u0131m\u0131n a\u011F\u0131rla\u015F\u0131r."
     en: Armor fuses to flesh, and every step grows heavy.
@@ -273,8 +273,8 @@ MonoBehaviour:
     value: "Le\u015F Kargas\u0131"
     en: Carrion Crow
   - key: hud.card.carrion_crow.boon
-    value: Toplanan cephane +%75
-    en: Ammo pickups +75%
+    value: "Toplanan cephane +%55, t\xFCm hasar +%10"
+    en: Ammo pickups +55%, all damage +10%
   - key: hud.card.carrion_crow.curse
     value: "Can k\xFCresi \u015Fans\u0131 -%25"
     en: Health orb chance -25%
@@ -285,11 +285,11 @@ MonoBehaviour:
     value: "Hac\u0131 Mataras\u0131"
     en: Pilgrim's Flask
   - key: hud.card.pilgrims_flask.boon
-    value: "\u0130yile\u015Fmeler +%35, can k\xFCresi \u015Fans\u0131 +%50"
-    en: Healing +35%, health orb chance +50%
+    value: "\u0130yile\u015Fmeler +%35, can k\xFCresi \u015Fans\u0131 +%40"
+    en: Healing +35%, health orb chance +40%
   - key: hud.card.pilgrims_flask.curse
-    value: "At\u0131\u015F h\u0131z\u0131 -%12"
-    en: Fire rate -12%
+    value: "T\xFCm hasar -%10"
+    en: All damage -10%
   - key: hud.card.pilgrims_flask.flavor
     value: "Her yudum can verir, her dua eli yava\u015Flat\u0131r."
     en: Every sip mends the flesh, every prayer slows the hand.
@@ -297,12 +297,12 @@ MonoBehaviour:
     value: "Yald\u0131zl\u0131 Damar"
     en: Gilded Vein
   - key: hud.card.gilded_vein.boon
-    value: "Fazla can s\u0131n\u0131r\u0131 +75; fazla can varken al\u0131nan hasar
+    value: "Fazla can s\u0131n\u0131r\u0131 +65; fazla can varken al\u0131nan hasar
       -%25"
-    en: Overheal cap +75; while overhealed, damage taken -25%
+    en: Overheal cap +65; while overhealed, damage taken -25%
   - key: hud.card.gilded_vein.curse
-    value: Maksimum can -%20
-    en: Max health -20%
+    value: Maksimum can -%18
+    en: Max health -18%
   - key: hud.card.gilded_vein.flavor
     value: "Alt\u0131n damarlar\u0131 korur ama kalbi daralt\u0131r."
     en: Gold shields the veins, yet narrows the heart.
@@ -310,11 +310,11 @@ MonoBehaviour:
     value: Cellat Yemini
     en: Executioner's Oath
   - key: hud.card.executioners_oath.boon
-    value: "B\u0131\xE7ak hasar\u0131 +%75, dash %25 h\u0131zl\u0131 dolar"
-    en: Blade damage +75%, dash recharges 25% faster
+    value: "B\u0131\xE7ak hasar\u0131 +%60, \u0130rade dolumu -%18"
+    en: "Blade damage +60%, Will recharge -18%"
   - key: hud.card.executioners_oath.curse
-    value: "T\xFCm hasar -%20"
-    en: All damage -20%
+    value: "T\xFCm hasar -%18"
+    en: All damage -18%
   - key: hud.card.executioners_oath.flavor
     value: "Yemin yaln\u0131zca yak\u0131ndan vurana sad\u0131kt\u0131r."
     en: The oath keeps faith only with those who strike up close.
@@ -322,11 +322,11 @@ MonoBehaviour:
     value: "\xC7an Kulesi"
     en: Bell Tower
   - key: hud.card.bell_tower.boon
-    value: "At\u0131\u015F h\u0131z\u0131 +%50, al\u0131nan hasar -%10"
-    en: Fire rate +50%, damage taken -10%
+    value: "At\u0131\u015F h\u0131z\u0131 +%38, al\u0131nan hasar -%14"
+    en: Fire rate +38%, damage taken -14%
   - key: hud.card.bell_tower.curse
-    value: "H\u0131z -%15, dash %20 yava\u015F dolar"
-    en: Speed -15%, dash recharges 20% slower
+    value: "\u0130rade dolumu +%22"
+    en: "Will recharge +22%"
   - key: hud.card.bell_tower.flavor
     value: "Tun\xE7 \xE7an\u0131n alt\u0131nda duran e\u011Filmez ama k\u0131p\u0131rdayamaz."
     en: Who stands beneath the bronze bell never bends, yet barely moves.
@@ -334,11 +334,11 @@ MonoBehaviour:
     value: "Yarg\u0131\xE7 Terazisi"
     en: Judge's Scale
   - key: hud.card.judges_scale.boon
-    value: "T\xFCm hasar +%60"
-    en: All damage +60%
+    value: "T\xFCm hasar +%50"
+    en: All damage +50%
   - key: hud.card.judges_scale.curse
-    value: "Al\u0131nan hasar +%40"
-    en: Damage taken +40%
+    value: "Al\u0131nan hasar +%32"
+    en: Damage taken +32%
   - key: hud.card.judges_scale.flavor
     value: Terazi iki kefeyi de kanla tartar.
     en: The scale weighs both pans in blood.
@@ -346,11 +346,11 @@ MonoBehaviour:
     value: Oyuk Aziz
     en: Hollow Saint
   - key: hud.card.hollow_saint.boon
-    value: "Dash %60 h\u0131zl\u0131 dolar, h\u0131z +%25"
-    en: Dash recharges 60% faster, speed +25%
+    value: "+1 Maks. \u0130rade, \u0130rade dolumu -%25, h\u0131z +%20"
+    en: "+1 Max Will, Will recharge -25%, speed +20%"
   - key: hud.card.hollow_saint.curse
-    value: Maksimum can -%25
-    en: Max health -25%
+    value: "Maksimum can -%20, iyile\u015Fmeler -%20"
+    en: Max health -20%, healing -20%
   - key: hud.card.hollow_saint.flavor
     value: "Kemiklerinden bo\u015Falan her gram r\xFCzg\xE2ra d\xF6n\xFC\u015F\xFCr."
     en: Every ounce hollowed from the bone turns to wind.
@@ -358,12 +358,12 @@ MonoBehaviour:
     value: "K\u0131z\u0131l Saat"
     en: Red Hour
   - key: hud.card.red_hour.boon
-    value: "At\u0131\u015F h\u0131z\u0131 +%50, b\u0131\xE7ak hasar\u0131 +%50, h\u0131z
-      +%15"
-    en: Fire rate +50%, blade damage +50%, speed +15%
+    value: "At\u0131\u015F h\u0131z\u0131 +%32, b\u0131\xE7ak hasar\u0131 +%40, h\u0131z
+      +%12"
+    en: Fire rate +32%, blade damage +40%, speed +12%
   - key: hud.card.red_hour.curse
-    value: "\u0130yile\u015Fmeler -%25, can k\xFCresi \u015Fans\u0131 -%50"
-    en: Healing -25%, health orb chance -50%
+    value: "\u0130yile\u015Fmeler -%22, can k\xFCresi \u015Fans\u0131 -%50"
+    en: Healing -22%, health orb chance -50%
   - key: hud.card.red_hour.flavor
     value: "K\u0131z\u0131l saatte merhamet kurur, yaln\u0131zca k\u0131y\u0131m
       kal\u0131r."
@@ -413,3 +413,595 @@ MonoBehaviour:
   - key: hud.floor_summary.cards_none
     value: "\u2014"
     en: "\u2014"
+  - key: hud.card.reroll
+    value: "YEN\u0130DEN \xC7EK ({0}) [R]"
+    en: 'REROLL ({0}) [R]'
+  - key: hud.truedeath.shards
+    value: "RUH CEVHER\u0130: +{0}  (TOPLAM: {1})"
+    en: 'SOUL SHARDS: +{0}  (TOTAL: {1})'
+  - key: hud.truedeath.altar
+    value: "KEFARET SUNA\u011EI"
+    en: PENANCE ALTAR
+  - key: meta.altar.title
+    value: "KEFARET SUNA\u011EI"
+    en: PENANCE ALTAR
+  - key: meta.shards.balance
+    value: "RUH CEVHER\u0130: {0}"
+    en: 'SOUL SHARDS: {0}'
+  - key: meta.level_format
+    value: '{0}  Lv {1}/{2}'
+    en: '{0}  Lv {1}/{2}'
+  - key: meta.cost_format
+    value: "Y\xDCKSELT ({0})"
+    en: UPGRADE ({0})
+  - key: meta.maxed
+    value: MAKS
+    en: MAX
+  - key: meta.back
+    value: "GER\u0130"
+    en: BACK
+  - key: meta.upgrade.fate_dice.name
+    value: "Kader Zar\u0131"
+    en: Fate's Dice
+  - key: meta.upgrade.fate_dice.lv1
+    value: "Her ko\u015Fuda +1 kart yenileme hakk\u0131"
+    en: +1 card reroll per run
+  - key: meta.upgrade.fate_dice.lv2
+    value: "Suna\u011F\u0131n sundu\u011Fu kart se\xE7imi 3'e \xE7\u0131kar"
+    en: Card altars offer 3 choices
+  - key: meta.upgrade.fate_dice.lv3
+    value: "Her ko\u015Fuda toplam 2 kart yenileme hakk\u0131"
+    en: Total 2 card rerolls per run
+  - key: meta.upgrade.wind_step.name
+    value: "R\xFCzgar Ad\u0131m\u0131"
+    en: Wind Step
+  - key: meta.upgrade.wind_step.lv1
+    value: "\u0130rade dolumu -%12"
+    en: "Will recharge -12%"
+  - key: meta.upgrade.wind_step.lv2
+    value: "Parry +1 \u0130rade iade eder"
+    en: Parry restores +1 Will
+  - key: meta.upgrade.wind_step.lv3
+    value: "+1 Maks. \u0130rade (4 pip)"
+    en: "+1 Max Will (4 pips)"
+  - key: meta.upgrade.araf_resilience.name
+    value: Araf Direnci
+    en: Araf Resilience
+  - key: meta.upgrade.araf_resilience.lv1
+    value: "Araf yaras\u0131 azami can kayb\u0131 -5"
+    en: Araf wound max health penalty -5
+  - key: meta.upgrade.araf_resilience.lv2
+    value: "Araf m\xFCh\xFCrleri topland\u0131\u011F\u0131nda +15 can verir"
+    en: Araf seals heal +15 health on pickup
+  - key: meta.upgrade.araf_resilience.lv3
+    value: "Araf yaras\u0131 azami can kayb\u0131 toplam -10"
+    en: Total Araf wound max health penalty -10
+  - key: meta.upgrade.keen_verdict.name
+    value: "Keskin H\xFCk\xFCm"
+    en: Keen Verdict
+  - key: meta.upgrade.keen_verdict.lv1
+    value: "Parry ba\u015Far\u0131lar\u0131nda +4 fazla can verir"
+    en: Successful parry grants +4 overheal
+  - key: meta.upgrade.keen_verdict.lv2
+    value: Parry penceresi +0.02 sn uzar
+    en: Parry active window +0.02s
+  - key: meta.upgrade.keen_verdict.lv3
+    value: "Yans\u0131t\u0131lan mermiler +%50 fazla hasar verir"
+    en: Reflected projectiles deal +50% damage
+  - key: meta.upgrade.blood_vein.name
+    value: "Kan Damar\u0131"
+    en: Blood Vein
+  - key: meta.upgrade.blood_vein.lv1
+    value: Azami can +10 artar
+    en: +10 max health
+  - key: meta.upgrade.blood_vein.lv2
+    value: "Fazla can erime h\u0131z\u0131 %25 yava\u015Flar"
+    en: Overheal decay rate -25%
+  - key: meta.upgrade.blood_vein.lv3
+    value: Azami can toplam +20 artar
+    en: Total +20 max health
+  - key: hud.altar.prompt
+    value: "[E] KEFARET SUNA\u011EI"
+    en: '[E] PENANCE ALTAR'
+  - key: hud.card.verdict_echo.name
+    value: "H\xFCk\xFCm Yank\u0131s\u0131"
+    en: Verdict's Echo
+  - key: hud.card.verdict_echo.boon
+    value: "Ba\u015Far\u0131l\u0131 parry yak\u0131ndaki d\xFC\u015Fmanlara \u015Fok
+      dalgas\u0131 vurur"
+    en: Successful parry unleashes a shockwave around you
+  - key: hud.card.verdict_echo.curse
+    value: "Al\u0131nan hasar +%20"
+    en: Damage taken +20%
+  - key: hud.card.verdict_echo.flavor
+    value: "Yank\u0131lanan h\xFCk\xFCm tek bir kurbana raz\u0131 olmaz."
+    en: An echoing verdict never settles for a single victim.
+  - key: hud.card.broken_seal.name
+    value: "K\u0131r\u0131k M\xFCh\xFCr"
+    en: Broken Seal
+  - key: hud.card.broken_seal.boon
+    value: "Araf m\xFCh\xFCrleri patlayarak yak\u0131ndaki d\xFC\u015Fmanlara hasar
+      verir"
+    en: Breaking Araf seals blasts nearby enemies
+  - key: hud.card.broken_seal.curse
+    value: Maksimum can -%15
+    en: Max health -15%
+  - key: hud.card.broken_seal.flavor
+    value: "\xC7atlayan her m\xFCh\xFCr Araf'\u0131n \xF6fkesini serbest b\u0131rak\u0131r."
+    en: Every cracked seal unleashes Purgatory's wrath.
+  - key: hud.card.ash_wake.name
+    value: "K\xFCl \u0130zi"
+    en: Ash Wake
+  - key: hud.card.ash_wake.boon
+    value: "At\u0131lma arkanda yak\u0131c\u0131 k\xFCl patlamas\u0131 b\u0131rak\u0131r"
+    en: Dashing leaves a scorching ash burst behind you
+  - key: hud.card.ash_wake.curse
+    value: "At\u0131lma dolum s\xFCresi +%20"
+    en: Dash recharge time +20%
+  - key: hud.card.ash_wake.flavor
+    value: "Bast\u0131\u011F\u0131n yerde yaln\u0131zca s\u0131cak k\xFCl kal\u0131r."
+    en: Only burning ash remains where you stepped.
+  - key: hud.card.blood_tempest.name
+    value: "Kan F\u0131rt\u0131nas\u0131"
+    en: Blood Tempest
+  - key: hud.card.blood_tempest.boon
+    value: "\xD6ld\xFCrmeler ge\xE7ici hareket h\u0131z\u0131 ve hasar kazand\u0131r\u0131r"
+    en: Kills grant stacking move speed and damage
+  - key: hud.card.blood_tempest.curse
+    value: "T\xFCm iyile\u015Fmeler -%25"
+    en: All healing -25%
+  - key: hud.card.blood_tempest.flavor
+    value: "F\u0131rt\u0131na durdu\u011Funda kan da so\u011Fur."
+    en: When the tempest dies down, the blood runs cold.
+  - key: hud.card.brief_ember.name
+    value: "K\u0131sa Kor"
+    en: Brief Ember
+  - key: hud.card.brief_ember.boon
+    value: "Silah de\u011Fi\u015Ftirince ilk at\u0131\u015F y\xFCksek ek hasar verir"
+    en: First shot after weapon swap deals heavy bonus damage
+  - key: hud.card.brief_ember.curse
+    value: "At\u0131\u015F h\u0131z\u0131 -%15"
+    en: Fire rate -15%
+  - key: hud.card.brief_ember.flavor
+    value: "K\u0131v\u0131lc\u0131m bir an parlar, ama tam kalpten vurur."
+    en: The spark flares for an instant, striking straight at the heart.
+  - key: hud.card.death_sentence.name
+    value: "\xD6l\xFCm Ferman\u0131"
+    en: Death Sentence
+  - key: hud.card.death_sentence.boon
+    value: "Yans\u0131t\u0131lan mermi \xF6ld\xFCrmesi t\xFCm \u0130rade ve k\u0131l\u0131\xE7
+      at\u0131lmas\u0131n\u0131 s\u0131f\u0131rlar"
+    en: Reflected projectile kill restores all Will and resets blade lunge
+  - key: hud.card.death_sentence.curse
+    value: "Al\u0131nan hasar +%25"
+    en: Damage taken +25%
+  - key: hud.card.death_sentence.flavor
+    value: "Ferman yaz\u0131ld\u0131ysa aff\u0131 yoktur."
+    en: Once the sentence is penned, no pardon follows.
+  - key: meta.tab.upgrades
+    value: "Y\xDCKSELTMELER"
+    en: UPGRADES
+  - key: meta.tab.cards
+    value: "KAD\u0130M KARTLAR"
+    en: RELICS
+  - key: meta.tab.runes
+    value: "S\u0130LAH R\xDCNLER\u0130"
+    en: RUNES
+  - key: meta.unlocked
+    value: "A\xC7IK"
+    en: UNLOCKED
+  - key: meta.equipped
+    value: TAKILI
+    en: EQUIPPED
+  - key: meta.equip
+    value: TAK
+    en: EQUIP
+  - key: meta.card.verdict_echo.name
+    value: "H\xFCk\xFCm Yank\u0131s\u0131"
+    en: Verdict's Echo
+  - key: meta.card.verdict_echo.desc
+    value: "Parry yak\u0131nda \u015Fok dalgas\u0131 yarat\u0131r; al\u0131nan hasar
+      +%20"
+    en: Parry triggers a shockwave; damage taken +20%
+  - key: meta.card.broken_seal.name
+    value: "K\u0131r\u0131k M\xFCh\xFCr"
+    en: Broken Seal
+  - key: meta.card.broken_seal.desc
+    value: "Araf m\xFChr\xFC k\u0131r\u0131nca patlama yarat\u0131r; maks can -%15"
+    en: Araf seals detonate on break; max health -15%
+  - key: meta.card.ash_wake.name
+    value: "K\xFCl \u0130zi"
+    en: Ash Wake
+  - key: meta.card.ash_wake.desc
+    value: "At\u0131lma yak\u0131c\u0131 k\xFCl patlamas\u0131 b\u0131rak\u0131r;
+      dash dolum +%20"
+    en: Dash leaves a scorching burst; dash recharge +20%
+  - key: meta.card.blood_tempest.name
+    value: "Kan F\u0131rt\u0131nas\u0131"
+    en: Blood Tempest
+  - key: meta.card.blood_tempest.desc
+    value: "\xD6ld\xFCrmeler h\u0131z ve hasar y\xFCkler; iyile\u015Fmeler -%25"
+    en: Kills stack speed and damage; healing -25%
+  - key: meta.card.brief_ember.name
+    value: "K\u0131sa Kor"
+    en: Brief Ember
+  - key: meta.card.brief_ember.desc
+    value: "Silah de\u011Fi\u015Fimi sonras\u0131 ilk at\u0131\u015F g\xFC\xE7lenir;
+      at\u0131\u015F h\u0131z\u0131 -%15"
+    en: Empowers first shot after swap; fire rate -15%
+  - key: meta.card.death_sentence.name
+    value: "\xD6l\xFCm Ferman\u0131"
+    en: Death Sentence
+  - key: meta.card.death_sentence.desc
+    value: "Yans\u0131tma \xF6ld\xFCrmesi t\xFCm \u0130rade ve k\u0131l\u0131\xE7
+      at\u0131lmas\u0131n\u0131 s\u0131f\u0131rlar; maks can -%15"
+    en: "Reflect kill restores all Will & blade lunge; max health -15%"
+  - key: meta.rune.arbalest_piercing.name
+    value: 'Arbalet: Delici Ok'
+    en: 'Arbalest: Piercing Bolt'
+  - key: meta.rune.arbalest_piercing.desc
+    value: "Arbalet oklar\u0131 d\xFC\u015Fmanlar\u0131 delip ge\xE7er"
+    en: Arbalest bolts pierce through enemies
+  - key: meta.rune.arbalest_ember_fan.name
+    value: 'Arbalet: Kor Yelpazesi'
+    en: 'Arbalest: Ember Fan'
+  - key: meta.rune.arbalest_ember_fan.desc
+    value: "Alternatif at\u0131\u015F geni\u015F kor ok yelpazesi sa\xE7ar"
+    en: Alt-fire unleashes a wide fan of ember bolts
+  - key: meta.rune.blade_wide_sunder.name
+    value: "K\u0131l\u0131\xE7: Geni\u015F Yar\u0131k"
+    en: 'Blade: Wide Sunder'
+  - key: meta.rune.blade_wide_sunder.desc
+    value: "K\u0131l\u0131\xE7 darbeleri daha geni\u015F yayla Yar\u0131k i\u015Fareti
+      b\u0131rak\u0131r"
+    en: Blade swings cleave wider and apply Sunder mark
+  - key: meta.rune.blade_aerial_harvest.name
+    value: "K\u0131l\u0131\xE7: G\xF6k Hasad\u0131"
+    en: 'Blade: Aerial Harvest'
+  - key: meta.rune.blade_aerial_harvest.desc
+    value: "Havadaki K\u0131l\u0131\xE7 \xC7arpmas\u0131 isabetlerde can hasat eder"
+    en: Aerial Blade Slam harvests health on hit
+  - key: meta.rune.shotgun_sunder_hook.name
+    value: "Pompal\u0131: Yar\u0131k Kancas\u0131"
+    en: 'Shotgun: Sunder Hook'
+  - key: meta.rune.shotgun_sunder_hook.desc
+    value: "Et Kancas\u0131 isabeti d\xFC\u015Fman\u0131 Yar\u0131k ile zay\u0131flat\u0131r"
+    en: Meat Hook hits mark enemies with Sunder
+  - key: meta.rune.shotgun_recoil_boost.name
+    value: "Pompal\u0131: Tepme \u0130tmesi"
+    en: 'Shotgun: Recoil Boost'
+  - key: meta.rune.shotgun_recoil_boost.desc
+    value: "Pompal\u0131 at\u0131\u015Flar\u0131 g\xFC\xE7l\xFC geri tepme ile hareket
+      h\u0131z\u0131 verir"
+    en: Shotgun blasts propel you backward for mobility
+  - key: meta.tab.bounties
+    value: "G\xD6REVLER"
+    en: BOUNTIES
+  - key: meta.bounty.reward_format
+    value: +{0}
+    en: +{0}
+  - key: meta.bounty.done
+    value: TAMAM
+    en: DONE
+  - key: meta.bounty.progress_format
+    value: '{0}  ({1}/{2})'
+    en: '{0}  ({1}/{2})'
+  - key: meta.bounty.first_blood.name
+    value: "K\u0131z\u0131l Hasat"
+    en: Crimson Harvest
+  - key: meta.bounty.first_blood.desc
+    value: "Tek ko\u015Fuda 50 d\xFC\u015Fman \xF6ld\xFCr"
+    en: Kill 50 enemies in one run
+  - key: meta.bounty.parry_initiate.name
+    value: "H\xFCk\xFCm \xC7\u0131ra\u011F\u0131"
+    en: Parry Initiate
+  - key: meta.bounty.parry_initiate.desc
+    value: "Tek ko\u015Fuda 8 ba\u015Far\u0131l\u0131 parry yap"
+    en: Land 8 parries in one run
+  - key: meta.bounty.parry_master.name
+    value: "H\xFCk\xFCm Ustas\u0131"
+    en: Parry Master
+  - key: meta.bounty.parry_master.desc
+    value: "Tek ko\u015Fuda 25 ba\u015Far\u0131l\u0131 parry yap"
+    en: Land 25 parries in one run
+  - key: meta.bounty.sunder_executioner.name
+    value: "Yar\u0131k Cellad\u0131"
+    en: Sunder Executioner
+  - key: meta.bounty.sunder_executioner.desc
+    value: "Yar\u0131kl\u0131 12 d\xFC\u015Fman\u0131 bitir"
+    en: Kill 12 Sundered enemies
+  - key: meta.bounty.slam_breaker.name
+    value: "Meteor K\u0131r\u0131c\u0131"
+    en: Slam Breaker
+  - key: meta.bounty.slam_breaker.desc
+    value: "Meteor Slam ile 5 kalkan k\u0131r"
+    en: Break 5 guards with Meteor Slam
+  - key: meta.bounty.blade_reaper.name
+    value: "K\u0131l\u0131\xE7 Bi\xE7icisi"
+    en: Blade Reaper
+  - key: meta.bounty.blade_reaper.desc
+    value: "Yak\u0131n d\xF6v\xFC\u015Fle 35 d\xFC\u015Fman \xF6ld\xFCr"
+    en: Kill 35 enemies with melee
+  - key: meta.bounty.critical_eye.name
+    value: "Keskin G\xF6z"
+    en: Critical Eye
+  - key: meta.bounty.critical_eye.desc
+    value: "30 kritik \xF6ld\xFCrme yap"
+    en: Score 30 critical kills
+  - key: meta.bounty.room_sweeper.name
+    value: Kule Temizleyici
+    en: Room Sweeper
+  - key: meta.bounty.room_sweeper.desc
+    value: "Tek ko\u015Fuda 6 oda temizle"
+    en: Clear 6 tower rooms in one run
+  - key: meta.bounty.araf_survivor.name
+    value: "Araf Ka\xE7k\u0131n\u0131"
+    en: Araf Survivor
+  - key: meta.bounty.araf_survivor.desc
+    value: "Araf'tan sa\u011F ka\xE7"
+    en: Escape Purgatory alive
+  - key: meta.bounty.seal_breaker.name
+    value: "M\xFCh\xFCr K\u0131r\u0131c\u0131"
+    en: Seal Breaker
+  - key: meta.bounty.seal_breaker.desc
+    value: "3 Araf m\xFChr\xFC k\u0131r"
+    en: Break 3 Purgatory seals
+  - key: meta.bounty.judge_vanquisher.name
+    value: "Yarg\u0131\xE7 Fatihi"
+    en: Judge Vanquisher
+  - key: meta.bounty.judge_vanquisher.desc
+    value: "Yarg\u0131\xE7'\u0131 alt et"
+    en: Defeat The Judge
+  - key: meta.bounty.reflect_killer.name
+    value: "Ayna H\xFCkm\xFC"
+    en: Reflect Killer
+  - key: meta.bounty.reflect_killer.desc
+    value: "Yans\u0131t\u0131lan mermiyle 5 d\xFC\u015Fman \xF6ld\xFCr"
+    en: Kill 5 enemies with reflected shots
+  - key: hud.bounty.toast.title
+    value: "G\xD6REV TAMAMLANDI!"
+    en: BOUNTY COMPLETE!
+  - key: hud.bounty.toast.detail
+    value: "{0}  (+{1} RUH CEVHER\u0130)"
+    en: '{0}  (+{1} SOUL SHARDS)'
+  - key: hud.buff.ember.hot
+    value: KOR +%40
+    en: EMBER +40%
+  - key: hud.buff.ember.cold
+    value: "SO\u011EUDU -%15"
+    en: COLD -15%
+  - key: hud.shrine.purify.prompt
+    value: "[E] ARINDIRMA SUNA\u011EI"
+    en: '[E] PURIFICATION SHRINE'
+  - key: shrine.purify.title
+    value: "ARINDIRMA SUNA\u011EI"
+    en: PURIFICATION SHRINE
+  - key: shrine.purify.subtitle
+    value: "B\u0130R KART SE\xC7 VE KADER\u0130N\u0130 DE\u011E\u0130\u015ET\u0130R
+      (TEK KULLANIM)"
+    en: SELECT A CARD TO ALTER ITS FATE (ONE USE)
+  - key: shrine.purify.action.purify
+    value: "LANET\u0130 ARINDIR"
+    en: PURIFY CURSE
+  - key: shrine.purify.action.empower
+    value: "L\xDCTFU Y\xDCCELT (+%50)"
+    en: EMPOWER BOON (+50%)
+  - key: shrine.purify.action.sacrifice
+    value: FEDA ET (+50 CAN / +25 CEVHER)
+    en: SACRIFICE (+50 HP / +25 SHARDS)
+  - key: shrine.purify.action.cancel
+    value: "VAZGE\xC7"
+    en: CANCEL
+  - key: shrine.purify.tag.purified
+    value: ARINDIRILDI
+    en: PURIFIED
+  - key: shrine.purify.tag.empowered
+    value: "Y\xDCCELT\u0130LD\u0130"
+    en: EMPOWERED
+  - key: shrine.purify.tag.cursed
+    value: "LANETL\u0130"
+    en: CURSED
+  - key: hud.card.refuse_count
+    value: REDDET ({0})
+    en: REFUSE ({0})
+  - key: hud.card.archetype.executioner
+    value: CELLAT
+    en: EXECUTIONER
+  - key: hud.card.archetype.verdict
+    value: "H\xDCK\xDCM"
+    en: VERDICT
+  - key: hud.card.archetype.tempest
+    value: FIRTINA
+    en: TEMPEST
+  - key: hud.card.archetype.blood_oath
+    value: "KAD\u0130M KAN"
+    en: BLOOD OATH
+  - key: hud.card.set.unlock2
+    value: "SET 2/3 A\xC7AR!"
+    en: UNLOCKS 2/3 SET!
+  - key: hud.card.set.unlock3
+    value: "SET 3/3 A\xC7AR!"
+    en: UNLOCKS 3/3 SET!
+  - key: hud.card.serrated_edge.name
+    value: "T\u0131rt\u0131kl\u0131 A\u011F\u0131z"
+    en: Serrated Edge
+  - key: hud.card.serrated_edge.boon
+    value: "B\u0131\xE7ak hasar\u0131 +%30"
+    en: Blade damage +30%
+  - key: hud.card.serrated_edge.curse
+    value: Toplanan cephane -%20
+    en: Ammo pickups -20%
+  - key: hud.card.serrated_edge.flavor
+    value: "T\u0131rt\u0131kl\u0131 \xE7elik eti tutar, keseyi delik b\u0131rak\u0131r."
+    en: Jagged steel bites deep, yet tears your pouches.
+  - key: hud.card.butchers_apron.name
+    value: "Kasap \xD6nl\xFC\u011F\xFC"
+    en: Butcher's Apron
+  - key: hud.card.butchers_apron.boon
+    value: "Kan Hasad\u0131 +%35, maksimum can +10"
+    en: Blood Harvest +35%, max health +10
+  - key: hud.card.butchers_apron.curse
+    value: "Hareket h\u0131z\u0131 -%6"
+    en: Move speed -6%
+  - key: hud.card.butchers_apron.flavor
+    value: "Kanla a\u011F\u0131rla\u015Fm\u0131\u015F deri seni ya\u015Fat\u0131r
+      ama yava\u015Flat\u0131r."
+    en: Blood-soaked leather keeps you standing, though heavy.
+  - key: hud.card.rusty_cleaver.name
+    value: "Pasl\u0131 Sat\u0131r"
+    en: Rusty Cleaver
+  - key: hud.card.rusty_cleaver.boon
+    value: "B\u0131\xE7ak hasar\u0131 +%25, can k\xFCresi \u015Fans\u0131 +%20"
+    en: Blade damage +25%, health orb chance +20%
+  - key: hud.card.rusty_cleaver.curse
+    value: "At\u0131\u015F h\u0131z\u0131 -%15"
+    en: Fire rate -15%
+  - key: hud.card.rusty_cleaver.flavor
+    value: "Pasl\u0131 demir mermiden \xF6nce konu\u015Fur."
+    en: Rusted iron speaks before gunpowder can.
+  - key: hud.card.crimson_lunge.name
+    value: "K\u0131z\u0131l Hamle"
+    en: Crimson Lunge
+  - key: hud.card.crimson_lunge.boon
+    value: "B\u0131\xE7ak hasar\u0131 +%35, h\u0131z +%12"
+    en: Blade damage +35%, speed +12%
+  - key: hud.card.crimson_lunge.curse
+    value: "Al\u0131nan hasar +%15"
+    en: Damage taken +15%
+  - key: hud.card.crimson_lunge.flavor
+    value: "\xD6ne at\u0131lan kalkan\u0131n\u0131 geride b\u0131rak\u0131r."
+    en: He who lunges forward leaves his guard behind.
+  - key: hud.card.cracked_buckler.name
+    value: "\xC7atlak Kalkan"
+    en: Cracked Buckler
+  - key: hud.card.cracked_buckler.boon
+    value: "Al\u0131nan hasar -%14, fazla can s\u0131n\u0131r\u0131 +20"
+    en: Damage taken -14%, overheal cap +20
+  - key: hud.card.cracked_buckler.curse
+    value: "Hareket h\u0131z\u0131 -%8"
+    en: Move speed -8%
+  - key: hud.card.cracked_buckler.flavor
+    value: "\xC7atlam\u0131\u015F olsa da demir yine darbe emer."
+    en: Even cracked, iron still drinks the blow.
+  - key: hud.card.penitent_vow.name
+    value: "T\xF6vbekar Yemini"
+    en: Penitent's Vow
+  - key: hud.card.penitent_vow.boon
+    value: "T\xFCm hasar +%18, al\u0131nan hasar -%8"
+    en: All damage +18%, damage taken -8%
+  - key: hud.card.penitent_vow.curse
+    value: Maksimum can -%15
+    en: Max health -15%
+  - key: hud.card.penitent_vow.flavor
+    value: "Kefaret bedeni k\xFC\xE7\xFClt\xFCr, iradeyi biler."
+    en: Penance whittles the flesh and sharpens the will.
+  - key: hud.card.quickdraw_spurs.name
+    value: Seri Mahmuz
+    en: Quickdraw Spurs
+  - key: hud.card.quickdraw_spurs.boon
+    value: "Hareket h\u0131z\u0131 +%12, at\u0131\u015F h\u0131z\u0131 +%15"
+    en: Move speed +12%, fire rate +15%
+  - key: hud.card.quickdraw_spurs.curse
+    value: Maksimum can -%12
+    en: Max health -12%
+  - key: hud.card.quickdraw_spurs.flavor
+    value: "\u0130lk \xE7eken ya\u015Far, \u0131skalayan d\xFC\u015Fer."
+    en: First to draw lives; first to miss falls.
+  - key: hud.card.gale_quiver.name
+    value: "F\u0131rt\u0131na Sada\u011F\u0131"
+    en: Gale Quiver
+  - key: hud.card.gale_quiver.boon
+    value: "At\u0131\u015F h\u0131z\u0131 +%28, toplanan cephane +%35"
+    en: Fire rate +28%, ammo pickups +35%
+  - key: hud.card.gale_quiver.curse
+    value: "Al\u0131nan hasar +%18"
+    en: Damage taken +18%
+  - key: hud.card.gale_quiver.flavor
+    value: "R\xFCzgar mermiyi ta\u015F\u0131r ama z\u0131rh\u0131 a\xE7ar."
+    en: The gale carries your bolts, yet leaves armor thin.
+  - key: hud.card.mercury_step.name
+    value: "C\u0131va Ad\u0131m"
+    en: Mercury Step
+  - key: hud.card.mercury_step.boon
+    value: "+1 Maks. \u0130rade, h\u0131z +%15"
+    en: "+1 Max Will, speed +15%"
+  - key: hud.card.mercury_step.curse
+    value: "T\xFCm iyile\u015Fmeler -%25"
+    en: All healing -25%
+  - key: hud.card.mercury_step.flavor
+    value: "C\u0131va gibi kayan bedene merhem tutunmaz."
+    en: No salve clings to flesh swift as quicksilver.
+  - key: hud.card.ashen_chalice.name
+    value: "K\xFCl Kadehi"
+    en: Ashen Chalice
+  - key: hud.card.ashen_chalice.boon
+    value: "Fazla can s\u0131n\u0131r\u0131 +30, iyile\u015Fmeler +%20"
+    en: Overheal cap +30, healing +20%
+  - key: hud.card.ashen_chalice.curse
+    value: "Al\u0131nan hasar +%12"
+    en: Damage taken +12%
+  - key: hud.card.ashen_chalice.flavor
+    value: "K\xFClle kar\u0131\u015Fan kan ta\u015Far ama deriyi inceltir."
+    en: Ash-mixed blood brims high, yet softens the skin.
+  - key: hud.card.thin_skin.name
+    value: "\u0130nce Deri"
+    en: Thin Skin
+  - key: hud.card.thin_skin.boon
+    value: "T\xFCm hasar +%22, at\u0131\u015F h\u0131z\u0131 +%12"
+    en: All damage +22%, fire rate +12%
+  - key: hud.card.thin_skin.curse
+    value: "Al\u0131nan hasar +%22"
+    en: Damage taken +22%
+  - key: hud.card.thin_skin.flavor
+    value: "Derin inceldik\xE7e \xF6fken d\u0131\u015Far\u0131 ta\u015Far."
+    en: The thinner the skin, the fiercer the fury inside.
+  - key: hud.card.martyrs_coin.name
+    value: "\u015Eehit Sikkesi"
+    en: Martyr's Coin
+  - key: hud.card.martyrs_coin.boon
+    value: "Can yar\u0131n\u0131n alt\u0131ndayken hasar +%30; k\xFCre \u015Fans\u0131
+      +%30"
+    en: 'Below half health: damage +30%; orb chance +30%'
+  - key: hud.card.martyrs_coin.curse
+    value: "Fazla can s\u0131n\u0131r\u0131 -20"
+    en: Overheal cap -20
+  - key: hud.card.martyrs_coin.flavor
+    value: "Sikke yaln\u0131zca kan d\xF6k\xFCl\xFCnce de\u011Fer kazan\u0131r."
+    en: The coin gains worth only once blood is spilled.
+  - key: hud.card.sanguine_pact.name
+    value: "Kanl\u0131 Anla\u015Fma"
+    en: Sanguine Pact
+  - key: hud.card.sanguine_pact.boon
+    value: "T\xFCm hasar +%30, Kan Hasad\u0131 +%40"
+    en: All damage +30%, Blood Harvest +40%
+  - key: hud.card.sanguine_pact.curse
+    value: Maksimum can -%22
+    en: Max health -22%
+  - key: hud.card.sanguine_pact.flavor
+    value: "Anla\u015Fma damar\u0131n\u0131 k\u0131salt\u0131r, hasad\u0131 b\xFCy\xFCt\xFCr."
+    en: The pact shortens your veins to swell the harvest.
+  - key: hud.card.soul_furnace.name
+    value: "Ruh Oca\u011F\u0131"
+    en: Soul Furnace
+  - key: hud.card.soul_furnace.boon
+    value: "Fazla can s\u0131n\u0131r\u0131 +80; fazla can varken hasar +%35"
+    en: Overheal cap +80; while overhealed, damage +35%
+  - key: hud.card.soul_furnace.curse
+    value: "Can yar\u0131n\u0131n alt\u0131ndayken al\u0131nan hasar +%25"
+    en: 'Below half health: damage taken +25%'
+  - key: hud.card.soul_furnace.flavor
+    value: "Ocak ta\u015Farken g\xFCrler, s\xF6n\xFCnce \xE7\xF6ker."
+    en: The furnace roars when brimming, and crumbles when cold.
+  - key: hud.card.undying_ember.name
+    value: "\xD6lmez Kor"
+    en: Undying Ember
+  - key: hud.card.undying_ember.boon
+    value: "Can yar\u0131n\u0131n alt\u0131ndayken hasar +%55, al\u0131nan hasar
+      -%20"
+    en: 'Below half health: damage +55%, damage taken -20%'
+  - key: hud.card.undying_ember.curse
+    value: Maksimum can -%25
+    en: Max health -25%
+  - key: hud.card.undying_ember.flavor
+    value: "Son k\u0131v\u0131lc\u0131m s\xF6nmez, yaln\u0131zca k\xFCl\xFC yakar."
+    en: The final spark refuses to die, burning only ash.

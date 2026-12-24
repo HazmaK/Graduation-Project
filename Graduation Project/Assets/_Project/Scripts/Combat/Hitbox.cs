@@ -70,6 +70,12 @@ namespace RetroFPS.Combat
             {
                 float finalDamage = amount * damageMultiplier;
                 bool finalCrit = isCritical || isCriticalZone;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (Dev.DevCheatsState.OneHitKill && !(_cachedTarget is PlayerHealth))
+                {
+                    finalDamage = Mathf.Max(finalDamage, 9999f);
+                }
+#endif
                 _cachedTarget.TakeDamage(finalDamage, hitPoint, hitNormal, finalCrit);
             }
         }

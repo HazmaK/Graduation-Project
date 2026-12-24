@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using RetroFPS.Weapons;
 using RetroFPS.Stats;
+using RetroFPS.Meta;
 
 namespace RetroFPS
 {
@@ -18,6 +19,7 @@ namespace RetroFPS
     {
         [Header("Can Ayarları")]
         [SerializeField] private float maxHealth = 100f;
+        [SerializeField, Min(0f)] private float overhealDecayRate = 3.5f;
 
         [Tooltip("Çatışma dışı otomatik can yenilenmesi. Kaynak ekonomisi gereği KAPALI: can yalnızca savaşarak (küre/infaz) kazanılır.")]
         [SerializeField] private bool enableAutoHeal = false;
@@ -92,7 +94,18 @@ namespace RetroFPS
         }
 
         private void OnEnable() => BindStats();
-        private void Start() => BindStats();
+
+        private void Start()
+        {
+            BindStats();
+            float maximum = MaxHealth;
+            if (_currentHealth == maxHealth && maximum > maxHealth)
+            {
+                _currentHealth = maximum;
+                OnHealthChanged?.Invoke(_currentHealth, maximum);
+            }
+        }
+
         private void OnDisable() => UnbindStats();
         private void OnDestroy() => UnbindStats();
 
@@ -142,6 +155,9 @@ namespace RetroFPS
         {
             if (Pause.GamePause.IsSimulationBlocked) return;
             if (_isDead) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Dev.DevCheatsState.GodMode) return;
+#endif
 
             // 1. Dash sırasında I-Frame kontrolü (Hasar almama penceresi)
             if (_movement != null && _movement.IsInvincible)
@@ -185,6 +201,9 @@ namespace RetroFPS
         public bool TakeUnparryableDamage(float amount, Vector3 hitPoint, Vector3 hitNormal)
         {
             if (Pause.GamePause.IsSimulationBlocked) return false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Dev.DevCheatsState.GodMode) return false;
+#endif
             if (_isDead || (_movement != null && _movement.IsInvincible)) return false;
             amount = PlayerStats.Get(StatId.DamageTaken, amount) * Combat.GameDifficulty.Current.PlayerDamageTaken;
             _currentHealth = Mathf.Max(0f, _currentHealth - amount);
@@ -232,6 +251,41 @@ namespace RetroFPS
             OnHealed?.Invoke(actualHealed);
             return true;
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Dev-only heal that works even while simulation is paused by the F9 panel.</summary>
+        public bool DevHeal(float amount, bool allowOverheal = false, float overhealCap = 125f)
+        {
+            if (_isDead || amount <= 0f) return false;
+            float effectiveMax = MaxHealth;
+            float cap = allowOverheal
+                ? Mathf.Max(effectiveMax, PlayerStats.Get(StatId.OverhealCap, overhealCap))
+                : effectiveMax;
+            if (_currentHealth >= cap) return false;
+            float previousHealth = _currentHealth;
+            _currentHealth = Mathf.Min(cap, _currentHealth + amount);
+            float actualHealed = _currentHealth - previousHealth;
+            if (actualHealed <= 0f) return false;
+            OnHealthChanged?.Invoke(_currentHealth, effectiveMax);
+            OnHealed?.Invoke(actualHealed);
+            return true;
+        }
+
+        /// <summary>Dev-only damage helper that works while the F9 panel is open and can optionally bypass God Mode.</summary>
+        public void DevApplyDamage(float amount, bool bypassGodMode = false)
+        {
+            if (_isDead || amount <= 0f) return;
+            if (!bypassGodMode && Dev.DevCheatsState.GodMode) return;
+            _currentHealth = Mathf.Max(0f, _currentHealth - amount);
+            _timeSinceLastDamage = 0f;
+            OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
+            OnDamageTaken?.Invoke(amount);
+            if (_currentHealth <= 0f && !_isDead)
+            {
+                Die();
+            }
+        }
+#endif
 
         private void Die()
         {
@@ -349,7 +403,7 @@ namespace RetroFPS
             float previousHealth = _currentHealth;
             if (_currentHealth > effectiveMaxHealth)
             {
-                _currentHealth = Mathf.MoveTowards(_currentHealth, effectiveMaxHealth, 3.5f * Time.deltaTime);
+                DecayOverheal(effectiveMaxHealth, Time.deltaTime);
             }
             // Çatışma dışı can yenilenmesi (varsayılan kapalı; bkz. enableAutoHeal)
             else if (enableAutoHeal)
@@ -361,6 +415,12 @@ namespace RetroFPS
                 }
             }
             if (_currentHealth != previousHealth) OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
+        }
+
+        private void DecayOverheal(float maximum, float deltaTime)
+        {
+            float decay = overhealDecayRate * MetaRuntime.Profile.OverhealDecayMultiplier;
+            _currentHealth = Mathf.MoveTowards(_currentHealth, maximum, decay * deltaTime);
         }
     }
 }

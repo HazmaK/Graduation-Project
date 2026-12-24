@@ -3,6 +3,8 @@ using UnityEngine;
 using RetroFPS.Stats;
 using RetroFPS.Combat;
 using RetroFPS.UI;
+using RetroFPS.Meta;
+using RetroFPS.Run.Cards;
 
 namespace RetroFPS.Weapons
 {
@@ -22,7 +24,7 @@ namespace RetroFPS.Weapons
         [Header("İkincil Yatay Yay (Shotgun) Ayarları")]
         [SerializeField] private float altDamagePerPellet = 25f;
         [SerializeField] private int altPelletCount = 5;
-        [SerializeField] private float altCooldown = 0.65f;
+        [SerializeField] private float altCooldown = 0.30f;
 
         [Header("Görsel Ok (Bolt) Efekti")]
         [SerializeField] private GameObject boltVisualPrefab;
@@ -47,6 +49,8 @@ namespace RetroFPS.Weapons
         private float _bloom;
         private readonly VisualArrowFlyer[] _arrowPool = new VisualArrowFlyer[16];
         private readonly RaycastHit[] _rayHits = new RaycastHit[32];
+        private readonly IDamageable[] _altBlastTargets = new IDamageable[8];
+        private int _altBlastTargetCount;
         private int _nextArrow;
         private Transform _arrowRoot;
         private Material _boltMaterial;
@@ -56,9 +60,9 @@ namespace RetroFPS.Weapons
         public override bool IsFullAuto => true;
         public override AmmoType RequiredAmmoType => AmmoType.Bolts;
         public override int PrimaryAmmoCost => 1;
-        public override int AltAmmoCost => 5;
+        public override int AltAmmoCost => MetaRuntime.Profile.IsRuneEquipped(WeaponRuneId.ArbalestEmberFan) ? 4 : 3;
         public override bool CanFirePrimary => _primaryCooldownTimer <= 0f;
-        public override bool CanFireAlt => _altCooldownTimer <= 0f;
+        public override bool CanFireAlt => _altCooldownTimer <= 0f && HasEnergy(1);
         public GameObject BoltVisualPrefab => boltVisualPrefab;
         public Color TracerColor => tracerColor;
         public Color PrimaryMuzzleFlashColor => primaryMuzzleFlashColor;
@@ -122,14 +126,31 @@ namespace RetroFPS.Weapons
         public override void Tick(float deltaTime)
         {
             // Recover after the firing interval; continuous fire must accumulate bloom.
+            RecoverBloom(deltaTime);
+            AdvanceTimers(deltaTime);
+        }
+
+        /// <inheritdoc/>
+        public override void TickHolstered(float deltaTime)
+        {
+            AdvanceTimers(deltaTime);
+            RecoverBloom(deltaTime);
+        }
+
+        private void RecoverBloom(float deltaTime)
+        {
             if (_primaryCooldownTimer <= 0f)
                 _bloom = Mathf.MoveTowards(_bloom, 0f, bloomRecovery * deltaTime);
-            if (_primaryCooldownTimer > 0f) _primaryCooldownTimer -= deltaTime;
-            if (_altCooldownTimer > 0f) _altCooldownTimer -= deltaTime;
+        }
+
+        private void AdvanceTimers(float deltaTime)
+        {
+            _primaryCooldownTimer = Mathf.Max(0f, _primaryCooldownTimer - deltaTime);
+            _altCooldownTimer = Mathf.Max(0f, _altCooldownTimer - deltaTime);
 
             if (_tracerTimer > 0f)
             {
-                _tracerTimer -= deltaTime;
+                _tracerTimer = Mathf.Max(0f, _tracerTimer - deltaTime);
                 if (_tracerTimer <= 0f && _tracerLine != null)
                 {
                     _tracerLine.enabled = false;
@@ -151,7 +172,9 @@ namespace RetroFPS.Weapons
             }
 
             TryConsumeAmmo(PrimaryAmmoCost);
-            _primaryCooldownTimer = primaryFireRate / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
+            bool piercing = MetaRuntime.Profile.IsRuneEquipped(WeaponRuneId.ArbalestPiercing);
+            _primaryCooldownTimer = primaryFireRate * (piercing ? 1.12f : 1f)
+                / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
 
             Vector3 shootDir = cam.transform.forward;
             Vector2 spread = Random.insideUnitCircle * ((primarySpread + _bloom) * 0.015f);
@@ -165,7 +188,9 @@ namespace RetroFPS.Weapons
             // Oyuncunun kendi gövdesini (CharacterController) atlamak için ışını hafifçe önden başlat
             Vector3 rayOrigin = cam.transform.position + shootDir * 0.35f;
 
-            if (CombatRaycast.Nearest(rayOrigin, shootDir, primaryRange, GameLayers.PlayerAttackMask, _rayHits, out RaycastHit hit))
+            if (piercing)
+                endPos = FirePiercingBolt(rayOrigin, shootDir, endPos);
+            else if (CombatRaycast.Nearest(rayOrigin, shootDir, primaryRange, GameLayers.PlayerAttackMask, _rayHits, out RaycastHit hit))
             {
                 // Kendi parçalarımıza çarpmayı engelle
                 if (!hit.collider.transform.IsChildOf(transform.root))
@@ -202,21 +227,27 @@ namespace RetroFPS.Weapons
         public override void FireAlt()
         {
             Camera cam = PlayerCamera;
-            if (cam == null) return;
+            if (cam == null || !CanFireAlt) return;
 
-            // Cephane kontrolü: 5 ok yoksa kuru tetik tıkı çal
-            if (!HasAmmo(AltAmmoCost))
+            int cost = AltAmmoCost;
+            if (!HasAmmo(cost))
             {
                 _altCooldownTimer = 0.30f / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
                 if (CombatAudio.Instance != null) CombatAudio.Instance.PlayDryFire();
                 return;
             }
 
-            TryConsumeAmmo(AltAmmoCost);
+            if (!TryConsumeEnergy(1)) return;
+            if (!TryConsumeAmmo(cost))
+            {
+                RestoreEnergy(1);
+                return;
+            }
             _altCooldownTimer = altCooldown / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
             _primaryCooldownTimer = 0.35f / Mathf.Max(0.05f, PlayerStats.Get(StatId.FireRate, 1f));
 
             Vector3 startPos = FirePoint != null ? FirePoint.position : cam.transform.position + cam.transform.forward * 0.4f;
+            _altBlastTargetCount = 0;
 
             for (int i = 0; i < altPelletCount; i++)
             {
@@ -230,7 +261,7 @@ namespace RetroFPS.Weapons
                     if (!hit.collider.transform.IsChildOf(transform.root))
                     {
                         endPos = hit.point;
-                        ApplyHitDamage(hit, altDamagePerPellet);
+                        ApplyHitDamage(hit, altDamagePerPellet, true);
                     }
                 }
 
@@ -292,34 +323,63 @@ namespace RetroFPS.Weapons
             flyer.gameObject.SetActive(true);
         }
 
-        private void ApplyHitDamage(RaycastHit hit, float damage)
+        private Vector3 FirePiercingBolt(Vector3 origin, Vector3 direction, Vector3 end)
         {
-            damage *= PlayerStats.Get(StatId.DamageDealt, 1f);
-            CombatTargetLookup.Binding binding = CombatTargetLookup.Get(hit.collider);
-            damage = ApplySunderDamage(binding.Entity, damage);
-            Hitbox hitbox = binding.Hitbox;
-            if (hitbox != null)
+            int count = Physics.RaycastNonAlloc(origin, direction, _rayHits, primaryRange,
+                GameLayers.PlayerAttackMask, QueryTriggerInteraction.Ignore);
+            // A saturated non-alloc buffer may omit a nearer wall. Do not pierce in that case.
+            if (count == _rayHits.Length) return end;
+            for (int i = 1; i < count; i++)
             {
-                bool isCrit = hitbox.IsCriticalZone;
-                float finalDmg = damage * hitbox.DamageMultiplier;
-                hitbox.TakeDamage(damage, hit.point, hit.normal, false);
-                NotifyHit(isCrit);
-
-                if (DamageNumberSystem.Instance != null)
-                    DamageNumberSystem.Instance.SpawnDamageNumber(hit.point, finalDmg, isCrit);
-
-                return;
+                RaycastHit next = _rayHits[i];
+                int j = i;
+                while (j > 0 && _rayHits[j - 1].distance > next.distance)
+                {
+                    _rayHits[j] = _rayHits[j - 1];
+                    j--;
+                }
+                _rayHits[j] = next;
             }
 
+            IDamageable first = null;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = _rayHits[i];
+                Collider col = hit.collider;
+                if (col == null || col.transform.IsChildOf(transform.root)) continue;
+                CombatTargetLookup.Binding binding = CombatTargetLookup.Get(col);
+                IDamageable root = MechanicalCardEffects.RootTarget(binding.Entity);
+                if (root != null && (ReferenceEquals(first, root) ||
+                    (binding.Enemy != null && !binding.Enemy.IsAlive))) continue;
+                ApplyHitDamage(hit, primaryDamage);
+                if (root == null || first != null) return hit.point;
+                first = root;
+            }
+            return end;
+        }
+
+        private void ApplyHitDamage(RaycastHit hit, float damage, bool alt = false)
+        {
+            CombatTargetLookup.Binding binding = CombatTargetLookup.Get(hit.collider);
             IDamageable damageable = binding.Damageable;
             if (damageable != null)
             {
+                IDamageable root = MechanicalCardEffects.RootTarget(binding.Entity);
+                IEncounterEnemy enemy = root as IEncounterEnemy ?? binding.Enemy;
+                float sunder = SunderMarks.GetMultiplier(root);
+                bool wasMarked = sunder > 1f && enemy != null && enemy.IsAlive;
+                damage *= PlayerStats.Get(StatId.DamageDealt, 1f) * WeaponController.GetBriefEmberMultiplier() * sunder;
+                Hitbox hitbox = binding.Hitbox;
+                bool crit = hitbox != null && hitbox.IsCriticalZone;
+                float displayDamage = hitbox != null ? damage * hitbox.DamageMultiplier : damage;
                 damageable.TakeDamage(damage, hit.point, hit.normal, false);
-                NotifyHit(false);
-
+                if (wasMarked && !enemy.IsAlive)
+                    MechanicalCardEffects.OnSunderKill(root, hit.point, transform.root);
+                if (alt && sunder > 1f && MetaRuntime.Profile.IsRuneEquipped(WeaponRuneId.ArbalestEmberFan) && TryMarkAltBlastTarget(root))
+                    MechanicalCardEffects.TriggerAoEBlast(hit.point, 3.2f, 40f, 0f, 0f, transform.root, root);
+                NotifyHit(crit);
                 if (DamageNumberSystem.Instance != null)
-                    DamageNumberSystem.Instance.SpawnDamageNumber(hit.point, damage, false);
-
+                    DamageNumberSystem.Instance.SpawnDamageNumber(hit.point, displayDamage, crit);
                 return;
             }
 
@@ -328,6 +388,16 @@ namespace RetroFPS.Weapons
             {
                 CombatVFXManager.Instance.SpawnHitImpact(hit.point, hit.normal, false, false);
             }
+        }
+
+        private bool TryMarkAltBlastTarget(IDamageable root)
+        {
+            if (root == null) return false;
+            for (int i = 0; i < _altBlastTargetCount; i++)
+                if (ReferenceEquals(_altBlastTargets[i], root)) return false;
+            if (_altBlastTargetCount < _altBlastTargets.Length)
+                _altBlastTargets[_altBlastTargetCount++] = root;
+            return true;
         }
 
         private void ShowTracer(Vector3 start, Vector3 end)

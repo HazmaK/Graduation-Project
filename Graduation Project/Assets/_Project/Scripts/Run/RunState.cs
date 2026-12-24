@@ -21,9 +21,14 @@ namespace RetroFPS.Run
     /// </summary>
     public sealed class RunState
     {
+        public const int DefaultRefusesPerRun = 1;
+
         private readonly int _seed;
-        private readonly RunRandom[] _streams = new RunRandom[9];
+        private readonly RunRandom[] _streams = new RunRandom[10];
         private int _floorIndex;
+        private int _rerollsRemaining;
+        private int _refusesRemaining = DefaultRefusesPerRun;
+        private int _cardChoiceCount = 2;
         private bool _arafChargeUsed;
         private RunPhase _phase;
         private float _elapsedSeconds;
@@ -36,6 +41,53 @@ namespace RetroFPS.Run
 
         /// <summary>Statistics accumulated during this run.</summary>
         public RunRecord Record { get; }
+
+        /// <summary>Replacements still available across all altars this run.</summary>
+        public int RerollsRemaining => _rerollsRemaining;
+        public int RefusesRemaining => _refusesRemaining;
+        public bool CanRefuseCardOffer => _refusesRemaining > 0;
+        /// <summary>Maximum cards per offer for this run.</summary>
+        public int CardChoiceCount => _cardChoiceCount;
+
+        /// <summary>Applies the profile's offer settings at run creation.</summary>
+        public void ConfigureMeta(int rerolls, int choiceCount)
+        {
+            _rerollsRemaining = System.Math.Max(0, rerolls);
+            _cardChoiceCount = System.Math.Clamp(choiceCount, 2, 3);
+            CardOffers.ConfigureChoiceCount(_cardChoiceCount);
+        }
+
+        public bool TryConsumeRefuse()
+        {
+            if (_refusesRemaining <= 0) return false;
+            _refusesRemaining--;
+            return true;
+        }
+
+        /// <summary>Spends one available reroll after a replacement was found.</summary>
+        public bool TryConsumeReroll()
+        {
+            if (_rerollsRemaining <= 0) return false;
+            _rerollsRemaining--;
+            return true;
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Dev-only helper that adds card offer rerolls to the active run.</summary>
+        public void DevAddRerolls(int amount)
+        {
+            if (amount <= 0) return;
+            _rerollsRemaining += amount;
+        }
+
+        /// <summary>Dev-only helper that restores the one-time Araf charge.</summary>
+        public void DevResetArafCharge()
+        {
+            if (!_arafChargeUsed) return;
+            _arafChargeUsed = false;
+            OnArafChargeChanged?.Invoke(false);
+        }
+#endif
 
         /// <summary>Stat modifiers owned by this run.</summary>
         public StatSheet Stats { get; }

@@ -11566,6 +11566,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6159627086083939090}
     m_Modifications:
+    - target: {fileID: 1064678159902892128, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 44
+      objectReference: {fileID: 0}
     - target: {fileID: 1205874470819418763, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
@@ -11670,6 +11674,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Difficulty
       objectReference: {fileID: 0}
+    - target: {fileID: 5226789095974474710, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 44
+      objectReference: {fileID: 0}
     - target: {fileID: 5737313518173883052, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
       propertyPath: m_SizeDelta.y
       value: 44
@@ -11690,6 +11698,10 @@ PrefabInstance:
       propertyPath: m_Navigation.m_SelectOnDown
       value: 
       objectReference: {fileID: 5353022856500932404}
+    - target: {fileID: 7970516681238778455, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 44
+      objectReference: {fileID: 0}
     - target: {fileID: 8830850563046486632, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
       propertyPath: m_text
       value: Zorluk
@@ -11727,6 +11739,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6159627086083939090}
     m_Modifications:
+    - target: {fileID: 1064678159902892128, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 44
+      objectReference: {fileID: 0}
     - target: {fileID: 1205874470819418763, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
@@ -11831,6 +11847,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Cycle3
       objectReference: {fileID: 0}
+    - target: {fileID: 5226789095974474710, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 44
+      objectReference: {fileID: 0}
     - target: {fileID: 5737313518173883052, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
       propertyPath: m_SizeDelta.y
       value: 44
@@ -11851,6 +11871,10 @@ PrefabInstance:
       propertyPath: m_Navigation.m_SelectOnDown
       value: 
       objectReference: {fileID: 7449085555244907821}
+    - target: {fileID: 7970516681238778455, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 44
+      objectReference: {fileID: 0}
     - target: {fileID: 8830850563046486632, guid: c800cbe80df76b7458b07d754a167a60, type: 3}
       propertyPath: m_text
       value: "G\xF6r\xFCnt\xFC \u0130\u015Fleme"

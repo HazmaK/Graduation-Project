@@ -67,6 +67,9 @@ flowchart TD
 2. **Sahte melee:** "İnfaz" bilgisi `killingDamage >= 40/35` ile tahmin ediliyordu. Pompalı tek atışta ~324 hasar verdiği için her pompalı öldürmesi infaz sayılıyor ve garantili, bonuslu düşüş üretiyordu. Artık kaynak `MeleeDamageScope` (Core, sıfır GC statik bağlam) ile belirleniyor: `ExecutionerBladeWeapon` tüm `TakeDamage` çağrılarını `Begin/End` arasına alır, düşman `MeleeDamageScope.IsActive` okur.
 
 ### 2.2 Can Küresi Direktörü (`HealthOrbManager`, CombatSystems.prefab)
+
+Watcher prefabı 1. kademe düşüş zarını kullanır. Kefaretçi 2. kademedir ve ağır küre düşürmesi garantilidir. Bu ayarlar yalnızca `EnemyHealthDropper` için geçerlidir.
+
 | Parametre | Eski | Yeni |
 |---|---|---|
 | baseDropChance | 0.50 | **0.12** |
@@ -109,8 +112,10 @@ Eski sistemde (çift zar ve sahte melee ile) pompalı öldürmesi başına ≈ 2
 
 ## 3. MANYETİK VAKUM VE AKILLI TOPLAMA KURALLARI
 
-1. **İsraf Önleme (Full HP Protection):**
-   - Oyuncunun canı %100 ise ve `allowOverheal` kapalıysa küre oyuncuya çekilmez ve harcanmaz. Yerde taktiksel bir depo olarak havada asılı kalır; oyuncu hasar aldıktan sonra alabilir.
+1. **Geçici can ve israf önleme**
+   - Normal küre eksik canı maksimuma kadar tamamlar. Toplama anında can zaten doluysa küre değerinin %40'ını geçici cana dönüştürür. `fullHealthOverhealRatio = 0` bu dönüşümü kapatır. `allowOverheal` açıkken küre tam değerini kullanır.
+   - Başarılı yakın dövüş ve mermi savuşturmaları `PlayerParryController` üzerinden 8 can verir. Küre ve savuşturma için temel tavan 125'tir. Etkin tavan, maksimum can ile `StatId.OverhealCap` değerinin büyüğüdür.
+   - Tavandaki oyuncuya küre çekilmez. Oyuncu uçuş sırasında tavana ulaşırsa küre tüketilmeden `Hovering` durumuna döner.
 2. **Fırlatma ve Zemin Tespiti (Launch Arc):**
    - Düşman parçalandığında küre doğrudan düşmanın içinde kalmaz; yukarı ve hafif yatay bir yay çizerek fırlar, Raycast ile zemini bulur ve zemin üzerinde (0.55m) hover moduna geçer.
 3. **Dinamik Vakum (Magnetic Acceleration):**

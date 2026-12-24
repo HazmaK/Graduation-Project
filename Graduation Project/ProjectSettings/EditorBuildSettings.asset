@@ -20,5 +20,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/mert_level.unity
     guid: 046d8ca1f20775a46b68cbfe967348d5
+  - enabled: 1
+    path: Assets/Scenes/ProceduralTower.unity
+    guid: ae61f10a8b1b4434e8b590980b2f71c3
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

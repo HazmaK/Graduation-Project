@@ -207,6 +207,17 @@ namespace RetroFPS.Combat
 
         public WaveSetPool WaveSetPoolAsset => waveSetPool;
         public WaveSet WaveSetAsset => _runtimeWaveSet != null ? _runtimeWaveSet : waveSet;
+
+        /// <summary>Overrides the prefab pool with a selected preset before combat starts.</summary>
+        public void SetWaveSet(WaveSet set)
+        {
+            if (_state != EncounterState.Inactive || set == null) return;
+            waveSetPool = null;
+            waveSet = set;
+            ConfigureWaves(set.Waves);
+            _usingWaveSet = true;
+        }
+
         public string RoomName => string.IsNullOrEmpty(roomDisplayName) ? name : roomDisplayName;
 
         /// <summary>WaveSet atanmışsa (veya havuzdan seçilmişse) onun dalgaları, değilse satır-içi liste (Editor doğrulaması ve araçlar için).</summary>
@@ -1348,6 +1359,8 @@ namespace RetroFPS.Combat
             ReleaseRetryInterceptor();
 
             PlaySound(victorySound);
+            if (Run.RunEvents.CurrentRun != null && Run.RunEvents.CurrentRun.Phase == Run.RunPhase.Tower)
+                Run.RunEvents.CurrentRun.Record.RecordRoomCleared();
             OnEncounterCompleted?.Invoke();
             onEncounterCompleted?.Invoke();
 
@@ -1974,7 +1987,7 @@ namespace RetroFPS.Combat
             _totalEnemiesInAllWaves = CalculateTotalEnemiesAllWaves();
         }
 
-#if UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         [ContextMenu("Debug: Kill All Active Enemies")]
         public void DebugKillAllActiveEnemies()
         {
@@ -2022,7 +2035,9 @@ namespace RetroFPS.Combat
                 Debug.LogWarning($"[WaveSpawnDirector] '{RoomName}' retry üstlenmedi (savaşta değil, retry kapalı veya checkpoint yok).", this);
             }
         }
+#endif
 
+#if UNITY_EDITOR
         private void OnDrawGizmosSelected()
         {
             if (spawnPoints != null)

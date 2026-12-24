@@ -16,6 +16,7 @@ namespace RetroFPS.Run
         private static int _fallbackSeed;
         private static bool _isCardOfferOpen;
         private static CardOffer _currentCardOffer;
+        private static CardOfferRerollHandler _activeOfferReroller;
         private static bool _isFloorSummaryOpen;
         private static RunSummary _lastFloorSummary;
 
@@ -61,11 +62,37 @@ namespace RetroFPS.Run
         /// <summary>Raised when a new card offer opens.</summary>
         public static event Action<CardOffer> OnCardOfferOpened;
 
+        /// <summary>Requests a replacement from the altar that owns the open offer.</summary>
+        public delegate bool CardOfferRerollHandler(out CardOffer offer);
+
+        /// <summary>Raised after both the offer and the remaining reroll count have changed.</summary>
+        public static event Action<CardOffer> OnCardOfferRerolled;
+
         /// <summary>Raised when an offer closes; null means refused or acquisition failed.</summary>
         public static event Action<CurseBlessingDefinition> OnCardOfferResolved;
 
         /// <summary>Raised after the current run successfully acquires an offered card.</summary>
         public static event Action<CurseBlessingDefinition> OnCardAcquired;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Raised when the developer panel removes or clears cards from the active run.</summary>
+        public static event Action OnDevCardsReset;
+
+        /// <summary>Dev-only helper that acquires a card directly and notifies HUD listeners.</summary>
+        public static bool DevAcquireCard(CurseBlessingDefinition card)
+        {
+            if (card == null || _currentRun == null) return false;
+            if (!_currentRun.Cards.TryAcquire(card)) return false;
+            OnCardAcquired?.Invoke(card);
+            return true;
+        }
+
+        /// <summary>Dev-only helper that notifies HUD views after cards were removed or cleared.</summary>
+        public static void DevNotifyCardsReset()
+        {
+            OnDevCardsReset?.Invoke();
+        }
+#endif
 
         /// <summary>Sahnedeki etkin koşu; yönetici bulunmadığında null döndürür.</summary>
         public static RunState CurrentRun => _currentRun;
@@ -81,10 +108,13 @@ namespace RetroFPS.Run
         {
             if (_currentRun != null) _currentRun.OnArafChargeChanged -= ForwardArafChargeChanged;
             _currentRun = state;
+            _activeOfferReroller = null;
             _isCardOfferOpen = false;
             _currentCardOffer = default;
             _isFloorSummaryOpen = false;
             _lastFloorSummary = default;
+            _isPurifyShrineOpen = false;
+            _purifyShrineConsumedCallback = null;
             if (_currentRun != null) _currentRun.OnArafChargeChanged += ForwardArafChargeChanged;
             OnRunChanged?.Invoke(state);
             OnArafChargeChanged?.Invoke(state != null && state.ArafChargeUsed);
@@ -99,7 +129,7 @@ namespace RetroFPS.Run
             if (_fallbackStreams == null)
             {
                 _fallbackSeed = Environment.TickCount;
-                _fallbackStreams = new RunRandom[9];
+                _fallbackStreams = new RunRandom[10];
             }
             int index = (int)stream;
             return _fallbackStreams[index] ??
@@ -136,6 +166,35 @@ namespace RetroFPS.Run
 
         /// <summary>Araf uyanış seviyesi değiştiğinde yükseltilir.</summary>
         public static event Action<int> OnArafAwakeningChanged;
+
+        private static bool _isAltarModalOpen;
+
+        /// <summary>True while the in-game Kefaret Altar modal is open.</summary>
+        public static bool IsAltarModalOpen => _isAltarModalOpen;
+
+        /// <summary>Raised when the player interacts with a physical Kefaret Altar in the world.</summary>
+        public static event Action OnAltarModalOpened;
+
+        /// <summary>Raised when the in-game Kefaret Altar modal closes.</summary>
+        public static event Action OnAltarModalClosed;
+
+        /// <summary>Raised when the player enters or leaves a Kefaret Altar interaction radius.</summary>
+        public static event Action<bool> OnAltarPromptChanged;
+
+        private static bool _isPurifyShrineOpen;
+        private static Action _purifyShrineConsumedCallback;
+
+        /// <summary>True while the in-game Curse Purification Shrine modal is open.</summary>
+        public static bool IsPurifyShrineOpen => _isPurifyShrineOpen;
+
+        /// <summary>Raised when the player interacts with a Purification Shrine in the world.</summary>
+        public static event Action OnPurifyShrineOpened;
+
+        /// <summary>Raised when the Purification Shrine modal closes.</summary>
+        public static event Action OnPurifyShrineClosed;
+
+        /// <summary>Raised when the player enters or leaves a Purification Shrine interaction radius.</summary>
+        public static event Action<bool> OnPurifyPromptChanged;
 
         /// <summary>Son bildirilen toplanmış mühür sayısı.</summary>
         public static int ArafSealsCollected { get; private set; }
@@ -216,24 +275,114 @@ namespace RetroFPS.Run
             OnArafAwakeningChanged?.Invoke(level);
         }
 
+        /// <summary>Opens the in-game Kefaret Altar modal unless it is already open.</summary>
+        public static void RaiseAltarModalOpened()
+        {
+            if (_isAltarModalOpen) return;
+            if (OnAltarModalOpened == null)
+            {
+                UnityEngine.Debug.LogWarning("[RunEvents] No InGameAltarModalView listener found. Run RetroFPS/Build Combat HUD.");
+                return;
+            }
+            _isAltarModalOpen = true;
+            OnAltarModalOpened.Invoke();
+        }
+
+        /// <summary>Closes the in-game Kefaret Altar modal if open.</summary>
+        public static void RaiseAltarModalClosed()
+        {
+            if (!_isAltarModalOpen) return;
+            _isAltarModalOpen = false;
+            OnAltarModalClosed?.Invoke();
+        }
+
+        /// <summary>Notifies the HUD whether the Kefaret Altar interaction prompt should be visible.</summary>
+        public static void RaiseAltarPromptChanged(bool visible)
+            => OnAltarPromptChanged?.Invoke(visible);
+
+        /// <summary>Opens the Purification Shrine modal unless it is already open.</summary>
+        public static void RaisePurifyShrineOpened(Action onConsumed)
+        {
+            if (_isPurifyShrineOpen) return;
+            if (OnPurifyShrineOpened == null)
+            {
+                UnityEngine.Debug.LogWarning("[RunEvents] No PurificationShrineView listener found. Run RetroFPS/Build Combat HUD.");
+                return;
+            }
+            _purifyShrineConsumedCallback = onConsumed;
+            _isPurifyShrineOpen = true;
+            OnPurifyShrineOpened.Invoke();
+        }
+
+        /// <summary>Marks the active Purification Shrine as consumed once the player performs an action.</summary>
+        public static void NotifyPurifyShrineConsumed()
+        {
+            Action callback = _purifyShrineConsumedCallback;
+            _purifyShrineConsumedCallback = null;
+            callback?.Invoke();
+        }
+
+        /// <summary>Closes the Purification Shrine modal if open.</summary>
+        public static void RaisePurifyShrineClosed()
+        {
+            if (!_isPurifyShrineOpen) return;
+            _isPurifyShrineOpen = false;
+            _purifyShrineConsumedCallback = null;
+            OnPurifyShrineClosed?.Invoke();
+        }
+
+        /// <summary>Notifies the HUD whether the Purification Shrine interaction prompt should be visible.</summary>
+        public static void RaisePurifyPromptChanged(bool visible)
+            => OnPurifyPromptChanged?.Invoke(visible);
+
         /// <summary>Opens an offer unless another offer is already open.</summary>
         public static void RaiseCardOfferOpened(CardOffer offer)
+            => RaiseCardOfferOpened(offer, null);
+
+        /// <summary>Opens an offer with an optional replacement provider for its lifetime.</summary>
+        public static void RaiseCardOfferOpened(CardOffer offer, CardOfferRerollHandler rerollHandler)
         {
             if (_isCardOfferOpen) return;
+            _activeOfferReroller = rerollHandler;
             _currentCardOffer = offer;
             _isCardOfferOpen = true;
             OnCardOfferOpened?.Invoke(offer);
         }
 
-        /// <summary>Closes the open offer and acquires a valid choice, or reports refusal.</summary>
+        /// <summary>Replaces an open offer and spends a reroll only if a new choice is available.</summary>
+        public static bool TryRerollCurrentOffer()
+        {
+            RunState run = _currentRun;
+            CardOfferRerollHandler reroll = _activeOfferReroller;
+            if (!_isCardOfferOpen || run == null || reroll == null || run.RerollsRemaining <= 0)
+                return false;
+            if (!reroll(out CardOffer next) || next.Count == 0) return false;
+            // A callback may close the offer or replace the run before returning.
+            if (run != _currentRun || !ReferenceEquals(reroll, _activeOfferReroller) || !run.TryConsumeReroll())
+                return false;
+            _currentCardOffer = next;
+            OnCardOfferRerolled?.Invoke(next);
+            return true;
+        }
+
+        /// <summary>Closes the open offer and acquires a valid choice, or reports explicit refusal.</summary>
         public static void ResolveCardOffer(CurseBlessingDefinition chosenOrNull)
+            => CloseCardOfferInternal(chosenOrNull, consumeRefuseOnNull: true);
+
+        /// <summary>Closes the open offer due to an interrupt (death, scene unload, run change) without consuming a refusal.</summary>
+        public static void CancelCardOffer()
+            => CloseCardOfferInternal(null, consumeRefuseOnNull: false);
+
+        private static void CloseCardOfferInternal(CurseBlessingDefinition chosenOrNull, bool consumeRefuseOnNull)
         {
             if (!_isCardOfferOpen) return;
             CurseBlessingDefinition chosen = _currentCardOffer.Contains(chosenOrNull) ? chosenOrNull : null;
             RunState run = _currentRun;
             // Close before callbacks so a reentrant resolution cannot acquire twice.
+            _activeOfferReroller = null;
             _isCardOfferOpen = false;
             _currentCardOffer = default;
+            if (chosenOrNull == null && consumeRefuseOnNull) run?.TryConsumeRefuse();
             if (chosen != null && run != null && run.Cards.TryAcquire(chosen))
                 OnCardAcquired?.Invoke(chosen);
             else
@@ -254,12 +403,26 @@ namespace RetroFPS.Run
             OnEscapePortalReached = null;
             OnArafSealsChanged = null;
             OnArafAwakeningChanged = null;
+            _isAltarModalOpen = false;
+            OnAltarModalOpened = null;
+            OnAltarModalClosed = null;
+            OnAltarPromptChanged = null;
+            _isPurifyShrineOpen = false;
+            _purifyShrineConsumedCallback = null;
+            OnPurifyShrineOpened = null;
+            OnPurifyShrineClosed = null;
+            OnPurifyPromptChanged = null;
             ArafSealsCollected = 0;
             ArafSealsTotal = 0;
             ArafAwakeningLevel = 0;
             OnCardOfferOpened = null;
+            OnCardOfferRerolled = null;
+            _activeOfferReroller = null;
             OnCardOfferResolved = null;
             OnCardAcquired = null;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            OnDevCardsReset = null;
+#endif
             OnFloorCleared = null;
             OnFloorContinued = null;
             _isFloorSummaryOpen = false;

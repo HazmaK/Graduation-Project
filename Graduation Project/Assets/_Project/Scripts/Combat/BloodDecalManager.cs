@@ -1,4 +1,5 @@
 using UnityEngine;
+using RetroFPS.Weapons;
 
 namespace RetroFPS.Combat
 {
@@ -10,24 +11,34 @@ namespace RetroFPS.Combat
         Pool,       // Büyük göllenme / birikinti
         Slash,      // Kılıç savurması çizgisel sıçraması
         Burst,      // Yüksek basınçlı radyal mermi püskürmesi
-        Drip        // Ufak kan damlaları / et sıçramaları
+        Drip,
+        Droplet
     }
 
-    /// <summary>
-    /// Sektör standardı, sıfır GC tahsisli Kalıcı Kan ve Çevre Sıçrama Yöneticisi (Persistent Blood Decal System).
-    /// - 64 elemanlı dairesel havuz (Circular Buffer Pool) ile sabit bellek ve sıfır çöp üretimi.
-    /// - Yalnızca gerçek statik zemin ve duvar yüzeylerine tutunur; karakter, düşman veya havada leke oluşturmaz.
-    /// - Zemin lekeleri %100 yatay (Vector3.up), duvar lekeleri tam dikey yüzeye hizalanır.
-    /// - Z-fighting'i önlemek için yüzeyden 3.5 milimetre kaldırılır.
-    /// </summary>
+    /// <summary>Reuses persistent surface marks in a fixed-size ring.</summary>
     [DisallowMultipleComponent]
     public class BloodDecalManager : MonoBehaviour
     {
         private static BloodDecalManager _instance;
+        private static bool _isQuitting;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetInstance()
+        {
+            _instance = null;
+            _isQuitting = false;
+            Application.quitting -= HandleQuitting;
+            Application.quitting += HandleQuitting;
+        }
+
+        private static void HandleQuitting() => _isQuitting = true;
+
+        /// <summary>Returns the active pool, creating it on demand outside shutdown.</summary>
         public static BloodDecalManager Instance
         {
             get
             {
+                if (_isQuitting) return null;
                 if (_instance == null)
                 {
                     _instance = Object.FindAnyObjectByType<BloodDecalManager>();
@@ -42,19 +53,26 @@ namespace RetroFPS.Combat
         }
 
         [Header("Havuz Ayarları")]
-        [SerializeField] private int maxDecals = 64;
+        [SerializeField, Min(1)] private int maxDecals = 256;
+        [SerializeField, Min(0)] private int maxParticleDecalsPerFrame = 8;
         [SerializeField] private LayerMask surfaceLayerMask = ~0;
 
         [Header("Gotik Kan Renkleri")]
-        [SerializeField] private Color darkCrimsonBlood = new Color(0.28f, 0.02f, 0.04f, 0.94f);
-        [SerializeField] private Color deepVenousBlood = new Color(0.18f, 0.01f, 0.02f, 0.96f);
+        [SerializeField] private Color darkCrimsonBlood = new Color(0.32f, 0.014f, 0.016f, 0.80f);
+        [SerializeField] private Color deepVenousBlood = new Color(0.15f, 0.006f, 0.009f, 0.88f);
 
-        // Prosedürel Kan Dokuları
-        private static Texture2D _texPool;
-        private static Texture2D _texSlash;
-        private static Texture2D _texBurst;
-        private static Texture2D _texDrip;
+        /// <summary>Number of persistent decal slots.</summary>
+        public int MaxDecals => maxDecals;
+        /// <summary>Next slot to overwrite.</summary>
+        public int CurrentIndex => _currentIndex;
+        /// <summary>Shared per-frame limit for particle contacts.</summary>
+        public int MaxParticleDecalsPerFrame => maxParticleDecalsPerFrame;
 
+        private int _particleFrame = -1;
+        private int _particleCount;
+        private Texture2D[][] _textures;
+        private Material _sharedDecalMat;
+        private Mesh _quadMesh;
         private GameObject[] _decalObjects;
         private Transform[] _decalTransforms;
         private Renderer[] _decalRenderers;
@@ -72,11 +90,12 @@ namespace RetroFPS.Combat
         {
             if (_instance != null && _instance != this)
             {
-                Destroy(gameObject);
+                Release(this);
                 return;
             }
             _instance = this;
 
+            maxDecals = Mathf.Max(1, maxDecals);
             _propBlock = new MaterialPropertyBlock();
             GenerateProceduralTextures();
             BuildDecalPool();
@@ -84,152 +103,33 @@ namespace RetroFPS.Combat
 
         private void GenerateProceduralTextures()
         {
-            if (_texPool == null) _texPool = CreatePoolTexture();
-            if (_texSlash == null) _texSlash = CreateSlashTexture();
-            if (_texBurst == null) _texBurst = CreateBurstTexture();
-            if (_texDrip == null) _texDrip = CreateDripTexture();
+            _textures = new Texture2D[(int)BloodDecalType.Droplet + 1][];
+            for (int i = 0; i < _textures.Length; i++)
+            {
+                var type = (BloodDecalType)i;
+                var variants = new Texture2D[type == BloodDecalType.Slash ? 1 : 2];
+                _textures[i] = variants;
+                for (int j = 0; j < variants.Length; j++)
+                    variants[j] = PixelBloodTextureGenerator.CreateDecalTexture(type, j, 173);
+            }
         }
 
-        private static Texture2D CreatePoolTexture()
+        private void OnDestroy()
         {
-            int s = 32;
-            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
-            {
-                name = "Tex_Blood_Pool",
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                hideFlags = HideFlags.HideAndDontSave
-            };
-
-            Color[] p = new Color[s * s];
-            Vector2 c = new Vector2(s * 0.5f, s * 0.5f);
-            float maxR = s * 0.44f;
-
-            for (int y = 0; y < s; y++)
-            {
-                for (int x = 0; x < s; x++)
-                {
-                    float dist = Vector2.Distance(new Vector2(x, y), c);
-                    float angle = Mathf.Atan2(y - c.y, x - c.x);
-                    float lobe = Mathf.Sin(angle * 5f) * 0.12f + Mathf.Cos(angle * 3f) * 0.08f;
-                    float edge = maxR * (1f + lobe);
-
-                    float alpha = dist < edge ? Mathf.SmoothStep(1f, 0.35f, dist / edge) : 0f;
-                    p[y * s + x] = new Color(1f, 1f, 1f, alpha);
-                }
-            }
-            tex.SetPixels(p);
-            tex.Apply();
-            return tex;
+            if (_instance == this) _instance = null;
+            if (_textures != null)
+                foreach (var variants in _textures)
+                    if (variants != null)
+                        foreach (var texture in variants) Release(texture);
+            Release(_sharedDecalMat);
+            Release(_quadMesh);
         }
 
-        private static Texture2D CreateSlashTexture()
+        private static void Release(Object resource)
         {
-            int s = 32;
-            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
-            {
-                name = "Tex_Blood_Slash",
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                hideFlags = HideFlags.HideAndDontSave
-            };
-
-            Color[] p = new Color[s * s];
-            for (int y = 0; y < s; y++)
-            {
-                for (int x = 0; x < s; x++)
-                {
-                    float u = (float)x / s;
-                    float v = (float)y / s;
-
-                    float targetV = 0.5f + Mathf.Sin(u * Mathf.PI) * 0.22f;
-                    float distY = Mathf.Abs(v - targetV);
-                    float width = Mathf.Lerp(0.06f, 0.18f, Mathf.Sin(u * Mathf.PI));
-
-                    float alpha = distY < width ? Mathf.SmoothStep(1f, 0f, distY / width) : 0f;
-                    p[y * s + x] = new Color(1f, 1f, 1f, alpha);
-                }
-            }
-            tex.SetPixels(p);
-            tex.Apply();
-            return tex;
-        }
-
-        private static Texture2D CreateBurstTexture()
-        {
-            int s = 32;
-            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
-            {
-                name = "Tex_Blood_Burst",
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                hideFlags = HideFlags.HideAndDontSave
-            };
-
-            Color[] p = new Color[s * s];
-            Vector2 c = new Vector2(s * 0.5f, s * 0.5f);
-
-            for (int y = 0; y < s; y++)
-            {
-                for (int x = 0; x < s; x++)
-                {
-                    float dist = Vector2.Distance(new Vector2(x, y), c);
-                    float angle = Mathf.Atan2(y - c.y, x - c.x);
-                    float spike = Mathf.Abs(Mathf.Sin(angle * 7f)) * 0.35f + Mathf.Abs(Mathf.Cos(angle * 4f)) * 0.25f;
-                    float maxR = (s * 0.32f) * (0.6f + spike);
-
-                    float alpha = dist < maxR ? Mathf.SmoothStep(1f, 0.2f, dist / maxR) : 0f;
-                    p[y * s + x] = new Color(1f, 1f, 1f, alpha);
-                }
-            }
-            tex.SetPixels(p);
-            tex.Apply();
-            return tex;
-        }
-
-        private static Texture2D CreateDripTexture()
-        {
-            int s = 32;
-            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
-            {
-                name = "Tex_Blood_Drip",
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                hideFlags = HideFlags.HideAndDontSave
-            };
-
-            Color[] p = new Color[s * s];
-            Vector2[] spots = new Vector2[]
-            {
-                new Vector2(16, 16),
-                new Vector2(8, 22),
-                new Vector2(24, 10),
-                new Vector2(22, 23),
-                new Vector2(9, 9)
-            };
-            float[] rads = new float[] { 5.5f, 3.2f, 3.8f, 2.8f, 3.0f };
-
-            for (int y = 0; y < s; y++)
-            {
-                for (int x = 0; x < s; x++)
-                {
-                    float maxAlpha = 0f;
-                    Vector2 pt = new Vector2(x, y);
-                    for (int k = 0; k < spots.Length; k++)
-                    {
-                        float d = Vector2.Distance(pt, spots[k]);
-                        if (d < rads[k])
-                        {
-                            float a = Mathf.SmoothStep(1f, 0.1f, d / rads[k]);
-                            if (a > maxAlpha) maxAlpha = a;
-                        }
-                    }
-                    p[y * s + x] = new Color(1f, 1f, 1f, maxAlpha);
-                }
-            }
-            tex.SetPixels(p);
-            tex.Apply();
-            return tex;
+            if (resource == null) return;
+            if (Application.isPlaying) Destroy(resource);
+            else DestroyImmediate(resource);
         }
 
         private void BuildDecalPool()
@@ -238,21 +138,16 @@ namespace RetroFPS.Combat
             _decalTransforms = new Transform[maxDecals];
             _decalRenderers = new Renderer[maxDecals];
 
-            Shader decalShader = Shader.Find("Universal Render Pipeline/Unlit")
+            Shader decalShader = Shader.Find("Universal Render Pipeline/Lit")
+                              ?? Shader.Find("Universal Render Pipeline/Simple Lit")
+                              ?? Shader.Find("Universal Render Pipeline/Unlit")
                               ?? Shader.Find("Sprites/Default")
                               ?? Shader.Find("Unlit/Transparent");
 
-            Material sharedDecalMat = new Material(decalShader)
-            {
-                name = "Mat_BloodDecal_Shared",
-                renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 15
-            };
-
-            if (sharedDecalMat.HasProperty("_Surface")) sharedDecalMat.SetFloat("_Surface", 1);
-            if (sharedDecalMat.HasProperty("_Blend")) sharedDecalMat.SetFloat("_Blend", 0);
-            if (sharedDecalMat.HasProperty("_ZWrite")) sharedDecalMat.SetFloat("_ZWrite", 0);
-
-            Mesh quadMesh = CreateQuadMesh();
+            _sharedDecalMat = new Material(decalShader) { name = "Mat_BloodDecal_Shared" };
+            PixelBloodTextureGenerator.ApplyPixelBlendedMaterial(_sharedDecalMat, _textures[0][0], 0.08f,
+                (int)UnityEngine.Rendering.RenderQueue.Transparent + 5);
+            _quadMesh = CreateQuadMesh();
             GameObject poolRoot = new GameObject("Blood_Decal_Pool");
             poolRoot.transform.SetParent(transform);
 
@@ -265,13 +160,14 @@ namespace RetroFPS.Combat
                 decal.layer = 2;
 
                 MeshFilter mf = decal.AddComponent<MeshFilter>();
-                mf.sharedMesh = quadMesh;
+                mf.sharedMesh = _quadMesh;
 
                 MeshRenderer mr = decal.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = sharedDecalMat;
+                mr.sharedMaterial = _sharedDecalMat;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                mr.receiveShadows = false;
-                mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                mr.receiveShadows = true;
+                mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
+                mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
 
                 _decalObjects[i] = decal;
                 _decalTransforms[i] = decal.transform;
@@ -316,7 +212,7 @@ namespace RetroFPS.Combat
         private bool RaycastEnvironment(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit bestHit)
         {
             bestHit = default;
-            int count = Physics.RaycastNonAlloc(origin, direction.normalized, HitResults, maxDistance, surfaceLayerMask, QueryTriggerInteraction.Ignore);
+            int count = Physics.RaycastNonAlloc(origin, direction.normalized, HitResults, maxDistance, surfaceLayerMask.value & GameLayers.GroundMask, QueryTriggerInteraction.Ignore);
             if (count == 0) return false;
 
             float closestDist = float.MaxValue;
@@ -326,19 +222,10 @@ namespace RetroFPS.Combat
             {
                 RaycastHit h = HitResults[i];
                 Collider col = h.collider;
-                if (col == null) continue;
+                if (col == null || (GameLayers.GroundMask & (1 << col.gameObject.layer)) == 0) continue;
+                if (col is CharacterController || col.attachedRigidbody != null ||
+                    CombatTargetLookup.Get(col).Damageable != null) continue;
 
-                // 1. Karakter, Düşman ve Mankenleri filtrele (Havada leke oluşmasını engeller)
-                if (col.GetComponentInParent<IDamageable>() != null) continue;
-                if (col.GetComponentInParent<CharacterController>() != null) continue;
-                if (col.GetComponentInParent<PlayerMovement>() != null) continue;
-                if (col.GetComponentInParent<GibPhysicsReporter>() != null) continue;
-
-                // 2. Gib, Mermi ve Decal objelerini filtrele
-                string n = col.name;
-                if (n.StartsWith("Gib_") || n.StartsWith("Arrow_") || n.StartsWith("Blood_")) continue;
-
-                // 3. En yakın geçerli statik yüzeyi seç
                 if (h.distance < closestDist && h.distance > 0.005f)
                 {
                     closestDist = h.distance;
@@ -352,22 +239,28 @@ namespace RetroFPS.Combat
 
         /// <summary>
         /// Yüzey normaline ve noktasına kesin temas eden bir kan lekesi damgalar.
-        /// Normal yukarı bakıyorsa lekenin %100 yatay zemin pozisyonu alması garanti edilir.
+        /// Lekenin kenarları çıkıntıdan/rampadan taşacaksa içeri çeker, küçültür veya havada kalmaması için iptal eder.
         /// </summary>
         public void StampDecal(Vector3 position, Vector3 normal, BloodDecalType type, float scaleMultiplier = 1f)
         {
             if (_decalObjects == null || _decalObjects.Length == 0) return;
+            if (normal.sqrMagnitude < 0.0001f) return;
 
-            // Zemin normalini saf Vector3.up olarak zorla (Yere yapışmayı ve yataylığı %100 garanti eder)
-            if (normal.y >= 0.55f)
-            {
-                normal = Vector3.up;
-            }
-            else if (Mathf.Abs(normal.y) <= 0.35f)
-            {
-                // Dikey duvar normalini yatay düzlemde normalize et
-                normal = new Vector3(normal.x, 0f, normal.z).normalized;
-            }
+            normal.Normalize();
+
+            // Yüzey normaline göre döndür ve rastgele kendi ekseninde çevir
+            Quaternion surfaceRot = Quaternion.FromToRotation(Vector3.up, normal);
+            Quaternion randomSpin = Quaternion.AngleAxis(Random.Range(0f, 360f), normal);
+            Quaternion finalRot = randomSpin * surfaceRot;
+
+            // Boyut ölçeklendirmesi
+            float baseSize = (type == BloodDecalType.Pool ? Random.Range(1.1f, 1.8f) :
+                              type == BloodDecalType.Slash ? Random.Range(1.3f, 2.2f) :
+                              type == BloodDecalType.Burst ? Random.Range(0.85f, 1.4f) :
+                              type == BloodDecalType.Droplet ? Random.Range(0.28f, 0.58f) :
+                              Random.Range(0.55f, 0.95f)) * scaleMultiplier;
+
+            if (!TryFitDecalOnSurface(ref position, normal, finalRot, ref baseSize)) return;
 
             int idx = _currentIndex;
             _currentIndex = (_currentIndex + 1) % maxDecals;
@@ -378,25 +271,12 @@ namespace RetroFPS.Combat
 
             if (obj == null || trans == null || rend == null) return;
 
-            // Z-fighting'i önlemek için yüzeyden 3.5 milimetre kaldır
-            trans.position = position + normal * 0.0035f;
-
-            // Yüzey normaline göre döndür ve rastgele kendi ekseninde çevir
-            Quaternion surfaceRot = Quaternion.FromToRotation(Vector3.up, normal);
-            Quaternion randomSpin = Quaternion.AngleAxis(Random.Range(0f, 360f), normal);
-            trans.rotation = randomSpin * surfaceRot;
-
-            // Boyut ölçeklendirmesi
-            float baseSize = (type == BloodDecalType.Pool ? Random.Range(1.1f, 1.8f) :
-                              type == BloodDecalType.Slash ? Random.Range(1.3f, 2.2f) :
-                              type == BloodDecalType.Burst ? Random.Range(0.85f, 1.4f) :
-                              Random.Range(0.55f, 0.95f)) * scaleMultiplier;
-
+            trans.position = position + normal * (0.003f + (idx % 16) * 0.0004f);
+            trans.rotation = finalRot;
             trans.localScale = new Vector3(baseSize, 1f, baseSize);
 
-            Texture2D tex = type == BloodDecalType.Pool ? _texPool :
-                            type == BloodDecalType.Slash ? _texSlash :
-                            type == BloodDecalType.Burst ? _texBurst : _texDrip;
+            Texture2D[] variants = _textures[(int)type];
+            Texture2D tex = variants[Random.Range(0, variants.Length)];
 
             Color bloodColor = Color.Lerp(darkCrimsonBlood, deepVenousBlood, Random.value);
             rend.GetPropertyBlock(_propBlock);
@@ -409,6 +289,78 @@ namespace RetroFPS.Combat
             obj.SetActive(true);
         }
 
+        private bool HasSurfaceSupport(Vector3 samplePos, Vector3 normal)
+        {
+            return RaycastEnvironment(samplePos + normal * 0.12f, -normal, 0.26f, out RaycastHit hit)
+                && Vector3.Dot(hit.normal, normal) >= 0.85f;
+        }
+
+        private bool TryFitDecalOnSurface(ref Vector3 position, Vector3 normal, Quaternion rotation, ref float baseSize)
+        {
+            // Boş sahne / EditMode testlerinde (merkez altında çarpıştırıcı yokken) kontrolden muaf tut.
+            if (!RaycastEnvironment(position + normal * 0.12f, -normal, 0.26f, out _)) return true;
+
+            Vector3 right = rotation * Vector3.right;
+            Vector3 forward = rotation * Vector3.forward;
+            float half = baseSize * 0.44f;
+
+            bool sPosX = HasSurfaceSupport(position + right * half, normal);
+            bool sNegX = HasSurfaceSupport(position - right * half, normal);
+            bool sPosZ = HasSurfaceSupport(position + forward * half, normal);
+            bool sNegZ = HasSurfaceSupport(position - forward * half, normal);
+
+            if (sPosX && sNegX && sPosZ && sNegZ) return true;
+
+            // Kenarlardan en az biri boşluğa veya farklı açıdaki yüzeye taşıyor: içeri kaydır ve küçült.
+            Vector3 nudge = Vector3.zero;
+            if (!sPosX && sNegX) nudge -= right;
+            else if (!sNegX && sPosX) nudge += right;
+            if (!sPosZ && sNegZ) nudge -= forward;
+            else if (!sNegZ && sPosZ) nudge += forward;
+
+            float shrunkSize = baseSize * 0.58f;
+            Vector3 candidatePos = nudge.sqrMagnitude > 0.001f
+                ? position + nudge.normalized * (shrunkSize * 0.40f)
+                : position;
+
+            if (!RaycastEnvironment(candidatePos + normal * 0.12f, -normal, 0.26f, out RaycastHit centerHit) ||
+                Vector3.Dot(centerHit.normal, normal) < 0.85f)
+            {
+                return false;
+            }
+
+            candidatePos = centerHit.point;
+            float shrunkHalf = shrunkSize * 0.44f;
+            if (!HasSurfaceSupport(candidatePos + right * shrunkHalf, normal) ||
+                !HasSurfaceSupport(candidatePos - right * shrunkHalf, normal) ||
+                !HasSurfaceSupport(candidatePos + forward * shrunkHalf, normal) ||
+                !HasSurfaceSupport(candidatePos - forward * shrunkHalf, normal))
+            {
+                return false;
+            }
+
+            position = candidatePos;
+            baseSize = shrunkSize;
+            return true;
+        }
+
+        /// <summary>Stamps a floor or wall contact if the shared frame budget allows it.</summary>
+        public bool TryStampParticleDroplet(Vector3 position, Vector3 normal, float scaleMultiplier = 1f)
+        {
+            if (_decalObjects == null || normal.sqrMagnitude < 0.0001f ||
+                (normal.y < 0.55f && Mathf.Abs(normal.y) > 0.35f)) return false;
+            int frame = Time.frameCount;
+            if (_particleFrame != frame)
+            {
+                _particleFrame = frame;
+                _particleCount = 0;
+            }
+            if (_particleCount >= maxParticleDecalsPerFrame) return false;
+            _particleCount++;
+            StampDecal(position, normal, BloodDecalType.Droplet, scaleMultiplier);
+            return true;
+        }
+
         /// <summary>
         /// Karakterlerin içinden geçip yalnızca gerçek zemin yüzeyine yatay leke bırakır.
         /// </summary>
@@ -418,7 +370,7 @@ namespace RetroFPS.Combat
             {
                 if (hit.normal.y >= 0.55f)
                 {
-                    StampDecal(hit.point, Vector3.up, type, scale);
+                    StampDecal(hit.point, hit.normal, type, scale);
                     return true;
                 }
             }
@@ -435,17 +387,9 @@ namespace RetroFPS.Combat
 
             if (RaycastEnvironment(origin, shootDir, maxDistance, out RaycastHit hit))
             {
-                // Dikey duvar kontrolü
-                if (Mathf.Abs(hit.normal.y) <= 0.35f)
+                if (Mathf.Abs(hit.normal.y) <= 0.35f || hit.normal.y >= 0.55f)
                 {
-                    Vector3 wallNormal = new Vector3(hit.normal.x, 0f, hit.normal.z).normalized;
-                    StampDecal(hit.point, wallNormal, type, scale);
-                    return true;
-                }
-                // Duvara değil de zemine çarptıysa zemine yatay damgala
-                else if (hit.normal.y >= 0.55f)
-                {
-                    StampDecal(hit.point, Vector3.up, type, scale);
+                    StampDecal(hit.point, hit.normal, type, scale);
                     return true;
                 }
             }

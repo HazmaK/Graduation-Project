@@ -1,0 +1,220 @@
+﻿using System;
+using RetroFPS.Combat;
+using RetroFPS.Combat.Navigation;
+using RetroFPS.Run.Cards;
+using UnityEngine;
+
+namespace RetroFPS.Run.Tower
+{
+    /// <summary>Builds and activates the procedural Tower for each run floor.</summary>
+    [DisallowMultipleComponent]
+    public sealed class TowerDirector : MonoBehaviour
+    {
+        [SerializeField] private TowerModuleCatalog moduleCatalog;
+        [SerializeField] private TowerGeneratorSettings settings = TowerGeneratorSettings.CreateDefault();
+        [SerializeField] private Transform generatedRoot;
+        [SerializeField] private RuntimeNavMeshBaker navMeshBaker;
+        [SerializeField] private WaveSetPool waveSetPool;
+        [SerializeField] private WaveSetPool bonusArenaWaveSetPool;
+        [SerializeField] private CardCatalog cardCatalog;
+        [SerializeField] private ArafCardAltar cardAltarPrefab;
+        [SerializeField] private GameObject kefaretAltarPrefab;
+        [SerializeField] private GameObject purificationShrinePrefab;
+        [SerializeField] private bool spawnKefaretAltarEveryFloor = false;
+        [SerializeField] private bool buildOnStart = true;
+        [SerializeField] private bool regenerateOnFloorContinue = true;
+        [SerializeField] private bool logGeneration = true;
+
+        private TowerFloorLayout _currentLayout;
+        private Transform _playerSpawn;
+
+        /// <summary>Layout of the last successfully built floor.</summary>
+        public TowerFloorLayout CurrentLayout => _currentLayout;
+        /// <summary>Entrance spawn used for arrival and fallback respawns.</summary>
+        public Transform CurrentPlayerSpawn => _playerSpawn;
+        /// <summary>Dedicated parent of generated modules.</summary>
+        public Transform GeneratedRoot => generatedRoot;
+        /// <summary>Zero-based floor number, or -1 before generation.</summary>
+        public int CurrentFloorIndex => _currentLayout?.FloorIndex ?? -1;
+        /// <summary>Raised after navigation and player placement are complete.</summary>
+        public event Action<TowerFloorLayout> OnFloorBuilt;
+
+        private void OnEnable() => RefreshSubscription();
+
+        private void RefreshSubscription()
+        {
+            RunEvents.OnFloorContinued -= HandleFloorContinued;
+            if (regenerateOnFloorContinue && isActiveAndEnabled && Application.isPlaying)
+                RunEvents.OnFloorContinued += HandleFloorContinued;
+        }
+
+        private void OnDisable() => RunEvents.OnFloorContinued -= HandleFloorContinued;
+        private void HandleFloorContinued() => BuildFloorForCurrentRun();
+
+        private void Start()
+        {
+            if (buildOnStart) BuildFloorForCurrentRun();
+        }
+
+        /// <summary>Wires scene dependencies and generation options before building.</summary>
+        public void Configure(TowerModuleCatalog moduleCatalog, TowerGeneratorSettings settings = null,
+            Transform generatedRoot = null, RuntimeNavMeshBaker navMeshBaker = null,
+            WaveSetPool waveSetPool = null, WaveSetPool bonusArenaWaveSetPool = null,
+            CardCatalog cardCatalog = null, ArafCardAltar cardAltarPrefab = null,
+            GameObject kefaretAltarPrefab = null, GameObject purificationShrinePrefab = null,
+            bool spawnKefaretAltarEveryFloor = false, bool buildOnStart = true,
+            bool regenerateOnFloorContinue = true, bool logGeneration = true)
+        {
+            this.moduleCatalog = moduleCatalog;
+            this.settings = settings ?? TowerGeneratorSettings.CreateDefault();
+            if (generatedRoot != null) this.generatedRoot = generatedRoot;
+            this.navMeshBaker = navMeshBaker;
+            this.waveSetPool = waveSetPool;
+            this.bonusArenaWaveSetPool = bonusArenaWaveSetPool;
+            this.cardCatalog = cardCatalog;
+            this.cardAltarPrefab = cardAltarPrefab;
+            this.kefaretAltarPrefab = kefaretAltarPrefab;
+            this.purificationShrinePrefab = purificationShrinePrefab;
+            this.spawnKefaretAltarEveryFloor = spawnKefaretAltarEveryFloor;
+            this.buildOnStart = buildOnStart;
+            this.regenerateOnFloorContinue = regenerateOnFloorContinue;
+            this.logGeneration = logGeneration;
+            RefreshSubscription();
+        }
+
+        /// <summary>Builds the active run floor or a standalone first floor.</summary>
+        public bool BuildFloorForCurrentRun()
+        {
+            RunState run = RunEvents.CurrentRun;
+            return BuildFloor(run?.Seed ?? Environment.TickCount, run?.FloorIndex ?? 0);
+        }
+
+        /// <summary>Replaces generated content with the specified seeded floor.</summary>
+        public bool BuildFloor(int runSeed, int floorIndex)
+        {
+            if (moduleCatalog == null || settings == null || (generatedRoot != null && transform.IsChildOf(generatedRoot)))
+                return false;
+
+            TowerModuleSet set = moduleCatalog.BuildModuleSet();
+            if (set.Entrances.Length == 0 || set.Arenas.Length == 0 || set.BossArenas.Length == 0)
+                return false;
+
+            // Keep the playable floor intact if the search exhausts its budget.
+            TowerFloorLayout layout = TowerGenerator.Generate(settings, set,
+                TowerGenerator.DeriveFloorRng(runSeed, floorIndex), floorIndex, runSeed);
+            if (layout == null) return false;
+
+            if (generatedRoot == null)
+            {
+                generatedRoot = new GameObject("_GeneratedTower").transform;
+                generatedRoot.SetParent(transform, false);
+            }
+
+            // Configure encounters before Awake selects prefab waves and prewarms pools.
+            generatedRoot.gameObject.SetActive(false);
+            for (int i = generatedRoot.childCount - 1; i >= 0; i--)
+            {
+                Transform old = generatedRoot.GetChild(i);
+                old.gameObject.SetActive(false);
+                old.SetParent(null, true);
+                if (Application.isPlaying) Destroy(old.gameObject);
+                else DestroyImmediate(old.gameObject);
+            }
+
+            _currentLayout = layout;
+            int floorEncounterSeed = unchecked(runSeed ^ (floorIndex * 7919));
+            RunRandom encounterRng = RunRandom.Derive(floorEncounterSeed, RunStream.Encounter);
+            foreach (TowerPlacedModule placed in layout.Modules)
+            {
+                TowerModule prefab = moduleCatalog.ResolvePrefab(placed.Spec.Kind, placed.Spec.CatalogIndex);
+                TowerModule module = Instantiate(prefab, placed.WorldPosition,
+                    Quaternion.Euler(0f, placed.QuarterTurns * 90f, 0f), generatedRoot);
+                switch (placed.Spec.Kind)
+                {
+                    case TowerModuleKind.Entrance:
+                        _playerSpawn = module.PlayerSpawnAnchor != null ? module.PlayerSpawnAnchor : module.transform;
+                        RunDirector run = FindAnyObjectByType<RunDirector>();
+                        if (run != null) run.SetTowerFallbackRespawn(_playerSpawn);
+                        if (floorIndex == 0 || spawnKefaretAltarEveryFloor)
+                            SpawnAt(kefaretAltarPrefab, module.KefaretAltarAnchor);
+                        break;
+                    case TowerModuleKind.Arena:
+                    case TowerModuleKind.SideBonusArena:
+                        ConfigureArena(module, encounterRng, floorEncounterSeed);
+                        break;
+                    case TowerModuleKind.SideShrine:
+                        SpawnAt(purificationShrinePrefab, module.PurificationShrineAnchor);
+                        break;
+                }
+            }
+
+            generatedRoot.gameObject.SetActive(true);
+            Physics.SyncTransforms();
+            if (navMeshBaker == null) navMeshBaker = GetComponent<RuntimeNavMeshBaker>();
+            if (navMeshBaker != null) navMeshBaker.Bake(generatedRoot);
+            Teleport(_playerSpawn.position, _playerSpawn.eulerAngles.y);
+            if (logGeneration) Debug.Log($"Tower floor {floorIndex}, seed {runSeed}, {layout.Modules.Length} modules.", this);
+            OnFloorBuilt?.Invoke(_currentLayout);
+            return true;
+        }
+
+        private static void SpawnAt(GameObject prefab, Transform anchor)
+        {
+            if (prefab != null && anchor != null) Instantiate(prefab, anchor.position, anchor.rotation, anchor);
+        }
+
+        private void ConfigureArena(TowerModule module, RunRandom rng, int seed)
+        {
+            WaveSpawnDirector director = module.GetComponentInChildren<WaveSpawnDirector>(true);
+            WaveSetPool pool = module.Kind == TowerModuleKind.SideBonusArena && bonusArenaWaveSetPool != null
+                ? bonusArenaWaveSetPool : waveSetPool;
+            if (director != null && pool != null) director.SetWaveSet(pool.Pick(rng, seed));
+
+            if (cardCatalog == null || cardAltarPrefab == null) return;
+            var spawner = module.GetComponentInChildren<TowerRoomCardAltarSpawner>(true);
+            if (spawner == null) spawner = module.gameObject.AddComponent<TowerRoomCardAltarSpawner>();
+            spawner.Configure(director, cardCatalog, cardAltarPrefab, module.CardAltarAnchor);
+        }
+
+        private static bool Teleport(Vector3 position, float yaw)
+        {
+            PlayerMovement player = FindAnyObjectByType<PlayerMovement>();
+            if (player == null) return false;
+            player.TeleportTo(position, Quaternion.Euler(0f, yaw, 0f));
+            if (player.TryGetComponent(out PlayerLook look)) look.ResetView(yaw);
+            return true;
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Rebuilds this floor with an offset from its last seed.</summary>
+        public bool DevRegenerateCurrentFloor(int seedOffset = 1)
+        {
+            RunState run = RunEvents.CurrentRun;
+            if (run != null && run.Phase != RunPhase.Tower) return false;
+            return BuildFloor(unchecked((_currentLayout?.Seed ?? run?.Seed ?? Environment.TickCount) + seedOffset),
+                _currentLayout?.FloorIndex ?? run?.FloorIndex ?? 0);
+        }
+
+        /// <summary>Moves the player to the boss checkpoint or through its entry socket.</summary>
+        public bool DevTeleportToBossRoom()
+        {
+            RunState run = RunEvents.CurrentRun;
+            if (run != null && run.Phase != RunPhase.Tower) return false;
+            if (_currentLayout == null || generatedRoot == null) return false;
+            int index = _currentLayout.BossModuleIndex;
+            if (index < 0 || index >= generatedRoot.childCount) return false;
+            var boss = generatedRoot.GetChild(index).GetComponent<TowerModule>();
+            if (boss == null) return false;
+            var encounter = boss.GetComponentInChildren<BossEncounter>(true);
+            Transform checkpoint = encounter != null ? encounter.DevRetryCheckpoint : null;
+            if (checkpoint == null) checkpoint = boss.PlayerSpawnAnchor;
+            if (checkpoint != null) return Teleport(checkpoint.position, checkpoint.eulerAngles.y);
+            TowerPlacedModule placed = _currentLayout.Modules[index];
+            int entry = placed.Spec.EntrySocketIndex;
+            if (entry < 0) return false;
+            Vector3 inward = -placed.GetSocketWorldDir(entry).ToVector3();
+            return Teleport(placed.GetSocketWorldPosition(entry), Quaternion.LookRotation(inward).eulerAngles.y);
+        }
+#endif
+    }
+}

@@ -24,7 +24,7 @@ namespace RetroFPS.Tests.EditMode
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_tuning);
 
-        /// <summary>The configured wound subtracts 25 flat health from a base of 100.</summary>
+        /// <summary>The configured wound removes 25 percent of the base maximum health.</summary>
         [Test]
         public void ApplyReducesBaseHundredToSeventyFive()
         {
@@ -62,7 +62,7 @@ namespace RetroFPS.Tests.EditMode
             _sheet.Add(1, new StatModifier(StatId.MaxHealth, StatOp.AddFlat, 10f));
             _sheet.Add(16, new StatModifier(StatId.DamageDealt, StatOp.Multiply, 2f));
             ArafWound.Apply(_sheet, _tuning.WoundMaxHealth);
-            Assert.That(_sheet.Evaluate(StatId.MaxHealth, 100f), Is.EqualTo(85f));
+            Assert.That(_sheet.Evaluate(StatId.MaxHealth, 100f), Is.EqualTo(82.5f));
             ArafWound.Remove(_sheet);
             Assert.That(_sheet.Count, Is.EqualTo(2));
             Assert.That(_sheet.Evaluate(StatId.MaxHealth, 100f), Is.EqualTo(110f));
@@ -102,6 +102,50 @@ namespace RetroFPS.Tests.EditMode
         {
             Assert.That(ArafWound.Apply(null, _tuning.WoundMaxHealth), Is.False);
             Assert.DoesNotThrow(() => ArafWound.Remove(null));
+        }
+
+        /// <summary>The wound scales with base health rather than subtracting a flat amount.</summary>
+        [TestCase(20f, 15f)]
+        [TestCase(200f, 150f)]
+        public void WoundScalesWithBaseHealth(float baseHealth, float expected)
+        {
+            Assert.That(ArafWound.Apply(_sheet, 25f), Is.True);
+            Assert.That(_sheet.Evaluate(StatId.MaxHealth, baseHealth), Is.EqualTo(expected));
+        }
+
+        /// <summary>The wound caps at 50 percent before the global MaxHealth floor is applied.</summary>
+        [TestCase(50f)]
+        [TestCase(1000f)]
+        [TestCase(float.PositiveInfinity)]
+        public void WoundPercentageIsCapped(float amount)
+        {
+            _sheet.Add(1, new StatModifier(StatId.MaxHealth, StatOp.AddPercent, 0.20f));
+            Assert.That(ArafWound.Apply(_sheet, amount), Is.True);
+            Assert.That(_sheet.Evaluate(StatId.MaxHealth, 100f), Is.EqualTo(70f).Within(0.0001f));
+        }
+
+        /// <summary>Stacked low-health cards plus the wound cannot take a 100-base build below 55 health.</summary>
+        [Test]
+        public void StackedHealthPenaltiesRespectFloorAndRemovalPreservesCards()
+        {
+            _sheet.Add(1, new StatModifier(StatId.MaxHealth, StatOp.AddPercent, -0.20f));
+            _sheet.Add(2, new StatModifier(StatId.MaxHealth, StatOp.AddPercent, -0.18f));
+            Assert.That(ArafWound.Apply(_sheet, 25f), Is.True);
+            Assert.That(_sheet.Evaluate(StatId.MaxHealth, 100f), Is.EqualTo(55f).Within(0.0001f));
+            ArafWound.Remove(_sheet);
+            Assert.That(_sheet.Evaluate(StatId.MaxHealth, 100f), Is.EqualTo(62f).Within(0.0001f));
+            Assert.That(_sheet.Count, Is.EqualTo(2));
+        }
+
+        /// <summary>NaN cannot remove a valid existing wound.</summary>
+        [Test]
+        public void NaNDoesNotChangeExistingWound()
+        {
+            ArafWound.Apply(_sheet, 25f);
+            int version = _sheet.Version;
+            Assert.That(ArafWound.Apply(_sheet, float.NaN), Is.False);
+            Assert.That(_sheet.Version, Is.EqualTo(version));
+            Assert.That(_sheet.Evaluate(StatId.MaxHealth, 100f), Is.EqualTo(75f));
         }
     }
 }

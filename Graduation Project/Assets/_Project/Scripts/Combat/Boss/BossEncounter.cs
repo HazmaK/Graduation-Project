@@ -136,7 +136,10 @@ namespace RetroFPS
             onBossDefeated?.Invoke();
             if ((RunEvents.CurrentRun == null || RunEvents.CurrentRun.Phase == RunPhase.Tower)
                 && (_player == null || !_player.IsDead))
+            {
+                RunEvents.CurrentRun?.Record.RecordBossDefeated();
                 RunEvents.RaiseFloorCleared();
+            }
         }
 
         /// <inheritdoc />
@@ -189,5 +192,47 @@ namespace RetroFPS
             for (int i = 0; i < ammoCaches.Length; i++)
                 if (ammoCaches[i] != null) ammoCaches[i].SetActiveSupply(active);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Dev-only access to the boss arena player checkpoint transform.</summary>
+        public Transform DevRetryCheckpoint => retryCheckpoint;
+        /// <summary>Dev-only access to the assigned JudgeBossAI.</summary>
+        public JudgeBossAI DevBoss => boss;
+
+        /// <summary>Dev-only helper that begins the boss encounter immediately.</summary>
+        public void DevForceBegin()
+        {
+            if (_player == null)
+            {
+                _player = FindAnyObjectByType<PlayerHealth>();
+                if (_player != null) _playerTransform = _player.transform;
+            }
+            _defeated = false;
+            _suspended = false;
+            _triggered = false;
+            _active = false;
+            _warmingUp = false;
+            if (boss != null && arenaTrigger != null)
+            {
+                boss.SetArena(arenaTrigger.bounds, bossSpawnAnchor);
+                boss.ResetBoss();
+            }
+            TryBegin();
+        }
+
+        /// <summary>Dev-only helper that resets the boss encounter back to dormant.</summary>
+        public void DevResetEncounter()
+        {
+            _defeated = false;
+            _suspended = false;
+            _triggered = false;
+            _active = false;
+            _warmingUp = false;
+            SetAmmoSupply(false);
+            SetBarriers(false);
+            ReleaseRetry();
+            if (boss != null) boss.ResetBoss();
+        }
+#endif
     }
 }

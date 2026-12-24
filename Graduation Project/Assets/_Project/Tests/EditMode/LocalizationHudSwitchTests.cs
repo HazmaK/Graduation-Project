@@ -103,7 +103,13 @@ namespace RetroFPS.Tests.EditMode
             context.Service.SetLanguage(LanguageSetting.English);
             Assert.That(Text(boss, "nameText"), Is.EqualTo("THE JUDGE"));
             Assert.That(((UnityEngine.UI.Image)LocalizationHudTestContext.Get(boss, "healthFill")).fillAmount, Is.EqualTo(0.3f));
-            Assert.That(Text(ability, "dashCurrent"), Is.EqualTo("DASH 1/3"));
+            Assert.That(Text(ability, "dashCurrent"), Is.EqualTo("WILL 1/3"));
+            var hookCell = (CanvasGroup)LocalizationHudTestContext.Get(ability, "hookCell");
+            if (hookCell != null)
+            {
+                Assert.That(hookCell.alpha, Is.EqualTo(0f));
+                Assert.That(hookCell.gameObject.activeSelf, Is.False);
+            }
             Assert.That(Text(ability, "parryState"), Is.EqualTo("PARRIED"));
             Assert.That(Text(encounter, "waveText"), Is.EqualTo("WAVE 2/5"));
             Assert.That(Text(encounter, "remainingText"), Is.EqualTo("LEFT 1"));
@@ -119,8 +125,13 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(LocalizationHudTestContext.Get(weapon, "ammoType"), Is.EqualTo(AmmoType.Bolts));
             context.Service.SetLanguage(LanguageSetting.Turkish);
             Assert.That(Text(boss, "nameText"), Is.EqualTo("YARGI\u00C7"));
+            Assert.That(Text(ability, "dashCurrent"), Is.EqualTo("\u0130RADE 1/3"));
             Assert.That(Text(ability, "parryState"), Is.EqualTo("PARRY!"));
             Assert.That(Text(weapon, "warningText"), Is.EqualTo("BOŞ"));
+            ability.SetDash(4, 6);
+            Assert.That(Text(ability, "dashCurrent"), Is.EqualTo("\u0130RADE 4/6"));
+            context.Service.SetLanguage(LanguageSetting.English);
+            Assert.That(Text(ability, "dashCurrent"), Is.EqualTo("WILL 4/6"));
         }
 
         /// <summary>The Counter-Verdict label switches languages while its reserved cell stays hidden.</summary>

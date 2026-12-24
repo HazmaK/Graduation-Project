@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c56e1463869a5404f81f708caa32a28b, type: 3}
+  m_Name: Card_broken_seal
+  m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Run.Cards.CurseBlessingDefinition
+  id: broken_seal
+  nameKey: hud.card.broken_seal.name
+  boonKey: hud.card.broken_seal.boon
+  curseKey: hud.card.broken_seal.curse
+  flavorKey: hud.card.broken_seal.flavor
+  accentColor: {r: 0.84, g: 0.48, b: 0.17, a: 1}
+  rarity: 1
+  archetype: 1
+  requiresUnlock: 1
+  modifiers: []

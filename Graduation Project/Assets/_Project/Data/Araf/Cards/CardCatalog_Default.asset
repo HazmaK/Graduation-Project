@@ -13,21 +13,42 @@ MonoBehaviour:
   m_Name: CardCatalog_Default
   m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Run.Cards.CardCatalog
   cards:
-  - {fileID: 11400000, guid: 98193b91e65b2df4e80242bb423bc1dc, type: 2}
-  - {fileID: 11400000, guid: 16145b99b1d803740b1cf9e926468e09, type: 2}
-  - {fileID: 11400000, guid: f44d55a5f788f7d44b6018966fceb6d8, type: 2}
-  - {fileID: 11400000, guid: 16af94326cc98124db28e3089e2655d8, type: 2}
   - {fileID: 11400000, guid: 01cff7d68903c5748bd29d2d6fd5a6e8, type: 2}
-  - {fileID: 11400000, guid: 56d44f0ded90d4949911dc87965640e1, type: 2}
-  - {fileID: 11400000, guid: caef3b6c831065141b2962a115191302, type: 2}
-  - {fileID: 11400000, guid: e265796b69863e94b8b53fd84798377f, type: 2}
-  - {fileID: 11400000, guid: 2ec6038c4f6501d4095714691da76bc0, type: 2}
-  - {fileID: 11400000, guid: 40a4acbeee550d74182e79ebffbbbc0f, type: 2}
+  - {fileID: 11400000, guid: 978a99e656824654296c89572c17ebfb, type: 2}
+  - {fileID: 11400000, guid: 6f1c41f4e4910274f8dadbd0d02ba930, type: 2}
+  - {fileID: 11400000, guid: c902407759d3ea3498e434448bcbb01a, type: 2}
+  - {fileID: 11400000, guid: 16145b99b1d803740b1cf9e926468e09, type: 2}
   - {fileID: 11400000, guid: f6a6086ca8ddbc74687a8a17463e04d1, type: 2}
+  - {fileID: 11400000, guid: 3ca139d78307b584ea1a0d84df496277, type: 2}
+  - {fileID: 11400000, guid: 55ba605b8c2a4176bead86710d94d7b5, type: 2}
+  - {fileID: 11400000, guid: 0f38e6f3d5e5cdb4cb3a1959e481fdf5, type: 2}
+  - {fileID: 11400000, guid: caef3b6c831065141b2962a115191302, type: 2}
+  - {fileID: 11400000, guid: 2ec6038c4f6501d4095714691da76bc0, type: 2}
+  - {fileID: 11400000, guid: f2faea23e077c8347bc4c97df74fd81e, type: 2}
+  - {fileID: 11400000, guid: a051a02d860784f4f8bbb82e9bb4ed2b, type: 2}
+  - {fileID: 11400000, guid: 469399860e0b48178a71ec24b5e365b7, type: 2}
+  - {fileID: 11400000, guid: c5bc10d9d8124209ad6071df4012f70f, type: 2}
   - {fileID: 11400000, guid: c380ab1842c20b141a3769983997e406, type: 2}
   - {fileID: 11400000, guid: 2cc9e1b5a13b8db4e963d54b60fe5014, type: 2}
+  - {fileID: 11400000, guid: c552fa03be9842a790169f8b99db0a5f, type: 2}
+  - {fileID: 11400000, guid: 16af94326cc98124db28e3089e2655d8, type: 2}
+  - {fileID: 11400000, guid: 56d44f0ded90d4949911dc87965640e1, type: 2}
+  - {fileID: 11400000, guid: e265796b69863e94b8b53fd84798377f, type: 2}
+  - {fileID: 11400000, guid: 947b9550caa600c4a9089931296df3b8, type: 2}
+  - {fileID: 11400000, guid: 6c703bdf209944ab85271a4addccb05a, type: 2}
+  - {fileID: 11400000, guid: 9a2fc7dcd82ba064883f1aa6a5f5297d, type: 2}
+  - {fileID: 11400000, guid: ba5250d61a6d98e40ad4c4b28ed65294, type: 2}
+  - {fileID: 11400000, guid: 18ad9476add749c081cc5ec8c63983a8, type: 2}
   - {fileID: 11400000, guid: c22a000424599a5439cc2ab0e5be4fa1, type: 2}
-  - {fileID: 11400000, guid: 0f38e6f3d5e5cdb4cb3a1959e481fdf5, type: 2}
+  - {fileID: 11400000, guid: 98193b91e65b2df4e80242bb423bc1dc, type: 2}
+  - {fileID: 11400000, guid: 35cacf58844444343872da407f8cbf40, type: 2}
+  - {fileID: 11400000, guid: 3de9f23c681fc3c4295341ad649be61d, type: 2}
+  - {fileID: 11400000, guid: f45c994f74159584d8dbbc109d69bda8, type: 2}
+  - {fileID: 11400000, guid: f44d55a5f788f7d44b6018966fceb6d8, type: 2}
+  - {fileID: 11400000, guid: 40a4acbeee550d74182e79ebffbbbc0f, type: 2}
+  - {fileID: 11400000, guid: fcaf9dab7733b8b47925990d1b961ece, type: 2}
+  - {fileID: 11400000, guid: ed394c5ac5e943f479645ea5d81123dc, type: 2}
+  - {fileID: 11400000, guid: 2798e3ba525e9114385e4d291a18862c, type: 2}
   commonWeight: 10
-  rareWeight: 5
-  relicWeight: 1.5
+  rareWeight: 5.5
+  relicWeight: 1.8

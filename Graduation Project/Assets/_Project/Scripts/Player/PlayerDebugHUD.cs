@@ -704,9 +704,21 @@ namespace RetroFPS
                 _sb.Append("EYE HEIGHT: <b>").Append(eyeHeight.ToString("F2")).Append(" m</b> <size=10>(Dummy: 1.80m)</size>");
                 GUILayout.Label(_sb.ToString(), _labelStyle);
 
-                // Dash Şarjı
-                int charges = Mathf.Clamp(_movement.CurrentDashCharges, 0, 3);
-                GUILayout.Label(DashDisplayCache[charges], _labelStyle);
+                // İrade / Dash Şarjı (dinamik 2..6 pip, sıfır GC)
+                int charges = Mathf.Clamp(_movement.CurrentDashCharges, 0, 6);
+                int maxCharges = Mathf.Clamp(_movement.MaxDashCharges, 1, 6);
+                _sb.Clear();
+                _sb.Append("WILL: <color=#00E5FF>");
+                for (int i = 0; i < charges; i++) _sb.Append(i == 0 ? "◆" : " ◆");
+                _sb.Append("</color>");
+                if (charges < maxCharges)
+                {
+                    _sb.Append(charges > 0 ? " <color=#555555>" : "<color=#555555>");
+                    for (int i = charges; i < maxCharges; i++) _sb.Append(i == charges ? "◇" : " ◇");
+                    _sb.Append("</color>");
+                }
+                _sb.Append(" <size=11>(").Append(charges).Append('/').Append(maxCharges).Append(")</size>");
+                GUILayout.Label(_sb.ToString(), _labelStyle);
 
                 // Hareket Durumu
                 string stateLabel = StateGround;

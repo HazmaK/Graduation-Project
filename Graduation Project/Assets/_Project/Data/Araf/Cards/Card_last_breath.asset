@@ -19,16 +19,18 @@ MonoBehaviour:
   flavorKey: hud.card.last_breath.flavor
   accentColor: {r: 0.65, g: 0.28, b: 0.85, a: 1}
   rarity: 1
+  archetype: 3
+  requiresUnlock: 0
   modifiers:
   - stat: 0
     op: 0
-    value: 0.5
+    value: 0.45
     condition: 1
   - stat: 3
     op: 0
-    value: 0.2
+    value: 0.18
     condition: 1
   - stat: 7
     op: 0
-    value: -0.35
+    value: -0.28
     condition: 0

@@ -9,6 +9,14 @@ namespace RetroFPS.Run
         public int ArafKills { get; private set; }
         /// <summary>Enemies killed across all phases.</summary>
         public int TotalKills => TowerKills + ArafKills;
+        /// <summary>Tower encounters completed during this run.</summary>
+        public int RoomsCleared { get; private set; }
+        /// <summary>Araf seals collected during this run.</summary>
+        public int SealsBroken { get; private set; }
+        /// <summary>Boss victories during this run.</summary>
+        public int BossesDefeated { get; private set; }
+        /// <summary>Shards credited when this run was settled.</summary>
+        public int LastShardsAwarded { get; private set; }
         /// <summary>Kills caused by critical hits.</summary>
         public int CriticalKills { get; private set; }
         /// <summary>Kills that gibbed the enemy.</summary>
@@ -17,6 +25,27 @@ namespace RetroFPS.Run
         public float DamageTaken { get; private set; }
         /// <summary>Unscaled seconds spent falling into, inside, or escaping Araf.</summary>
         public float ArafSeconds { get; private set; }
+
+        /// <summary>Counts a completed tower encounter.</summary>
+        public void RecordRoomCleared()
+        {
+            RoomsCleared++;
+            if (ReferenceEquals(this, RunEvents.CurrentRun?.Record)) Meta.RunBountyTracker.RecordRoomCleared();
+        }
+        /// <summary>Counts a newly collected seal.</summary>
+        public void RecordSealBroken()
+        {
+            SealsBroken++;
+            if (ReferenceEquals(this, RunEvents.CurrentRun?.Record)) Meta.RunBountyTracker.RecordSealBroken();
+        }
+        /// <summary>Counts a defeated boss before the floor summary opens.</summary>
+        public void RecordBossDefeated()
+        {
+            BossesDefeated++;
+            if (ReferenceEquals(this, RunEvents.CurrentRun?.Record)) Meta.RunBountyTracker.RecordBossDefeated();
+        }
+        /// <summary>Stores the payout for the results view.</summary>
+        public void SetLastShardsAwarded(int shards) => LastShardsAwarded = shards;
 
         /// <summary>Records one kill and its critical and gib flags.</summary>
         public void RecordKill(bool inAraf, bool critical, bool gibbed)

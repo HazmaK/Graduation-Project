@@ -8,7 +8,7 @@ namespace RetroFPS.UI.HUD
     /// <summary>Pointer-only choice surface; all confirmation goes through the offer gate.</summary>
     public sealed class CardOfferChoiceView : MonoBehaviour, IPointerEnterHandler
     {
-        [SerializeField] private TMP_Text nameText, boonText, curseText, flavorText, rarityText;
+        [SerializeField] private TMP_Text nameText, boonText, curseText, flavorText, rarityText, archetypeText, setPreviewText;
         [SerializeField] private UnityEngine.UI.Image frame, rarityBorder;
         [SerializeField] private UnityEngine.UI.Button button;
         [SerializeField] private Color commonColor = new Color(0.63f, 0.59f, 0.52f, 1f);
@@ -27,6 +27,10 @@ namespace RetroFPS.UI.HUD
         public TMP_Text FlavorText => flavorText;
         /// <summary>Localized rarity tier cell.</summary>
         public TMP_Text RarityText => rarityText;
+        /// <summary>Localized archetype badge cell.</summary>
+        public TMP_Text ArchetypeText => archetypeText;
+        /// <summary>Localized set bonus preview badge cell.</summary>
+        public TMP_Text SetPreviewText => setPreviewText;
         /// <summary>Always-visible tier-colored border.</summary>
         public UnityEngine.UI.Image RarityBorder => rarityBorder;
         /// <summary>Border and label tint for common cards.</summary>
@@ -61,6 +65,29 @@ namespace RetroFPS.UI.HUD
         {
             if (rarityText != null) { rarityText.text = string.Empty; rarityText.enabled = false; }
             if (rarityBorder != null) rarityBorder.enabled = false;
+        }
+        /// <summary>Applies the archetype badge and optional set-bonus completion preview.</summary>
+        public void SetArchetype(string label, Color color, string setPreview)
+        {
+            if (archetypeText != null)
+            {
+                bool showLabel = !string.IsNullOrEmpty(label);
+                archetypeText.text = showLabel ? label : string.Empty;
+                archetypeText.color = color;
+                archetypeText.enabled = showLabel;
+            }
+            if (setPreviewText != null)
+            {
+                bool showPreview = !string.IsNullOrEmpty(setPreview);
+                setPreviewText.text = showPreview ? setPreview : string.Empty;
+                setPreviewText.enabled = showPreview;
+            }
+        }
+        /// <summary>Hides archetype and set-bonus preview badges for non-card surfaces.</summary>
+        public void ClearArchetype()
+        {
+            if (archetypeText != null) { archetypeText.text = string.Empty; archetypeText.enabled = false; }
+            if (setPreviewText != null) { setPreviewText.text = string.Empty; setPreviewText.enabled = false; }
         }
         /// <summary>Uses both a frame and scale to indicate focus.</summary>
         public void SetSelected(bool selected)

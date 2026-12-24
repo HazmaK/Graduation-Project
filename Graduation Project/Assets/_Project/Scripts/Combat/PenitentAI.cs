@@ -610,6 +610,15 @@ namespace RetroFPS.Combat
             ApplyDamage(amount, hitPoint, hitNormal, isCritical);
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Dev-only helper that kills Penitent cleanly, bypassing the frontal coffin-lid shield.</summary>
+        public void DevForceKill()
+        {
+            if (!_alive) return;
+            ApplyDamage(99999f, transform.position, -transform.forward, true);
+        }
+#endif
+
         private void ApplyDamage(float amount, Vector3 hitPoint, Vector3 hitNormal, bool isCritical)
         {
             _health -= Mathf.Max(0f, amount);

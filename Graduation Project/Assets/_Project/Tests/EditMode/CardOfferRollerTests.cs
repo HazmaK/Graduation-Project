@@ -198,9 +198,9 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(roller.TryRoll(catalog, null, out _), Is.False);
         }
 
-        /// <summary>Six offers retain twelve distinct cards and repeated visit configuration preserves progress.</summary>
+        /// <summary>Twelve offers retain twenty-four distinct cards and repeated configuration preserves progress.</summary>
         [Test]
-        public void ConfigureVisitSixAllowsSixDistinctOffers()
+        public void ConfigureVisitTwelveAllowsTwelveDistinctOffers()
         {
             var cards = new CurseBlessingDefinition[CardOfferRoller.MaxOffersCap * 2];
             for (int i = 0; i < cards.Length; i++) cards[i] = CreateCard("arena_" + i);
@@ -223,9 +223,9 @@ namespace RetroFPS.Tests.EditMode
         public void ConfigureVisitClampsToSupportedRange()
         {
             var roller = new CardOfferRoller(new RunRandom(42));
-            Assert.That(CardOfferRoller.MaxOffersCap, Is.EqualTo(6));
+            Assert.That(CardOfferRoller.MaxOffersCap, Is.EqualTo(12));
             roller.ConfigureVisit(int.MaxValue);
-            Assert.That(roller.MaxOffers, Is.EqualTo(6));
+            Assert.That(roller.MaxOffers, Is.EqualTo(12));
             var catalog = CreateCatalog(CreateCard("a"), CreateCard("b"));
             Assert.That(roller.TryRoll(catalog, null, out _), Is.True);
             roller.ConfigureVisit(-1);
@@ -235,6 +235,137 @@ namespace RetroFPS.Tests.EditMode
             roller.ConfigureVisit(3);
             Assert.That(roller.OffersMade, Is.EqualTo(1));
             Assert.That(roller.TryRoll(catalog, null, out _), Is.False);
+        }
+
+        /// <summary>Tower offers share seen identities with Araf while preserving its full budget, even after it is exhausted.</summary>
+        [Test]
+        public void TowerAndArafShareSeenCardsWithoutSharingVisitBudget()
+        {
+            var owned = CreateCard("owned");
+            var cards = new CurseBlessingDefinition[15];
+            cards[0] = owned;
+            cards[1] = CreateCard("owned");
+            for (int i = 2; i < cards.Length; i++) cards[i] = CreateCard("mixed_" + i);
+            var catalog = CreateCatalog(cards);
+            var inventory = new CardInventory(new StatSheet());
+            Assert.That(inventory.TryAcquire(owned), Is.True);
+            var roller = new CardOfferRoller(new RunRandom(42));
+            var rarity = CardRarityMultipliers.One;
+            var shown = new HashSet<string>();
+            roller.ConfigureVisit(3);
+            for (int i = 0; i < 7; i++)
+            {
+                bool tower = i == 0 || i > 3;
+                bool success = tower
+                    ? roller.TryRollTower(catalog, inventory, in rarity, out CardOffer offer)
+                    : roller.TryRoll(catalog, inventory, in rarity, out offer);
+                Assert.That(success, Is.True);
+                Assert.That(offer.Count, Is.EqualTo(i == 6 ? 1 : 2));
+                for (int j = 0; j < offer.Count; j++)
+                {
+                    Assert.That(inventory.Has(offer.Get(j)), Is.False);
+                    Assert.That(shown.Add(offer.Get(j).Id), Is.True);
+                }
+                Assert.That(roller.OffersMade, Is.EqualTo(System.Math.Min(i, 3)));
+                Assert.That(roller.CanOffer, Is.EqualTo(i < 3));
+            }
+            Assert.That(shown.Count, Is.EqualTo(13));
+            Assert.That(roller.TryRollTower(catalog, inventory, in rarity, out CardOffer exhausted), Is.False);
+            Assert.That(exhausted.Count, Is.Zero);
+        }
+
+        /// <summary>A zero Araf budget cannot block Tower, and empty or null catalogs leave its counter unchanged.</summary>
+        [Test]
+        public void TowerIgnoresDisabledBudgetAndRejectsEmptyCatalogs()
+        {
+            var roller = new CardOfferRoller(new RunRandom(7));
+            roller.ConfigureVisit(0);
+            var rarity = CardRarityMultipliers.One;
+            Assert.That(roller.TryRollTower(null, null, in rarity, out CardOffer offer), Is.False);
+            Assert.That(offer.Count, Is.Zero);
+            Assert.That(roller.TryRollTower(CreateCatalog(), null, in rarity, out offer), Is.False);
+            Assert.That(offer.Count, Is.Zero);
+            var card = CreateCard("only");
+            var catalog = CreateCatalog(null, card, card, CreateCard("only"));
+            Assert.That(roller.TryRollTower(catalog, null, in rarity, out offer), Is.True);
+            Assert.That(offer.Count, Is.EqualTo(1));
+            Assert.That(offer.Get(0), Is.SameAs(card));
+            Assert.That(roller.TryRollTower(catalog, null, in rarity, out offer), Is.False);
+            Assert.That(offer.Count, Is.Zero);
+            Assert.That(roller.OffersMade, Is.Zero);
+            Assert.That(roller.CanOffer, Is.False);
+        }
+
+        /// <summary>Tower uses default rarity weights for each pick when the requested tier is exhausted.</summary>
+        [Test]
+        public void TowerUsesRarityFallbackAndDeterministicPicks()
+        {
+            var common = CreateRarityCard("common", CardRarity.Common);
+            var catalog = CreateCatalog(common, CreateRarityCard("rare", CardRarity.Rare),
+                CreateRarityCard("relic", CardRarity.Relic));
+            var rarity = new CardRarityMultipliers(1f, 0f, 0f);
+            var first = new CardOfferRoller(new RunRandom(7));
+            var second = new CardOfferRoller(new RunRandom(7));
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.That(first.TryRollTower(catalog, null, in rarity, out CardOffer left), Is.True);
+                Assert.That(second.TryRollTower(catalog, null, in rarity, out CardOffer right), Is.True);
+                Assert.That(left.Count, Is.EqualTo(i == 0 ? 2 : 1));
+                if (i == 0) Assert.That(left.Get(0), Is.SameAs(common));
+                Assert.That(left.Get(left.Count - 1).Rarity, Is.Not.EqualTo(CardRarity.Common));
+                Assert.That(right.Count, Is.EqualTo(left.Count));
+                for (int j = 0; j < left.Count; j++) Assert.That(right.Get(j), Is.SameAs(left.Get(j)));
+            }
+            Assert.That(first.OffersMade, Is.Zero);
+        }
+
+        /// <summary>Mixed rolls safely fill all twenty-four seen slots and reject subsequent offers without overflowing.</summary>
+        [TestCase(24)]
+        [TestCase(25)]
+        public void TowerAndArafCannotOverflowSeenBuffer(int cardCount)
+        {
+            var cards = new CurseBlessingDefinition[cardCount];
+            for (int i = 0; i < cards.Length; i++) cards[i] = CreateCard("capacity_" + i);
+            var catalog = CreateCatalog(cards);
+            var roller = new CardOfferRoller(new RunRandom(42));
+            roller.ConfigureVisit(3);
+            var rarity = CardRarityMultipliers.One;
+            var shown = new HashSet<string>();
+            for (int i = 0; i < 12; i++)
+            {
+                bool success = i < 3
+                    ? roller.TryRoll(catalog, null, in rarity, out CardOffer offer)
+                    : roller.TryRollTower(catalog, null, in rarity, out offer);
+                Assert.That(success, Is.True);
+                Assert.That(offer.Count, Is.EqualTo(2));
+                for (int j = 0; j < offer.Count; j++) Assert.That(shown.Add(offer.Get(j).Id), Is.True);
+            }
+            Assert.That(shown.Count, Is.EqualTo(24));
+            Assert.That(roller.OffersMade, Is.EqualTo(3));
+            Assert.That(roller.TryRollTower(catalog, null, in rarity, out CardOffer exhausted), Is.False);
+            Assert.That(exhausted.Count, Is.Zero);
+            roller.ConfigureVisit(12);
+            Assert.That(roller.TryRoll(catalog, null, out exhausted), Is.False);
+            Assert.That(exhausted.Count, Is.Zero);
+            Assert.That(roller.OffersMade, Is.EqualTo(3));
+        }
+
+        /// <summary>A final free seen slot accepts a one-card offer even if more candidates exist.</summary>
+        [Test]
+        public void TowerUsesLastSeenSlotWithoutOverflow()
+        {
+            var cards = new CurseBlessingDefinition[23];
+            for (int i = 0; i < cards.Length; i++) cards[i] = CreateCard("odd_" + i);
+            var roller = new CardOfferRoller(new RunRandom(42));
+            var catalog = CreateCatalog(cards);
+            var rarity = CardRarityMultipliers.One;
+            for (int i = 0; i < 12; i++)
+                Assert.That(roller.TryRollTower(catalog, null, in rarity, out _), Is.True);
+            var extra = CreateCatalog(CreateCard("extra_a"), CreateCard("extra_b"));
+            Assert.That(roller.TryRollTower(extra, null, in rarity, out CardOffer offer), Is.True);
+            Assert.That(offer.Count, Is.EqualTo(1));
+            Assert.That(roller.TryRollTower(extra, null, in rarity, out _), Is.False);
+            Assert.That(roller.OffersMade, Is.Zero);
         }
 
         /// <summary>Common-only weights exclude rare and relic cards while eligible commons remain.</summary>

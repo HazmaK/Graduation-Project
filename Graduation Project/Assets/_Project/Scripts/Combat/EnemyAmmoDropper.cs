@@ -1,5 +1,6 @@
 using UnityEngine;
 using RetroFPS.Weapons;
+using RetroFPS.Run.Cards;
 
 namespace RetroFPS.Combat
 {
@@ -35,6 +36,7 @@ namespace RetroFPS.Combat
         [SerializeField] private int meleeKillBolts = 20;
 
         private PlayerAmmoInventory _inventory;
+        private float EffectiveDropChance => dropChance * (MechanicalCardEffects.HasBloodTempestCurse ? 0.5f : 1f);
 
         /// <summary>
         /// Cephane düşüşünü hesaplar ve sahnede oluşturur.
@@ -43,7 +45,7 @@ namespace RetroFPS.Combat
         {
             if (!guaranteedDrop && !isMeleeKill)
             {
-                if (Random.value > dropChance) return;
+                if (Random.value > EffectiveDropChance) return;
             }
 
             Vector3 spawnPos = transform.position + Vector3.up * dropHeightOffset;

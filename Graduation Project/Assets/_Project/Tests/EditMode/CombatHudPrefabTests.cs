@@ -91,6 +91,17 @@ namespace RetroFPS.Tests
             Assert.AreEqual("hud.parry.label", new SerializedObject(label).FindProperty("key").stringValue);
         }
 
+        /// <summary>The legacy hook cooldown cell is retired and hidden while retaining serialized bindings.</summary>
+        [Test]
+        public void HookCell_IsRetiredAndHidden()
+        {
+            var view = Hud().GetComponentInChildren<AbilityHudView>(true);
+            var cell = (CanvasGroup)Reference(view, "hookCell");
+            Assert.IsNotNull(cell);
+            Assert.IsFalse(cell.gameObject.activeSelf, "Rebuild Combat HUD to retire Hook cell.");
+            Assert.AreEqual(0f, cell.alpha);
+        }
+
         [Test]
         public void Hud_InputReferencesArePersistentAfterReloadAndFocusIsWired()
         {
@@ -162,6 +173,8 @@ namespace RetroFPS.Tests
             Assert.IsNotNull(table); table.RebuildCache();
             string[] keys = { "health.label", "dash.label", "parry.label", "parry.ready", "parry.active", "parry.cooldown", "parry.success", "hook.label", "hook.ready", "hook.cooldown", "ammo.empty", "weapon.melee", "ammo.bolts", "ammo.shells", "wave.counter", "wave.remaining", "araf.ready", "araf.used", "araf.warning", "araf.rooms", "araf.exitFound", "banner.arenaSealed", "banner.wave", "banner.waveCleared", "banner.arenaCleared", "truedeath.title", "truedeath.restart", "weapon.RepeaterArbalest", "weapon.ExecutionerBlade", "weapon.GothicShotgun" };
             foreach (string key in keys) Assert.IsTrue(table.ContainsKey("hud." + key), key);
+            Assert.AreEqual("\u0130RADE {0}/{1}", table.Get("hud.dash.counter", RetroFPS.Settings.LanguageSetting.Turkish));
+            Assert.AreEqual("WILL {0}/{1}", table.Get("hud.dash.counter", RetroFPS.Settings.LanguageSetting.English));
             Assert.IsTrue(table.ContainsKey("boss.judge.name"));
             Assert.AreEqual("THE JUDGE", table.Get("boss.judge.name", RetroFPS.Settings.LanguageSetting.English));
             Assert.AreEqual("YARGI\u00C7", table.Get("boss.judge.name", RetroFPS.Settings.LanguageSetting.Turkish));

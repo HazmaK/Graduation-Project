@@ -27,6 +27,7 @@ classDiagram
         #GameObject weaponVisual
         #Transform firePoint
         #ProceduralViewmodel viewmodel
+        #PlayerEnergy _energy
         +WeaponSlot Slot*
         +bool IsFullAuto*
         +bool CanFirePrimary*
@@ -37,6 +38,9 @@ classDiagram
         +Tick(deltaTime)*
         +OnEquip()
         +OnUnequip()
+        #HasEnergy(cost) bool
+        #TryConsumeEnergy(cost) bool
+        #RestoreEnergy(amount)
         #NotifyHit(isCrit)
     }
 
@@ -110,6 +114,7 @@ namespace RetroFPS
   * **Atış Başı Toplama:** Tüm saçmalar önce çözülür, hedef (`IDamageable`/Hitbox) başına **tek** `TakeDamage` ve tek hasar sayısı uygulanır (kapasite 12 hedef); atış başına tek `NotifyHit`. Et VFX/sesi hedefin kendisi üretir ([[GameFeelArchitecture]]).
   * **Havadayken Geri Tepme (Airborne Knockback):** Havada ateş edildiğinde varsa kanca bırakılır ve `PlayerMovement.AddImpulse(-camForward × airborneKnockback)` (`airborneKnockback = 6.5f`) ile oyuncu geriye itilir.
 - **Sağ Tık (İkincil Saldırı - Meat Hook / Grapple):** Namlu altından fırlayan zincirli gotik et kancası (`hookRange = 32m`, `hookPullSpeed = 29m/s`).
+  * **İrade (Will) Maliyeti (Model A):** Kanca bir düşmana saplandığında `1` İrade tüketir ve kısa kilitlenme (`hookCooldown = 0.30s`, `ShotgunSunderHook` rünü ile `0.60s`) uygular. Boşa atış (`0.30s` kilitlenme) veya çekilirken bırakma (`0.25s` kilitlenme) İrade harcamaz. Kanca artık Will pip'lerini kullandığı için HUD'daki eski `hookCell` hücresi emekliye ayrılmıştır.
   * **Yalnızca Düşmanlara Saplanma (Enemy-Only Lock):** Harita geometrisi, duvar veya zeminlere saplanması engellenmiştir. Yalnızca `IDamageable`, `IStunnable` veya `IEncounterEnemy` sözleşmesine sahip düşman varlıklarına kilitlenir; düşmanı `IStunnable.Stun(1.5f, Vector3.zero)` ile sersemletip yerine çiviler ve oyuncuyu hedefin göğsüne doğru hızla çeker (point-blank çifte darbesi için ideal pozisyon).
   * **Hedef Takip Ofseti:** Düşmanın taban pivotu (Y=0) yerine kancanın vurduğu uzuv/gövde noktasını dinamik ofsetle takip eder.
   * **Sapan Zıplaması (Slingshot Jump):** Kanca ile çekilme esnasında `SPACE` tuşuna basıldığında kanca serbest bırakılır ve biriken kinetik hızla oyuncu gökyüzüne doğru fırlar.
@@ -134,21 +139,21 @@ Tempo ve infaz odaklı yakın dövüş silahıdır; ücretsiz DPS, dokunulmazlı
   * **Kalkan Sekmesi (Guard Bounce):** Savurma yalnızca savunma yapan bir hedefle (`IMeleeGuard.BlocksMeleeFrom`) karşılaşırsa `0` hasar verir, vuruş işareti/sayısı yerine kıvılcım gösterir, komboyu 1. adıma sıfırlar ve `+0.30 s` bekleme süresi ekler.
   * **Mermi Kesme:** Savurmalar ön konideki düşman mermilerini (`2.8 m`, `±75°`) **keser** (`EnemyProjectile.Cut()`); mermi yok edilir, yansıtılmaz. Yansıtma yalnızca Counter-Verdict ([[PlayerParryController]] / Q) ile yapılır.
 - **`QuickSwipe()` (Karşı Hüküm Hızlı Savurma):** Kombo, cooldown ve Blood Harvest durumunu değiştirmeden tek bir geri savurma vuruşu oynatır. Viewmodel geri savurma animasyonu (`TriggerMeleeBackhand`), kılıç sesi ve kılıç konisine `quickSwipeDamage = 25` hasar uygular. Mermi kesmez. Çağıran: `WeaponController.TryPlayQuickBlade()`, tetik: `PlayerParryController` (Q / MMB).
-- **Sağ Tık (Dinamik İkincil Saldırı Modları):**
+- **Sağ Tık (Dinamik İkincil Saldırı Modları — Model A: 1 İrade + Kısa Kilitlenme):**
   * **Zeminde / Yatay Bakışta — Cellat Hücumu (Executioner's Lunge):**
-    - `95` hasar, `28 m/s` hızla `0.22 s` (`≈6.2 m`) atılma (`PlayerMovement.StartLunge(..., invulnerable: false)`). **Dokunulmazlık (i-frame) yoktur.** Aktifken yolundaki mermileri (`1.8 m`, `±90°`) her karede keser.
-    - Bekleme süresi `2.2 s`. Hücum en az bir düşmanı öldürürse bekleme süresi `0.10 s` olur (**infaz zinciri / chain reset**) ve ek hitstop + FOV tepmesi tetiklenir.
+    - `95` hasar, `28 m/s` hızla `0.22 s` (`≈6.2 m`) atılma (`PlayerMovement.StartLunge(..., invulnerable: false)`). Başlangıçta `1` İrade tüketir. **Dokunulmazlık (i-frame) yoktur.** Aktifken yolundaki mermileri (`1.8 m`, `±90°`) her karede keser.
+    - Kısa kilitlenme süresi `0.25 s`. Hücum en az bir yaşayan `IEncounterEnemy` öldürürse `RestoreEnergy(1)` ile `1` İrade iade eder ve kilitlenme `0.15 s` olur (**infaz zinciri / chain reset**) ve ek hitstop + FOV tepmesi tetiklenir.
     - Tarama dünya geometrisiyle kırpılır (duvar arkasından vurmaz); sıfır mesafedeki (point-blank) hedefler vurulur.
     - **Blood Harvest (Kan Hasadı - `BloodHarvestTracker`):** Yalnızca **halihazırda sersemlemiş** bir düşmana hücum edildiğinde `+20 HP` (`HarvestHeal` ve `HealReceived` statları üzerinden; overheal sınırına kadar taşabilir) + `1.5 s` boyunca `×1.35` hız kazandırır. Sersemleme sekansı başına bir kez, hücum başına bir ödül verilir; düz hücum öldürmesi artık iyileştirmez.
   * **Havada ve Aşağıya Bakarken — Meteor Çakılması (Meteor Slam):**
-    - Düşme yüksekliği `h` (`başlangıç Y - iniş Y`, `t = InverseLerp(1 m, 6 m, h)`, `SlamImpactScaling`) ile ölçeklenir: hasar `45 → 120`, yarıçap `3.0 → 5.5 m`, sersemletme `0.5 → 1.8 s`.
+    - Başlangıçta `1` İrade tüketir (Lunge iptal edilerek geçilirse toplam `2` İrade). Düşme yüksekliği `h` (`başlangıç Y - iniş Y`, `t = InverseLerp(1 m, 6 m, h)`, `SlamImpactScaling`) ile ölçeklenir: hasar `45 → 120`, yarıçap `3.0 → 5.5 m`, sersemletme `0.5 → 1.8 s`.
     - İniş noktasından görüş hattı gerektirir (duvar arkasından vurmaz). `h ≥ 3.5 m` ise hasardan önce `IGuardBreakable.BreakGuard(2 s)` çağırarak Penitent kalkanını açar.
     - **Lunge → Slam kombosu:** Lunge ve Slam ayrı bekleme sayaçları kullanır (`BladeAltState`); biri beklemedeyken diğeri atılabilir. Yukarı Lunge'ın ardından (veya Lunge sürerken, Lunge'ı iptal ederek) havada aşağı bakıp Slam atılabilir. Aynı havada kalışta Lunge kullanıldıysa Slam'in yükseklik kredisi `lungeSlamMaxHeight = 4 m` ile sınırlanır (`90` hasar, `4.5 m`, `1.28 s` sersemletme; guard break geçerli). Lunge'sız düşüşler sınırsızdır; bayrak yere basınca temizlenir.
-    - İnişten sonra `1.0 s` bekleme süresi. Çakılma ortasında silah değiştirmek darbeyi iptal etmez (kasıtlı); çakılma ortasında et kancası (meat hook) fırlatmak çakılmayı iptal eder. Dash → Slam geçişi artık oyuncuyu dokunulmaz bırakmaz.
+    - Kısa kilitlenme `0.30 s` (`slamCooldown` / `slamLandingCooldown`). Çakılma ortasında silah değiştirmek darbeyi iptal etmez (kasıtlı); çakılma ortasında et kancası (meat hook) fırlatmak çakılmayı iptal eder. Dash → Slam geçişi artık oyuncuyu dokunulmaz bırakmaz.
 - **Sunder / Yarık (`SunderTracker`, `SunderMarks`, `SunderMarkView`):**
   * Finisher'ın hasar verdiği hayatta kalan hedefler 4 saniyeliğine işaretlenir (kapasite 32; `SunderMarkView` havuzlu nokta ışık yer tutucusudur).
   * İşaretli hedef yalnızca **ateşli silahlardan** `×1.25` hasar alır (arbalest birincil `22 → 27.5`, alt cıvata `25 → 31.25`, pompalı saçması `18 → 22.5`, kanca `10 → 12.5`); kılıç hasarı artmaz. Düşman ölünce işaret kalkar; finisher öldürmesi işaret uygulamaz.
-- **Kılıf (Holster):** `WeaponController`, aktif olmayan silahlar için `WeaponBase.TickHolstered(dt)` çağırır; kılıç kılıftayken de bekleme sürelerini çalıştırmaya devam eder. Controller devre dışı kaldığında (ölüm) `WeaponBase.CancelPendingActions()` çağrılır.
+- **Kılıf (Holster):** `WeaponController`, aktif olmayan silahlar için `WeaponBase.TickHolstered(dt)` çağırır. Kılıç, arbalet ve pompalının bekleme süreleri işlemeye devam eder. Arbaletin atış aralığı dolunca saçılma azalır ve süresi dolan iz kapanır. Kanca sırasında silah değiştirmek `StopGrapple(true)` ile momentumu korur ve havada Meteor Slam geçişini mümkün kılar. Controller devre dışı kaldığında `WeaponBase.CancelPendingActions()` çağrılır.
 - **Eşleşmeler (Matchups):**
   * **Ghoul (150 HP):** Tam sabit kombo 3. vuruşta öldürür (`~0.54 s`); ya da Adım 1 + Adım 2 + Lunge öldürüp hücumu sıfırlar.
   * **Nişancı / Flying Eye (90 HP):** Yukarı doğru tek Lunge öldürür ve sıfırlar → havada zincirleme; i-frame olmadığı için hücumun mermilerini kesmesi gerekir.
@@ -165,7 +170,8 @@ Tempo ve infaz odaklı yakın dövüş silahıdır; ücretsiz DPS, dokunulmazlı
   * `CombatAudio` üzerinden dinamik ses tonlamaları (vuruş sırasına göre artan pitch, finisher çan sesi, lunge rüzgarı ve meteor şok patlaması).
 
 ### 5. `RepeaterArbalestWeapon.cs` (Seri Arbalest)
-- **Hitscan Mermi Fiziği:** Hızlı delici cıvata atışları (Atış başı 1 Ok tüketir).
+- **Birincil Ateş (Sol Tık):** Hızlı delici cıvata atışları (Atış başı 1 Ok tüketir).
+- **İkincil Ateş (Sağ Tık — Yelpaze / Fan):** `1` İrade + `3` Ok (`ArbalestEmberFan` rünü takılıysa `4` Ok) tüketir ve `0.30 s` kısa kilitlenme uygular.
 - **Recoil Bloom (Nişangah Yaylanması):** Her atış dağılıma `bloomPerShot = 0.22` ekler (en fazla `maxBloomSpread = 2.2`); atış aralığı dolduktan sonra `bloomRecovery = 4.5`/s ile toparlanır.
 - **Görsel Fişek:** Arbalest bolt mermisi tracer çizgisi ve darbe noktasında kıvılcım/kan patlaması.
 

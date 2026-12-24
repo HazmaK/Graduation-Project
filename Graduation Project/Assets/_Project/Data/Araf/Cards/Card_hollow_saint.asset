@@ -19,16 +19,26 @@ MonoBehaviour:
   flavorKey: hud.card.hollow_saint.flavor
   accentColor: {r: 0.94, g: 0.9, b: 0.77, a: 1}
   rarity: 2
+  archetype: 2
+  requiresUnlock: 0
   modifiers:
+  - stat: 12
+    op: 2
+    value: 1
+    condition: 0
   - stat: 4
     op: 1
-    value: 0.625
+    value: 0.75
     condition: 0
   - stat: 3
     op: 0
-    value: 0.25
+    value: 0.2
     condition: 0
   - stat: 5
     op: 0
-    value: -0.25
+    value: -0.2
+    condition: 0
+  - stat: 7
+    op: 0
+    value: -0.2
     condition: 0

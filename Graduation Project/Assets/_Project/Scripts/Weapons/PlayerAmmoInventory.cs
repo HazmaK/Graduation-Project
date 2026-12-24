@@ -55,6 +55,9 @@ namespace RetroFPS.Weapons
         public bool HasAmmo(AmmoType type, int amount)
         {
             if (type == AmmoType.None || amount <= 0) return true;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Dev.DevCheatsState.InfiniteAmmo) return true;
+#endif
 
             switch (type)
             {
@@ -73,6 +76,9 @@ namespace RetroFPS.Weapons
         public bool TryConsumeAmmo(AmmoType type, int amount)
         {
             if (type == AmmoType.None || amount <= 0) return true;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Dev.DevCheatsState.InfiniteAmmo) return true;
+#endif
 
             switch (type)
             {

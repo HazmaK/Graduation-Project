@@ -10,6 +10,7 @@ namespace RetroFPS.Combat
         private bool _hasSplattered = false;
         private bool _isHead = false;
 
+        /// <summary>Resets contact state for a reused gib.</summary>
         public void Setup(bool isHead)
         {
             _isHead = isHead;
@@ -33,7 +34,7 @@ namespace RetroFPS.Combat
             {
                 ContactPoint contact = collision.GetContact(0);
 
-                // Yalnızca gerçek zemine (%100 yatay) veya gerçek dikey duvara çarpınca leke damgala
+                // Yalnızca gerçek zemine/rampaya veya gerçek duvara çarpınca gerçek yüzey normaline hizalı leke damgala
                 if (contact.normal.y >= 0.55f)
                 {
                     _hasSplattered = true;
@@ -41,7 +42,7 @@ namespace RetroFPS.Combat
                     {
                         BloodDecalType decalType = _isHead ? BloodDecalType.Pool : BloodDecalType.Drip;
                         float scale = _isHead ? 1.3f : Random.Range(0.6f, 0.95f);
-                        BloodDecalManager.Instance.StampDecal(contact.point, Vector3.up, decalType, scale);
+                        BloodDecalManager.Instance.StampDecal(contact.point, contact.normal, decalType, scale);
                     }
 
                     if (CombatAudio.Instance != null)
@@ -52,11 +53,10 @@ namespace RetroFPS.Combat
                 else if (Mathf.Abs(contact.normal.y) <= 0.35f)
                 {
                     _hasSplattered = true;
-                    Vector3 wallNormal = new Vector3(contact.normal.x, 0f, contact.normal.z).normalized;
                     if (BloodDecalManager.Instance != null)
                     {
                         BloodDecalType decalType = _isHead ? BloodDecalType.Burst : BloodDecalType.Drip;
-                        BloodDecalManager.Instance.StampDecal(contact.point, wallNormal, decalType, 0.75f);
+                        BloodDecalManager.Instance.StampDecal(contact.point, contact.normal, decalType, 0.75f);
                     }
 
                     if (CombatAudio.Instance != null)
@@ -124,18 +124,36 @@ namespace RetroFPS.Combat
         private void OnDestroy()
         {
             if (_instance == this) _instance = null;
+            Release(_bloodMaterial);
+            Release(_emberMaterial);
+            Release(_texBloodParticle);
+            Release(_texEmberParticle);
+            Release(_tracerSharedMaterial);
+            for (int i = 0; i < _ownedMaterials.Count; i++)
+            {
+                Release(_ownedMaterials[i]);
+            }
+            _ownedMaterials.Clear();
+        }
+
+        private static void Release(Object resource)
+        {
+            if (resource == null) return;
+            if (Application.isPlaying) Destroy(resource);
+            else DestroyImmediate(resource);
         }
 
         [Header("Kan & Et Efektleri")]
         [SerializeField] private bool enableBloodVFX = true;
-        [SerializeField] private Color bloodColor = new Color(0.55f, 0.03f, 0.05f, 0.98f);
-        [SerializeField] private Color bloodDarkColor = new Color(0.20f, 0.01f, 0.02f, 0.98f);
-        [SerializeField] private int bloodDropCount = 20;
+        [SerializeField] private Color bloodColor = new Color(0.46f, 0.022f, 0.026f, 0.92f);
+        [SerializeField] private Color bloodDarkColor = new Color(0.18f, 0.009f, 0.013f, 0.95f);
+        [SerializeField] private int bloodDropCount = 24;
+        [SerializeField] private int deathBloodBurstCount = 65;
 
         [Header("Kritik & Kıvılcım Efektleri")]
         [SerializeField] private bool enableCritSparks = true;
-        [SerializeField] private Color critSparkColor = new Color(1.0f, 0.85f, 0.25f, 1f);
-        [SerializeField] private int critSparkCount = 26;
+        [SerializeField] private Color critSparkColor = new Color(1.0f, 0.68f, 0.18f, 1f);
+        [SerializeField] private int critSparkCount = 13;
 
         [Header("Duvar & Çevre Sekme Efektleri")]
         [SerializeField] private bool enableWallSparks = true;
@@ -146,9 +164,21 @@ namespace RetroFPS.Combat
         [SerializeField] private bool enableFleshGibs = true;
         [SerializeField] private int gibsPerDeath = 6;
         [SerializeField] private float gibExplosionForce = 7.5f;
+        [SerializeField, Min(0.05f)] private float customGibScale = 1f;
+        [SerializeField] private Mesh[] headGibMeshes;
+        [SerializeField] private Mesh[] boneGibMeshes;
+        [SerializeField] private Mesh[] fleshGibMeshes;
+        [SerializeField] private Material headGibMaterial;
+        [SerializeField] private Material boneGibMaterial;
+        [SerializeField] private Material fleshGibMaterial;
 
         // Prosedürel Alfa Maskeli Parçacık Dokuları
-        private static Texture2D _texBloodParticle;
+        private Texture2D _texBloodParticle;
+        private Texture2D _texEmberParticle;
+        private Material _bloodMaterial;
+        private Material _emberMaterial;
+        private readonly System.Collections.Generic.List<Material> _ownedMaterials = new System.Collections.Generic.List<Material>(8);
+        private ParticleSystem _deathBloodBurstSystem;
         private static Texture2D _texSparkParticle;
         private static Texture2D _texSmokeParticle;
 
@@ -190,7 +220,7 @@ namespace RetroFPS.Combat
         {
             if (_instance != null && _instance != this)
             {
-                Destroy(this);
+                Release(this);
                 return;
             }
             _instance = this;
@@ -204,39 +234,10 @@ namespace RetroFPS.Combat
 
         private void GenerateVFXTextures()
         {
-            if (_texBloodParticle == null) _texBloodParticle = CreateBloodDropTexture();
+            if (_texBloodParticle == null) _texBloodParticle = PixelBloodTextureGenerator.CreateParticleAtlas();
+            if (_texEmberParticle == null) _texEmberParticle = PixelBloodTextureGenerator.CreateEmberAtlas();
             if (_texSparkParticle == null) _texSparkParticle = CreateGlowSparkTexture();
             if (_texSmokeParticle == null) _texSmokeParticle = CreateSmokePuffTexture();
-        }
-
-        private static Texture2D CreateBloodDropTexture()
-        {
-            int s = 32;
-            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
-            {
-                name = "Tex_Blood_Drop",
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                hideFlags = HideFlags.HideAndDontSave
-            };
-
-            Color[] pix = new Color[s * s];
-            Vector2 c = new Vector2(s * 0.5f, s * 0.5f);
-            float maxR = s * 0.44f;
-
-            for (int y = 0; y < s; y++)
-            {
-                for (int x = 0; x < s; x++)
-                {
-                    float dist = Vector2.Distance(new Vector2(x, y), c);
-                    float alpha = dist < maxR ? Mathf.SmoothStep(1f, 0f, dist / maxR) : 0f;
-                    pix[y * s + x] = new Color(1f, 1f, 1f, alpha);
-                }
-            }
-
-            tex.SetPixels(pix);
-            tex.Apply();
-            return tex;
         }
 
         private static Texture2D CreateGlowSparkTexture()
@@ -313,6 +314,7 @@ namespace RetroFPS.Combat
             if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1);
             if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0);
             if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0);
+            _ownedMaterials.Add(mat);
             return mat;
         }
 
@@ -322,17 +324,27 @@ namespace RetroFPS.Combat
                                  ?? Shader.Find("Sprites/Default")
                                  ?? Shader.Find("Unlit/Transparent");
 
-            // 1. Kan Damlaları (Fluid Blood Droplets)
-            GameObject bloodObj = new GameObject("VFX_Pool_Blood");
-            bloodObj.transform.SetParent(transform);
-            _bloodParticleSystem = bloodObj.AddComponent<ParticleSystem>();
-            SetupFluidParticleSystem(_bloodParticleSystem, _texBloodParticle, bloodColor, bloodDarkColor, 0.14f, 11f, true, particleShader);
+            // Prewarm the decal ring before any collision messages arrive.
+            _ = BloodDecalManager.Instance;
+            Shader bloodParticleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                                      ?? Shader.Find("Sprites/Default")
+                                      ?? particleShader;
+            _bloodMaterial = new Material(bloodParticleShader) { name = "Mat_BloodParticle_Pixel" };
+            PixelBloodTextureGenerator.ApplyPixelBlendedMaterial(_bloodMaterial, _texBloodParticle, 0f,
+                (int)UnityEngine.Rendering.RenderQueue.Transparent + 10);
+            if (_bloodMaterial.HasProperty("_ColorMode")) _bloodMaterial.SetFloat("_ColorMode", 0f);
+            _bloodParticleSystem = CreateBloodSystem("VFX_Pool_Blood", 900, 0f, 4.2f, 9.0f, 0.22f, 0.44f, 1.85f);
+            _deathBloodBurstSystem = CreateBloodSystem("VFX_Pool_DeathBloodBurst", 1000, 0f, 3.5f, 10.5f, 0.24f, 0.56f, 1.95f);
 
-            // 2. Hıza Göre Uzayan Parıltılı Kıvılcım İğneleri (Stretched Radiant Sparks)
+            // 2. Gotik Piksel-Art Kor ve Kül Kıvılcımları (Pixel Ember & Ash Burst)
+            _emberMaterial = new Material(bloodParticleShader) { name = "Mat_EmberParticle_Pixel" };
+            PixelBloodTextureGenerator.ApplyPixelBlendedMaterial(_emberMaterial, _texEmberParticle, 0f,
+                (int)UnityEngine.Rendering.RenderQueue.Transparent + 12);
+            if (_emberMaterial.HasProperty("_ColorMode")) _emberMaterial.SetFloat("_ColorMode", 0f);
             GameObject sparkObj = new GameObject("VFX_Pool_Sparks");
             sparkObj.transform.SetParent(transform);
             _sparkParticleSystem = sparkObj.AddComponent<ParticleSystem>();
-            SetupSparkParticleSystem(_sparkParticleSystem, _texSparkParticle, critSparkColor, Color.white, 0.08f, 18f, particleShader);
+            SetupPixelEmberParticleSystem(_sparkParticleSystem, critSparkColor);
 
             // 3. Çevre Tozu ve Duman Sistemi (Soft Billowing Smoke)
             GameObject dustObj = new GameObject("VFX_Pool_Dust");
@@ -341,10 +353,7 @@ namespace RetroFPS.Combat
             SetupSmokeParticleSystem(_dustParticleSystem, _texSmokeParticle, dustColor, 0.28f, 2.5f, particleShader);
 
             // 4. Kafa Kopması Boyun Kan Fıskiyesi (Neck Blood Fountain)
-            GameObject neckObj = new GameObject("VFX_Pool_NeckFountain");
-            neckObj.transform.SetParent(transform);
-            _neckFountainSystem = neckObj.AddComponent<ParticleSystem>();
-            SetupNeckFountainSystem(_neckFountainSystem, _texBloodParticle, bloodColor, bloodDarkColor, particleShader);
+            _neckFountainSystem = CreateBloodSystem("VFX_Pool_NeckFountain", 240, 24f, 4.2f, 8.5f, 0.20f, 0.42f, 2.0f);
 
             // 5. Okült Enerji Patlama Sistemi (Occult Void Energy Burst)
             GameObject occultObj = new GameObject("VFX_Pool_OccultBurst");
@@ -377,50 +386,192 @@ namespace RetroFPS.Combat
             _muzzleEmitParams.applyShapeToPosition = true;
         }
 
-        private void SetupFluidParticleSystem(ParticleSystem ps, Texture2D tex, Color colorMin, Color colorMax, float startSize, float speed, bool useGravity, Shader shader)
+        private ParticleSystem CreateBloodSystem(string poolName, int capacity, float angle,
+            float speedMin, float speedMax, float sizeMin, float sizeMax, float gravity)
+        {
+            var emitter = new GameObject(poolName);
+            emitter.transform.SetParent(transform, false);
+            var ps = emitter.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.duration = 1f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.70f, 1.35f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speedMin, speedMax);
+            main.startSize = new ParticleSystem.MinMaxCurve(sizeMin, sizeMax);
+            main.startRotation = 0f;
+            main.gravityModifier = gravity;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = capacity;
+
+            Color midCrimson = Color.Lerp(bloodColor, bloodDarkColor, 0.45f);
+            var palette = new Gradient();
+            palette.SetKeys(new[]
+            {
+                new GradientColorKey(bloodColor, 0f),
+                new GradientColorKey(midCrimson, 0.55f),
+                new GradientColorKey(bloodDarkColor, 1f)
+            }, new[]
+            {
+                new GradientAlphaKey(bloodColor.a, 0f),
+                new GradientAlphaKey(bloodDarkColor.a, 1f)
+            });
+            main.startColor = new ParticleSystem.MinMaxGradient(palette)
+            {
+                mode = ParticleSystemGradientMode.RandomColor
+            };
+
+            var limitVel = ps.limitVelocityOverLifetime;
+            limitVel.enabled = true;
+            limitVel.limit = speedMax * 0.62f;
+            limitVel.dampen = 0.08f;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = true;
+            if (angle < 0f)
+            {
+                shape.shapeType = ParticleSystemShapeType.Hemisphere;
+                shape.radius = 0.24f;
+            }
+            else if (angle == 0f)
+            {
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = 0.25f;
+            }
+            else
+            {
+                shape.shapeType = ParticleSystemShapeType.Cone;
+                shape.radius = 0.08f;
+                shape.angle = angle;
+            }
+
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = 4;
+            sheet.numTilesY = 2;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
+
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 1f), new Keyframe(0.72f, 1f), new Keyframe(1f, 0f)));
+
+            var collision = ps.collision;
+            collision.enabled = true;
+            collision.type = ParticleSystemCollisionType.World;
+            collision.mode = ParticleSystemCollisionMode.Collision3D;
+            collision.collidesWith = GameLayers.GroundMask;
+            collision.bounce = 0f;
+            collision.dampen = 1f;
+            collision.lifetimeLoss = 1f;
+            collision.radiusScale = 0.35f;
+            collision.sendCollisionMessages = true;
+            collision.maxCollisionShapes = 256;
+            emitter.AddComponent<BloodParticleSplatterRelay>().Setup(ps, 0.65f, 0.75f, 1.25f);
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = _bloodMaterial;
+            return ps;
+        }
+
+        private void EmitDeathBlood(Vector3 position, int count)
+        {
+            if (!enableBloodVFX || _deathBloodBurstSystem == null) return;
+            _deathBloodBurstSystem.transform.position = position;
+            _deathBloodBurstSystem.Emit(count);
+        }
+
+        private void SetupPixelEmberParticleSystem(ParticleSystem ps, Color hotEmberColor)
         {
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.playOnAwake = false;
             main.loop = false;
             main.duration = 1.0f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.70f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.4f, speed);
-            main.startSize = new ParticleSystem.MinMaxCurve(startSize * 0.6f, startSize);
-            main.startColor = new ParticleSystem.MinMaxGradient(colorMin, colorMax);
-            main.gravityModifier = useGravity ? 3.0f : 0.05f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.24f, 0.48f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(3.6f, 8.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.18f, 0.34f);
+            main.startRotation = 0f;
+            main.gravityModifier = 0.65f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = 500;
+
+            Color deepCoal = new Color(0.92f, 0.26f, 0.06f, 0.98f);
+            Color warmAsh = new Color(0.24f, 0.16f, 0.14f, 0.90f);
+            var startPalette = new Gradient();
+            startPalette.SetKeys(new[]
+            {
+                new GradientColorKey(hotEmberColor, 0f),
+                new GradientColorKey(deepCoal, 0.65f),
+                new GradientColorKey(warmAsh, 1f)
+            }, new[]
+            {
+                new GradientAlphaKey(hotEmberColor.a, 0f),
+                new GradientAlphaKey(0.88f, 1f)
+            });
+            main.startColor = new ParticleSystem.MinMaxGradient(startPalette)
+            {
+                mode = ParticleSystemGradientMode.RandomColor
+            };
 
             var emission = ps.emission;
             emission.enabled = false;
 
             var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 24f;
-            shape.radius = 0.06f;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.28f;
 
-            // Ömür boyu küçülme (Doğal sıvı damlası kuruması)
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = 4;
+            sheet.numTilesY = 1;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
+
+            var limitVel = ps.limitVelocityOverLifetime;
+            limitVel.enabled = true;
+            limitVel.limit = 4.2f;
+            limitVel.dampen = 0.10f;
+
             var sizeOverLife = ps.sizeOverLifetime;
             sizeOverLife.enabled = true;
-            AnimationCurve sizeCurve = new AnimationCurve();
-            sizeCurve.AddKey(0f, 1.0f);
-            sizeCurve.AddKey(0.6f, 0.85f);
-            sizeCurve.AddKey(1f, 0.25f);
-            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 1f), new Keyframe(0.65f, 0.82f), new Keyframe(1f, 0f)));
 
             var colorOverLifetime = ps.colorOverLifetime;
             colorOverLifetime.enabled = true;
-            Gradient grad = new Gradient();
-            grad.SetKeys(
-                new GradientColorKey[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.65f), new GradientAlphaKey(0f, 1f) }
+            Gradient coolGrad = new Gradient();
+            coolGrad.SetKeys(
+                new GradientColorKey[]
+                {
+                    new GradientColorKey(Color.white, 0f),
+                    new GradientColorKey(new Color(0.85f, 0.35f, 0.18f), 0.55f),
+                    new GradientColorKey(new Color(0.22f, 0.16f, 0.15f), 1f)
+                },
+                new GradientAlphaKey[]
+                {
+                    new GradientAlphaKey(1f, 0f),
+                    new GradientAlphaKey(0.95f, 0.65f),
+                    new GradientAlphaKey(0f, 1f)
+                }
             );
-            colorOverLifetime.color = grad;
+            colorOverLifetime.color = coolGrad;
 
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.material = CreateParticleMaterial(tex, shader);
+            renderer.sharedMaterial = _emberMaterial;
         }
 
         private void SetupSparkParticleSystem(ParticleSystem ps, Texture2D tex, Color colorMin, Color colorMax, float startSize, float speed, Shader shader)
@@ -498,34 +649,6 @@ namespace RetroFPS.Combat
             renderer.material = CreateParticleMaterial(tex, shader);
         }
 
-        private void SetupNeckFountainSystem(ParticleSystem ps, Texture2D tex, Color colorMin, Color colorMax, Shader shader)
-        {
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.playOnAwake = false;
-            main.loop = false;
-            main.duration = 1.0f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.65f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(2.0f, 3.8f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.14f);
-            main.startColor = new ParticleSystem.MinMaxGradient(colorMin, colorMax);
-            main.gravityModifier = 2.4f;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 100;
-
-            var emission = ps.emission;
-            emission.enabled = false;
-
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 12f;
-            shape.radius = 0.05f;
-
-            var renderer = ps.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.material = CreateParticleMaterial(tex, shader);
-        }
-
         private void SetupOccultBurstSystem(ParticleSystem ps, Texture2D tex, Shader shader)
         {
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -533,10 +656,11 @@ namespace RetroFPS.Combat
             main.playOnAwake = false;
             main.loop = false;
             main.duration = 1.0f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.20f, 0.45f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(3.0f, 7.5f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.65f, 0.12f, 0.95f), new Color(0.25f, 0.95f, 1.0f));
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.24f, 0.48f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(3.2f, 7.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.34f);
+            main.startRotation = 0f;
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.65f, 0.12f, 0.95f, 0.95f), new Color(0.25f, 0.95f, 1.0f, 0.95f));
             main.gravityModifier = 0.5f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = 200;
@@ -545,14 +669,28 @@ namespace RetroFPS.Combat
             emission.enabled = false;
 
             var shape = ps.shape;
+            shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.15f;
+            shape.radius = 0.18f;
+
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = 4;
+            sheet.numTilesY = 1;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
+
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 1f), new Keyframe(0.7f, 0.8f), new Keyframe(1f, 0f)));
 
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Stretch;
-            renderer.lengthScale = 2.0f;
-            renderer.velocityScale = 0.06f;
-            renderer.material = CreateParticleMaterial(tex, shader);
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = _emberMaterial != null ? _emberMaterial : CreateParticleMaterial(tex, shader);
         }
 
         private void InitializeAnatomicalGibPool()
@@ -561,20 +699,15 @@ namespace RetroFPS.Combat
                             ?? Shader.Find("Universal Render Pipeline/Simple Lit")
                             ?? Shader.Find("Standard");
 
-            Material fleshMat = new Material(gibShader) { name = "Mat_Gib_Flesh" };
-            Color fleshCol = new Color(0.38f, 0.04f, 0.06f);
-            if (fleshMat.HasProperty("_BaseColor")) fleshMat.SetColor("_BaseColor", fleshCol);
-            if (fleshMat.HasProperty("_Color")) fleshMat.color = fleshCol;
-
-            Material boneMat = new Material(gibShader) { name = "Mat_Gib_Bone" };
-            Color boneCol = new Color(0.82f, 0.78f, 0.68f);
-            if (boneMat.HasProperty("_BaseColor")) boneMat.SetColor("_BaseColor", boneCol);
-            if (boneMat.HasProperty("_Color")) boneMat.color = boneCol;
-
-            Material skullMat = new Material(gibShader) { name = "Mat_Gib_Skull" };
-            Color skullCol = new Color(0.22f, 0.18f, 0.19f);
-            if (skullMat.HasProperty("_BaseColor")) skullMat.SetColor("_BaseColor", skullCol);
-            if (skullMat.HasProperty("_Color")) skullMat.color = skullCol;
+            Material fleshMat = fleshGibMaterial != null
+                ? fleshGibMaterial
+                : CreateFallbackGibMaterial(gibShader, "Mat_Gib_Flesh", new Color(0.32f, 0.03f, 0.04f));
+            Material boneMat = boneGibMaterial != null
+                ? boneGibMaterial
+                : CreateFallbackGibMaterial(gibShader, "Mat_Gib_Bone", new Color(0.76f, 0.71f, 0.60f));
+            Material skullMat = headGibMaterial != null
+                ? headGibMaterial
+                : CreateFallbackGibMaterial(gibShader, "Mat_Gib_Skull", new Color(0.22f, 0.18f, 0.19f));
 
             GameObject gibRoot = new GameObject("VFX_Pool_AnatomicalGibs");
             gibRoot.transform.SetParent(transform);
@@ -587,28 +720,27 @@ namespace RetroFPS.Combat
 
                 if (isHead)
                 {
-                    gib = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    gib.name = $"Gib_SeveredHead_{i}";
-                    gib.transform.localScale = new Vector3(0.32f, 0.32f, 0.35f);
-                    gib.GetComponent<Renderer>().material = skullMat;
+                    Mesh customMesh = PickCustomMesh(headGibMeshes, i);
+                    gib = customMesh != null
+                        ? CreateCustomGibObject($"Gib_SeveredHead_{i}", customMesh, skullMat, customGibScale)
+                        : CreatePrimitiveGibObject($"Gib_SeveredHead_{i}", PrimitiveType.Cube, skullMat, new Vector3(0.32f, 0.32f, 0.35f));
                 }
                 else if (isBone)
                 {
-                    gib = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    gib.name = $"Gib_BoneFragment_{i}";
-                    gib.transform.localScale = new Vector3(0.08f, Random.Range(0.20f, 0.38f), 0.08f);
-                    gib.GetComponent<Renderer>().material = boneMat;
+                    Mesh customMesh = PickCustomMesh(boneGibMeshes, i - HeadGibsCount);
+                    gib = customMesh != null
+                        ? CreateCustomGibObject($"Gib_BoneFragment_{i}", customMesh, boneMat, customGibScale * Random.Range(0.88f, 1.12f))
+                        : CreatePrimitiveGibObject($"Gib_BoneFragment_{i}", PrimitiveType.Cylinder, boneMat, new Vector3(0.08f, Random.Range(0.20f, 0.38f), 0.08f));
                 }
                 else
                 {
-                    gib = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    gib.name = $"Gib_FleshChunk_{i}";
-                    gib.transform.localScale = new Vector3(
-                        Random.Range(0.14f, 0.26f),
-                        Random.Range(0.10f, 0.18f),
-                        Random.Range(0.14f, 0.28f)
-                    );
-                    gib.GetComponent<Renderer>().material = fleshMat;
+                    Mesh customMesh = PickCustomMesh(fleshGibMeshes, i - HeadGibsCount - BoneGibsCount);
+                    gib = customMesh != null
+                        ? CreateCustomGibObject($"Gib_FleshChunk_{i}", customMesh, fleshMat, customGibScale * Random.Range(0.85f, 1.15f))
+                        : CreatePrimitiveGibObject($"Gib_FleshChunk_{i}", PrimitiveType.Cube, fleshMat, new Vector3(
+                            Random.Range(0.14f, 0.26f),
+                            Random.Range(0.10f, 0.18f),
+                            Random.Range(0.14f, 0.28f)));
                 }
 
                 gib.transform.SetParent(gibRoot.transform);
@@ -638,6 +770,61 @@ namespace RetroFPS.Combat
                     if (colB != null) Physics.IgnoreCollision(colA, colB, true);
                 }
             }
+        }
+
+        private Material CreateFallbackGibMaterial(Shader shader, string matName, Color color)
+        {
+            Material mat = new Material(shader) { name = matName };
+            _ownedMaterials.Add(mat);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+            if (mat.HasProperty("_Color")) mat.color = color;
+            return mat;
+        }
+
+        private static Mesh PickCustomMesh(Mesh[] meshes, int slotIndex)
+        {
+            if (meshes == null || meshes.Length == 0) return null;
+            int validCount = 0;
+            for (int i = 0; i < meshes.Length; i++)
+                if (meshes[i] != null) validCount++;
+            if (validCount == 0) return null;
+
+            int target = slotIndex % validCount;
+            int seen = 0;
+            for (int i = 0; i < meshes.Length; i++)
+            {
+                if (meshes[i] == null) continue;
+                if (seen == target) return meshes[i];
+                seen++;
+            }
+            return null;
+        }
+
+        private static GameObject CreateCustomGibObject(string objName, Mesh mesh, Material mat, float scale)
+        {
+            GameObject gib = new GameObject(objName);
+            MeshFilter mf = gib.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            MeshRenderer mr = gib.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            BoxCollider col = gib.AddComponent<BoxCollider>();
+            Bounds bounds = mesh.bounds;
+            col.center = bounds.center;
+            col.size = new Vector3(
+                Mathf.Max(0.05f, bounds.size.x),
+                Mathf.Max(0.05f, bounds.size.y),
+                Mathf.Max(0.05f, bounds.size.z));
+            gib.transform.localScale = Vector3.one * scale;
+            return gib;
+        }
+
+        private static GameObject CreatePrimitiveGibObject(string objName, PrimitiveType primitive, Material mat, Vector3 scale)
+        {
+            GameObject gib = GameObject.CreatePrimitive(primitive);
+            gib.name = objName;
+            gib.transform.localScale = scale;
+            gib.GetComponent<Renderer>().sharedMaterial = mat;
+            return gib;
         }
 
         private void InitializeMuzzleLight()
@@ -776,26 +963,29 @@ namespace RetroFPS.Combat
 
             if (isFlesh && enableBloodVFX && _bloodParticleSystem != null)
             {
-                _bloodParticleSystem.transform.position = hitPoint;
-                _bloodParticleSystem.transform.rotation = rot;
-                int count = isCrit ? bloodDropCount * 2 : bloodDropCount;
+                Vector3 outOffset = hitNormal.sqrMagnitude > 0.0001f ? hitNormal.normalized * 0.35f : Vector3.zero;
+                _bloodParticleSystem.transform.position = hitPoint + outOffset + Vector3.up * 0.20f;
+                _bloodParticleSystem.transform.rotation = Quaternion.identity;
+                int count = isCrit ? Mathf.RoundToInt(bloodDropCount * 1.5f) : bloodDropCount;
                 _bloodParticleSystem.Emit(count);
 
                 // Arkadaki duvara veya altındaki zemine kan lekesi damgala
-                if (BloodDecalManager.Instance != null)
+                BloodDecalManager decals = BloodDecalManager.Instance;
+                if (decals != null)
                 {
                     BloodDecalType decalType = isCrit ? BloodDecalType.Burst : BloodDecalType.Drip;
-                    if (!BloodDecalManager.Instance.TrySplatterWall(hitPoint, -hitNormal, 4.5f, decalType, isCrit ? 1.3f : 0.9f))
+                    if (!decals.TrySplatterWall(hitPoint, -hitNormal, 4.5f, decalType, isCrit ? 1.3f : 0.9f))
                     {
-                        BloodDecalManager.Instance.TrySplatterGround(hitPoint, 3.5f, BloodDecalType.Drip, 0.85f);
+                        decals.TrySplatterGround(hitPoint, 3.5f, BloodDecalType.Drip, 0.85f);
                     }
                 }
             }
 
             if (isCrit && enableCritSparks && _sparkParticleSystem != null)
             {
-                _sparkParticleSystem.transform.position = hitPoint;
-                _sparkParticleSystem.transform.rotation = rot;
+                Vector3 sparkOffset = hitNormal.sqrMagnitude > 0.0001f ? hitNormal.normalized * 0.30f : Vector3.zero;
+                _sparkParticleSystem.transform.position = hitPoint + sparkOffset + Vector3.up * 0.15f;
+                _sparkParticleSystem.transform.rotation = Quaternion.identity;
                 _sparkParticleSystem.Emit(critSparkCount);
             }
 
@@ -824,11 +1014,12 @@ namespace RetroFPS.Combat
         {
             // Flesh particles belong to the damaged entity; this adds only the slash decal.
 
-            if (BloodDecalManager.Instance != null)
+            BloodDecalManager decals = BloodDecalManager.Instance;
+            if (decals != null)
             {
-                if (!BloodDecalManager.Instance.TrySplatterWall(hitPoint, slashDir, 4.5f, BloodDecalType.Slash, isCrit ? 1.5f : 1.1f))
+                if (!decals.TrySplatterWall(hitPoint, slashDir, 4.5f, BloodDecalType.Slash, isCrit ? 1.5f : 1.1f))
                 {
-                    BloodDecalManager.Instance.TrySplatterGround(hitPoint, 3.5f, BloodDecalType.Slash, 1.2f);
+                    decals.TrySplatterGround(hitPoint, 3.5f, BloodDecalType.Slash, 1.2f);
                 }
             }
         }
@@ -858,6 +1049,13 @@ namespace RetroFPS.Combat
         /// </summary>
         public void SpawnFleshGibs(Vector3 origin, Vector3 impactDir, int count = -1)
         {
+            EmitDeathBlood(origin, deathBloodBurstCount);
+            if (enableCritSparks && _sparkParticleSystem != null)
+            {
+                _sparkParticleSystem.transform.position = origin;
+                _sparkParticleSystem.transform.rotation = Quaternion.identity;
+                _sparkParticleSystem.Emit(Mathf.Max(8, critSparkCount));
+            }
             if (!enableFleshGibs) return;
 
             int spawnCount = count > 0 ? count : gibsPerDeath;
@@ -900,6 +1098,7 @@ namespace RetroFPS.Combat
         /// </summary>
         public void SpawnSeveredHead(Vector3 headPosition, Vector3 impactDir)
         {
+            EmitDeathBlood(headPosition, Mathf.Max(18, deathBloodBurstCount / 2));
             if (!enableFleshGibs) return;
 
             int index = _nextHeadGibIndex;
@@ -939,7 +1138,7 @@ namespace RetroFPS.Combat
 
             _neckFountainSystem.transform.position = neckPosition;
             _neckFountainSystem.transform.rotation = Quaternion.LookRotation(Vector3.up);
-            _neckFountainSystem.Emit(22);
+            _neckFountainSystem.Emit(36);
         }
 
         /// <summary>
@@ -955,6 +1154,7 @@ namespace RetroFPS.Combat
             _sparkParticleSystem.Emit(_signalEmitParams, count);
         }
 
+        /// <summary>Flashes the pooled muzzle light at the firing position.</summary>
         public void TriggerMuzzleFlash(Vector3 position, Color flashColor, float intensity = 3.2f)
         {
             if (_muzzleBurstSystem != null)

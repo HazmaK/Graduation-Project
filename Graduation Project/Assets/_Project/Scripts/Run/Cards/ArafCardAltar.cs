@@ -13,6 +13,9 @@ namespace RetroFPS.Run.Cards
 
         private Collider _trigger;
         private CardOffer _offer;
+        private CardCatalog _catalog;
+        private CardRarityMultipliers _rarity;
+        private RunEvents.CardOfferRerollHandler _rerollHandler;
         private float _armedAt;
         private bool _initialized;
         private bool _openedOffer;
@@ -42,8 +45,15 @@ namespace RetroFPS.Run.Cards
 
         /// <summary>Arms an unspent altar with the supplied offer.</summary>
         public void Initialize(CardOffer offer)
+            => Initialize(offer, null, CardRarityMultipliers.One);
+
+        /// <summary>Arms an altar and retains its original roll settings for replacements.</summary>
+        public void Initialize(CardOffer offer, CardCatalog catalog, in CardRarityMultipliers rarity)
         {
             if (_spent || _openedOffer) return;
+            _catalog = catalog;
+            _rarity = rarity;
+            if (catalog != null && _rerollHandler == null) _rerollHandler = TryReroll;
             _offer = offer;
             _initialized = offer.Count > 0;
             _armedAt = Time.time + Mathf.Max(0f, armDelay);
@@ -67,7 +77,17 @@ namespace RetroFPS.Run.Cards
 
             // Set ownership first: an opened-event subscriber may resolve synchronously.
             _openedOffer = true;
-            RunEvents.RaiseCardOfferOpened(_offer);
+            RunEvents.RaiseCardOfferOpened(_offer, _catalog != null ? _rerollHandler : null);
+        }
+
+        private bool TryReroll(out CardOffer next)
+        {
+            next = default;
+            RunState run = RunEvents.CurrentRun;
+            if (this == null || run == null || !_openedOffer ||
+                !run.CardOffers.TryReroll(_catalog, run.Cards, in _rarity, out next)) return false;
+            _offer = next;
+            return true;
         }
 
         private void HandleOfferResolved(CurseBlessingDefinition chosenOrNull)

@@ -144,8 +144,19 @@ namespace RetroFPS.Tests.EditMode
         [Test]
         public void ActiveStrikeInFront_ParriesAndStunsAttacker()
         {
+            _timer.TryStart();
+            WithIsolatedFeedback(() =>
+            {
+                Assert.That(ParryAttacker(), Is.True);
+                Assert.That(_stun.WasStunned, Is.True);
+                Assert.That(_timer.IsReady, Is.True);
+            }, 10);
+        }
+
+        internal static void WithIsolatedFeedback(System.Action exercise, int expectedDestroyErrors = 0)
+        {
             // The production VFX uses deferred Destroy; expect only those EditMode errors.
-            var previousObjects = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var previousObjects = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include);
             var previousRandom = Random.state;
             string[] materialFields = { "_ringMaterial", "_sparkMaterial", "_glintMaterial" };
             var previousMaterials = new object[materialFields.Length];
@@ -163,17 +174,14 @@ namespace RetroFPS.Tests.EditMode
                 SetStatic(typeof(CombatAudio), "_instance", null);
                 SetStatic(typeof(DamageNumberSystem), "_instance", null);
                 SetStatic(typeof(HitstopManager), "<Instance>k__BackingField", null);
-                _timer.TryStart();
-                for (int i = 0; i < 10; i++)
+                for (int i = 0; i < expectedDestroyErrors; i++)
                     LogAssert.Expect(LogType.Error, new Regex("Destroy may not be called from edit mode"));
 
-                Assert.That(ParryAttacker(), Is.True);
-                Assert.That(_stun.WasStunned, Is.True);
-                Assert.That(_timer.IsReady, Is.True);
+                exercise();
             }
             finally
             {
-                foreach (var obj in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (var obj in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include))
                     if ((obj.name == "Parry_ShockwaveRing" || obj.name == "Parry_Spark")
                         && System.Array.IndexOf(previousObjects, obj) < 0)
                         Object.DestroyImmediate(obj);

@@ -2,6 +2,9 @@ using UnityEngine;
 using RetroFPS.Combat;
 using RetroFPS.Stats;
 using RetroFPS.UI;
+using RetroFPS.Meta;
+using RetroFPS.Run.Cards;
+using RetroFPS.Run.Meta;
 
 namespace RetroFPS.Weapons
 {
@@ -68,7 +71,7 @@ namespace RetroFPS.Weapons
         [SerializeField] private float lungeDamage = 95f;
         [SerializeField] private float lungeSpeed = 28f;
         [SerializeField] private float lungeDuration = 0.22f;
-        [SerializeField] private float executionLungeCooldown = 2.2f;
+        [SerializeField] private float executionLungeCooldown = 0.25f;
         [SerializeField] private float stunnedHarvestHeal = 20f;
         [SerializeField] private float adrenalineDuration = 1.5f;
         [SerializeField, Min(1)] private int harvestTargetCapacity = 512;
@@ -78,7 +81,7 @@ namespace RetroFPS.Weapons
         [SerializeField] private float lungePrimaryRecovery = 0.35f;
         [SerializeField] private float lungeAnimationDuration = 0.28f;
         [SerializeField] private float lungeBloom = 24f;
-        [SerializeField] private float chainResetCooldown = 0.10f;
+        [SerializeField] private float chainResetCooldown = 0.15f;
         [SerializeField] private float chainResetHitstopDuration = 0.06f;
         [SerializeField] private float chainResetHitstopScale = 0.03f;
         [SerializeField] private float chainResetFovKick = 6f;
@@ -90,8 +93,8 @@ namespace RetroFPS.Weapons
 
         [Header("Meteor Slam")]
         [SerializeField] private float slamDownwardSpeed = 34f;
-        [SerializeField] private float slamCooldown = 1.25f;
-        [SerializeField] private float slamLandingCooldown = 1f;
+        [SerializeField] private float slamCooldown = 0.30f;
+        [SerializeField] private float slamLandingCooldown = 0.30f;
         [SerializeField] private float slamMinHeight = 1f;
         [SerializeField] private float slamMaxHeight = 6f;
         /// <summary>Maximum height credit for a slam following a lunge in the same airtime; set very high to disable.</summary>
@@ -152,10 +155,17 @@ namespace RetroFPS.Weapons
         public override bool CanFirePrimary => _combo != null && _combo.CanAcceptPress;
         /// <inheritdoc />
         public override bool CanFireAlt => _altState != null && _movement != null && PlayerCamera != null
-            && _altState.CanFire(_movement.IsGrounded, PlayerCamera.transform.forward.y, slamLookDownThreshold);
+            && HasEnergy(1) && _altState.CanFire(_movement.IsGrounded, PlayerCamera.transform.forward.y, slamLookDownThreshold);
         /// <summary>One-based next step, retained for HUD and controller consumers.</summary>
         public int CurrentComboStep => _combo != null ? _combo.NextStep : 1;
         private Vector3 AttackerPosition => _movement != null ? _movement.transform.position : transform.root.position;
+        private bool WideSunder => MetaRuntime.Profile.IsRuneEquipped(WeaponRuneId.BladeWideSunder);
+        private float FinisherRange => WideSunder ? 5.5f : slashRange * finisherRangeMultiplier;
+        private float FinisherAngle => WideSunder ? 100f : slashAngle * finisherAngleMultiplier;
+        private float FinisherCooldown => overheadCooldown + (WideSunder ? 0.1f : 0f);
+
+        /// <summary>Readies the lunge without changing the independent slam cooldown.</summary>
+        public void ResetLungeCooldownImmediate() => _altState?.ResetLungeCooldownImmediate();
 
         private void Awake()
         {
@@ -183,7 +193,7 @@ namespace RetroFPS.Weapons
         {
             if (_altState == null) _altState = new BladeAltState();
             if (_combo == null)
-                _combo = new BladeComboState(lightSlashCooldown, backhandSlashCooldown, overheadCooldown,
+                _combo = new BladeComboState(lightSlashCooldown, backhandSlashCooldown, FinisherCooldown,
                     comboResetTime, primaryBufferWindow, overheadWindup);
             if (_harvestTracker == null) _harvestTracker = new BloodHarvestTracker(harvestTargetCapacity);
             if (_slamLandedCallback == null) _slamLandedCallback = OnMeteorSlamLanded;
@@ -331,8 +341,8 @@ namespace RetroFPS.Weapons
         {
             bool finisher = comboStep == 3;
             damage *= DamageMultiplier();
-            float range = finisher ? slashRange * finisherRangeMultiplier : slashRange;
-            float angle = (finisher ? slashAngle * finisherAngleMultiplier : slashAngle) * 0.5f;
+            float range = finisher ? FinisherRange : slashRange;
+            float angle = (finisher ? FinisherAngle : slashAngle) * 0.5f;
             int count = Physics.OverlapSphereNonAlloc(cam.transform.position, range, _overlapBuffer,
                 GameLayers.PlayerAttackMask, QueryTriggerInteraction.Ignore);
             BeginTargets();
@@ -367,7 +377,8 @@ namespace RetroFPS.Weapons
                 {
                     Transform anchor = target is Component owner && owner != null ? owner.transform
                         : enemy != null ? enemy.EnemyTransform : col.transform;
-                    SunderMarks.Apply(target, anchor, sunderDuration, sunderMultiplier);
+                    SunderMarks.Apply(target, anchor, MechanicalCardEffects.HasBrokenSealCurse ? 2.5f : sunderDuration,
+                        sunderMultiplier);
                 }
                 if (CombatVFXManager.Instance != null)
                 {
@@ -404,7 +415,7 @@ namespace RetroFPS.Weapons
         public override void FireAlt()
         {
             Camera cam = PlayerCamera;
-            if (Pause.GamePause.IsGameplayInputBlocked || !CanFireAlt || cam == null || _movement == null) return;
+            if (Pause.GamePause.IsGameplayInputBlocked || !CanFireAlt || !TryConsumeEnergy(1)) return;
             if (BladeAltState.WantsSlam(_movement.IsGrounded, cam.transform.forward.y, slamLookDownThreshold)) ExecuteMeteorSlamAction();
             else ExecuteLungeAction(cam);
         }
@@ -427,6 +438,8 @@ namespace RetroFPS.Weapons
                 }
                 direction.Normalize();
             }
+            bool aerialHarvest = MetaRuntime.Profile.IsRuneEquipped(WeaponRuneId.BladeAerialHarvest);
+            bool airbornePlayer = aerialHarvest && !_movement.IsGrounded;
             _movement.StartLunge(direction, lungeSpeed, lungeDuration, null, false);
             _bladeLungeActive = true;
             if (enableProjectileSlice)
@@ -464,13 +477,15 @@ namespace RetroFPS.Weapons
                 bool wasAlive = enemy != null && enemy.IsAlive;
                 bool wasStunned = stun != null && stun.IsStunned;
                 uint sequence = stun != null ? stun.StunSequence : 0;
-                float damage = lungeDamage * DamageMultiplier();
+                bool airborneHarvest = aerialHarvest && wasAlive && (airbornePlayer || enemy is FlyingEyeAI
+                    || IsAboveGround(enemy.EnemyTransform));
+                float damage = (aerialHarvest ? 75f : lungeDamage) * DamageMultiplier();
                 Vector3 point = hit.point == Vector3.zero ? col.ClosestPoint(origin) : hit.point;
                 if (point == Vector3.zero) point = col.bounds.center;
                 if (!DealBladeDamage(target, point, damage, true)) continue;
                 if (wasAlive && !enemy.IsAlive) killed = true;
-                if (!harvested && _harvestTracker.TryHarvest(target, wasAlive,
-                    enemy != null && enemy.IsAlive, wasStunned, sequence))
+                if (!harvested && (airborneHarvest || _harvestTracker.TryHarvest(target, wasAlive,
+                    enemy != null && enemy.IsAlive, wasStunned, sequence)))
                 {
                     harvested = true;
                     TriggerBloodHarvest(point);
@@ -479,10 +494,18 @@ namespace RetroFPS.Weapons
             if (killed)
             {
                 _altState.ResetLungeCooldown(chainResetCooldown);
+                RestoreEnergy(1);
                 if (HitstopManager.Instance != null)
                     HitstopManager.Instance.TriggerHitstop(chainResetHitstopDuration, chainResetHitstopScale);
                 if (_look != null) _look.DoFovKick(_movement.LungeFov + chainResetFovKick);
             }
+        }
+
+        private bool IsAboveGround(Transform target)
+        {
+            // Encounter roots are at the feet. GroundMask excludes enemies and the player.
+            return target != null && Physics.RaycastNonAlloc(target.position + Vector3.up * 0.1f,
+                Vector3.down, _visibilityHits, 0.35f, GameLayers.GroundMask, QueryTriggerInteraction.Ignore) == 0;
         }
 
         private void SortLungeHits(int count)
@@ -549,6 +572,7 @@ namespace RetroFPS.Weapons
                 GameLayers.PlayerAttackMask, QueryTriggerInteraction.Ignore);
             BeginTargets();
             bool hitEnemy = false;
+            bool bloodTempest = MechanicalCardEffects.HasBloodTempest;
             for (int i = 0; i < count; i++)
             {
                 Collider col = _overlapBuffer[i];
@@ -559,10 +583,24 @@ namespace RetroFPS.Weapons
                 IDamageable target = ResolveDamageOwner(binding.Entity);
                 if (!AcceptTarget(target, binding.Enemy)) continue;
                 if (impact.Height >= slamGuardBreakHeight && target is IGuardBreakable guard)
+                {
+                    PenitentAI penitent = target as PenitentAI;
+                    bool raised = penitent == null || penitent.IsGuardUp;
                     guard.BreakGuard(slamGuardBreakDuration);
+                    if (raised && slamGuardBreakDuration > 0f && (penitent == null || !penitent.IsGuardUp))
+                        RunBountyTracker.RecordSlamGuardBreak();
+                }
                 // Evaluate guard before stun: a low slam must not open the guard before checking it.
                 if (!DealBladeDamage(target, point, impact.Damage * DamageMultiplier(), true)) continue;
-                if ((target as IEncounterEnemy ?? binding.Enemy) != null) hitEnemy = true;
+                if ((target as IEncounterEnemy ?? binding.Enemy) != null)
+                {
+                    hitEnemy = true;
+                    if (bloodTempest)
+                    {
+                        if (_playerHealth != null) _playerHealth.Heal(12f, true, harvestOverhealCap);
+                        _ammoInventory?.AddAmmo(AmmoType.Shells, 2);
+                    }
+                }
                 Vector3 knockback = (point - center).normalized;
                 knockback.y = slamKnockbackUp;
                 if (target is IStunnable stunnable) stunnable.Stun(impact.StunDuration, knockback * slamKnockbackSpeed);
@@ -573,7 +611,8 @@ namespace RetroFPS.Weapons
         }
 
         private static float DamageMultiplier()
-            => PlayerStats.Get(StatId.DamageDealt, 1f) * PlayerStats.Get(StatId.MeleeDamage, 1f);
+            => PlayerStats.Get(StatId.DamageDealt, 1f) * PlayerStats.Get(StatId.MeleeDamage, 1f)
+                * WeaponController.GetBriefEmberMultiplier();
 
         private bool DealBladeDamage(IDamageable target, Vector3 point, float damage, bool crit)
         {

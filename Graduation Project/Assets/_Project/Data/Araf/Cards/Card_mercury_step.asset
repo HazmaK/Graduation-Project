@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c56e1463869a5404f81f708caa32a28b, type: 3}
+  m_Name: Card_mercury_step
+  m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Run.Cards.CurseBlessingDefinition
+  id: mercury_step
+  nameKey: hud.card.mercury_step.name
+  boonKey: hud.card.mercury_step.boon
+  curseKey: hud.card.mercury_step.curse
+  flavorKey: hud.card.mercury_step.flavor
+  accentColor: {r: 0.56, g: 0.76, b: 0.82, a: 1}
+  rarity: 1
+  archetype: 2
+  requiresUnlock: 0
+  modifiers:
+  - stat: 12
+    op: 2
+    value: 1
+    condition: 0
+  - stat: 3
+    op: 0
+    value: 0.15
+    condition: 0
+  - stat: 7
+    op: 0
+    value: -0.25
+    condition: 0

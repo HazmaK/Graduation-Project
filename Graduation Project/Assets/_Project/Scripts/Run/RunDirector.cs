@@ -6,6 +6,7 @@ using RetroFPS.Combat;
 using RetroFPS.Pause;
 using RetroFPS.Stats;
 using RetroFPS.Run.Araf;
+using RetroFPS.Meta;
 
 namespace RetroFPS.Run
 {
@@ -77,18 +78,31 @@ namespace RetroFPS.Run
         /// </summary>
         public RunState State => _state;
 
+        /// <summary>Registers the current Tower entrance for fallback respawns.</summary>
+        public void SetTowerFallbackRespawn(Transform respawnTransform)
+        {
+            towerFallbackRespawn = respawnTransform;
+        }
+
         /// <summary>
         /// Mevcut koşu evresi.
         /// </summary>
         public RunPhase Phase => _state != null ? _state.Phase : RunPhase.Tower;
 
+        private bool _shardsAwarded;
+
         private void Awake()
         {
+            _shardsAwarded = false;
+            MetaRuntime.LoadIfNeeded();
             _normalFixedDeltaTime = HitstopManager.Instance != null
                 ? HitstopManager.Instance.NormalFixedDeltaTime : Time.fixedDeltaTime;
             _flowCancellation = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
             int seed = fixedSeed != 0 ? fixedSeed : Environment.TickCount;
             _state = new RunState(seed);
+            MetaProfileData profile = MetaRuntime.Profile;
+            profile.ApplyStatModifiers(_state.Stats);
+            _state.ConfigureMeta(profile.RerollsPerRun, profile.CardChoiceCount);
             RunEvents.SetCurrentRun(_state);
             PlayerStats.SetCurrent(_state.Stats);
             if (logTransitions)
@@ -125,6 +139,7 @@ namespace RetroFPS.Run
                 player.OnDied += HandlePlayerDied;
             }
             RunEvents.OnEscapePortalReached += HandleEscapePortal;
+            RunEvents.OnFloorCleared += HandleFloorCleared;
         }
 
         private void OnDisable()
@@ -134,6 +149,7 @@ namespace RetroFPS.Run
                 player.OnDied -= HandlePlayerDied;
             }
             RunEvents.OnEscapePortalReached -= HandleEscapePortal;
+            RunEvents.OnFloorCleared -= HandleFloorCleared;
         }
 
         private void OnDestroy()
@@ -341,7 +357,9 @@ namespace RetroFPS.Run
                     Transform entry = _arafLevel.EntryPoint != null ? _arafLevel.EntryPoint : _arafLevel.transform;
                     Quaternion entryRot = Quaternion.Euler(0f, entry.eulerAngles.y, 0f);
                     ArafTuning tuning = _arafLevel != null ? _arafLevel.Tuning : null;
-                    ArafWound.Apply(_state.Stats, tuning != null ? tuning.WoundMaxHealth : ArafTuning.DefaultWoundMaxHealth);
+                    float wound = Mathf.Max(0f, (tuning != null ? tuning.WoundMaxHealth : ArafTuning.DefaultWoundMaxHealth)
+                        - MetaRuntime.Profile.ArafWoundReduction);
+                    ArafWound.Apply(_state.Stats, wound);
                     player.Revive(entry.position, entryRot);
                 }
 
@@ -430,6 +448,22 @@ namespace RetroFPS.Run
             }
         }
 
+        private void HandleFloorCleared(RunSummary summary)
+        {
+            if (RunEvents.CurrentRun == _state) AwardShardsOnce(true);
+        }
+
+        private void AwardShardsOnce(bool victory)
+        {
+            if (_shardsAwarded || _state == null) return;
+            _shardsAwarded = true;
+            RunRecord record = _state.Record;
+            int shards = SoulShardCalculator.Calculate(record.RoomsCleared, record.SealsBroken,
+                record.BossesDefeated, record.TotalKills).Total;
+            record.SetLastShardsAwarded(shards);
+            MetaRuntime.AwardRunShards(shards, victory);
+        }
+
         private void TrueDeath()
         {
             _pendingEncounter = null;
@@ -440,6 +474,7 @@ namespace RetroFPS.Run
                 transition.Hide();
             }
 
+            AwardShardsOnce(false);
             RunEvents.RaiseTrueDeath();
         }
 
@@ -466,5 +501,22 @@ namespace RetroFPS.Run
             if (!Application.isPlaying) return;
             HandleEscapePortal();
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Dev-only helper that immediately transitions the player from Tower into Araf.</summary>
+        public bool DevForceEnterAraf()
+        {
+            if (!Application.isPlaying || _isTransitioning || _state == null || _state.Phase != RunPhase.Tower)
+                return false;
+            _state.DevResetArafCharge();
+            if (player != null)
+            {
+                _deathPosition = player.transform.position;
+                _deathRotation = player.transform.rotation;
+            }
+            HandlePlayerDied();
+            return true;
+        }
+#endif
     }
 }

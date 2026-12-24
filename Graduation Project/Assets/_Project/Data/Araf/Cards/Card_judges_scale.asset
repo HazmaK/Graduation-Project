@@ -19,12 +19,14 @@ MonoBehaviour:
   flavorKey: hud.card.judges_scale.flavor
   accentColor: {r: 0.95, g: 0.76, b: 0.3, a: 1}
   rarity: 2
+  archetype: 1
+  requiresUnlock: 0
   modifiers:
   - stat: 0
     op: 0
-    value: 0.6
+    value: 0.5
     condition: 0
   - stat: 6
     op: 0
-    value: 0.4
+    value: 0.32
     condition: 0

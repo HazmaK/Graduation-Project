@@ -20,6 +20,14 @@ namespace RetroFPS.Tests.EditMode
             }
         }
 
+        [Test]
+        public void EnergyAppendsToStableStatIds()
+        {
+            Assert.That((int)StatId.DashRechargeTime, Is.EqualTo(4));
+            Assert.That((int)StatId.MaxEnergy, Is.EqualTo(12));
+            Assert.That(StatIds.Count, Is.EqualTo(13));
+        }
+
         /// <summary>Storage order cannot change flat, percent, then multiplier evaluation.</summary>
         [Test]
         public void FormulaUsesFlatThenPercentThenMultipliers()
@@ -43,20 +51,92 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(sheet.Evaluate(StatId.FireRate, 100f), Is.EqualTo(105f).Within(0.0001f));
         }
 
-        /// <summary>Negative bases, percentage factors and final products clamp at zero.</summary>
+        /// <summary>Positive bases retain their ratio floor even when flat, percentage or multiplier penalties erase the raw value.</summary>
         [Test]
-        public void NegativeResultsAndPercentageFactorClampToZero()
+        public void NegativeRawResultsRespectPositiveBaseFloor()
         {
             var sheet = new StatSheet();
             Assert.That(sheet.Evaluate(StatId.MaxHealth, -10f), Is.Zero);
             sheet.Add(1, new StatModifier(StatId.MaxHealth, StatOp.AddFlat, -20f));
-            Assert.That(sheet.Evaluate(StatId.MaxHealth, 10f), Is.Zero);
+            Assert.That(sheet.Evaluate(StatId.MaxHealth, 10f), Is.EqualTo(5.5f));
             sheet.Clear();
             sheet.Add(1, new StatModifier(StatId.MaxHealth, StatOp.AddPercent, -2f));
             sheet.Add(2, new StatModifier(StatId.MaxHealth, StatOp.Multiply, -3f));
-            Assert.That(sheet.Evaluate(StatId.MaxHealth, 10f), Is.Zero);
+            Assert.That(sheet.Evaluate(StatId.MaxHealth, 10f), Is.EqualTo(5.5f));
             sheet.RemoveSource(1);
-            Assert.That(sheet.Evaluate(StatId.MaxHealth, 10f), Is.Zero);
+            Assert.That(sheet.Evaluate(StatId.MaxHealth, 10f), Is.EqualTo(5.5f));
+        }
+
+        /// <summary>Every supported statistic clamps to its public ratio contract after the complete formula.</summary>
+        [TestCase(StatId.DamageDealt, 0.60f, 2.00f)]
+        [TestCase(StatId.MeleeDamage, 0.60f, 2.25f)]
+        [TestCase(StatId.FireRate, 0.65f, 1.75f)]
+        [TestCase(StatId.MoveSpeed, 0.80f, 1.45f)]
+        [TestCase(StatId.DashRechargeTime, 0.45f, 1.60f)]
+        [TestCase(StatId.MaxHealth, 0.55f, 1.80f)]
+        [TestCase(StatId.DamageTaken, 0.55f, 1.85f)]
+        [TestCase(StatId.HealReceived, 0.35f, 2.25f)]
+        [TestCase(StatId.HarvestHeal, 0.35f, 2.25f)]
+        [TestCase(StatId.OrbDropChance, 0.00f, 2.00f)]
+        [TestCase(StatId.AmmoPickupAmount, 0.50f, 2.00f)]
+        [TestCase(StatId.OverhealCap, 1.00f, 2.00f)]
+        [TestCase(StatId.MaxEnergy, 0.66f, 2.00f)]
+        public void RatioBoundsClampExtremesAndPreserveBoundaries(StatId stat, float minimum, float maximum)
+        {
+            StatSheet.GetRatioBounds(stat, out float minRatio, out float maxRatio);
+            Assert.That(minRatio, Is.EqualTo(minimum));
+            Assert.That(maxRatio, Is.EqualTo(maximum));
+            var sheet = new StatSheet();
+            const float baseValue = 80f;
+            Assert.That(sheet.Evaluate(stat, baseValue), Is.EqualTo(baseValue));
+            foreach (float factor in new[] { -3f, 0f, minimum, (minimum + maximum) * 0.5f, maximum, 20f })
+            {
+                sheet.Clear();
+                sheet.Add(1, new StatModifier(stat, StatOp.Multiply, factor));
+                float expected = baseValue * Mathf.Clamp(factor, minimum, maximum);
+                Assert.That(sheet.Evaluate(stat, baseValue), Is.EqualTo(expected).Within(0.0001f));
+            }
+        }
+
+        /// <summary>Zero and negative bases keep the raw formula, including flat OverhealCap bonuses.</summary>
+        [TestCase(0f, 90f)]
+        [TestCase(-10f, 60f)]
+        public void NonpositiveBaseBypassesRatioBounds(float baseValue, float expected)
+        {
+            var sheet = new StatSheet();
+            sheet.Add(1, new StatModifier(StatId.OverhealCap, StatOp.AddFlat, 30f));
+            sheet.Add(2, new StatModifier(StatId.OverhealCap, StatOp.AddPercent, 0.5f));
+            sheet.Add(3, new StatModifier(StatId.OverhealCap, StatOp.Multiply, 2f));
+            Assert.That(sheet.Evaluate(StatId.OverhealCap, baseValue), Is.EqualTo(expected));
+            sheet.Add(4, new StatModifier(StatId.OverhealCap, StatOp.Multiply, -1f));
+            Assert.That(sheet.Evaluate(StatId.OverhealCap, baseValue), Is.Zero);
+        }
+
+        /// <summary>Safety bounds apply after all modifiers rather than clipping intermediate results.</summary>
+        [Test]
+        public void RatioClampRunsAfterCombinedFormula()
+        {
+            var sheet = new StatSheet();
+            sheet.Add(1, new StatModifier(StatId.DamageDealt, StatOp.AddFlat, -90f));
+            sheet.Add(2, new StatModifier(StatId.DamageDealt, StatOp.AddPercent, 9f));
+            sheet.Add(3, new StatModifier(StatId.DamageDealt, StatOp.Multiply, 1.5f));
+            Assert.That(sheet.Evaluate(StatId.DamageDealt, 100f), Is.EqualTo(150f));
+        }
+
+        /// <summary>Repeated stat evaluation performs no managed allocations after warmup.</summary>
+        [Test]
+        public void EvaluationDoesNotAllocate()
+        {
+            var sheet = new StatSheet();
+            var context = new Context();
+            context.Set(0.4f, true);
+            sheet.SetContext(context);
+            sheet.Add(1, new StatModifier(StatId.FireRate, StatOp.AddPercent, 10f, StatCondition.Overhealed));
+            for (int i = 0; i < 100; i++) sheet.Evaluate(StatId.FireRate, 100f);
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) sheet.Evaluate(StatId.FireRate, 100f);
+            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.That(allocated, Is.Zero);
         }
 
         /// <summary>Conditions follow live context changes, including the strict half-health boundary.</summary>

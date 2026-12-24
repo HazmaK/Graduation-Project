@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using RetroFPS.Combat;
+using RetroFPS.Player;
 
 namespace RetroFPS.Weapons
 {
@@ -19,6 +20,7 @@ namespace RetroFPS.Weapons
         protected PlayerLook _look;
         protected Camera _cam;
         protected PlayerAmmoInventory _ammoInventory;
+        protected PlayerEnergy _energy;
 
         /// <summary>
         /// Silahın ait olduğu yuva (Slot). Her alt sınıf tarafından kesin ve değişmez olarak tanımlanır.
@@ -62,6 +64,7 @@ namespace RetroFPS.Weapons
             ResolveCameraAndFirePoint();
             ResolveViewmodel();
             ResolveAmmoInventory();
+            ResolveEnergy();
         }
 
         protected virtual void Start()
@@ -69,6 +72,7 @@ namespace RetroFPS.Weapons
             ResolveCameraAndFirePoint();
             ResolveViewmodel();
             ResolveAmmoInventory();
+            ResolveEnergy();
         }
 
         private void ResolveViewmodel()
@@ -86,6 +90,19 @@ namespace RetroFPS.Weapons
 
             _ammoInventory = GetComponentInParent<PlayerAmmoInventory>()
                           ?? FindAnyObjectByType<PlayerAmmoInventory>();
+        }
+
+        private void ResolveEnergy()
+        {
+            if (_energy == null)
+                _energy = GetComponentInParent<PlayerEnergy>() ?? FindAnyObjectByType<PlayerEnergy>();
+        }
+
+        protected bool HasEnergy(int cost = 1) => _energy == null || _energy.HasEnergy(cost);
+        protected bool TryConsumeEnergy(int cost = 1) => _energy == null || _energy.TryConsume(cost);
+        protected void RestoreEnergy(int amount = 1)
+        {
+            if (_energy != null) _energy.Restore(amount);
         }
 
         protected bool HasAmmo(int amount)

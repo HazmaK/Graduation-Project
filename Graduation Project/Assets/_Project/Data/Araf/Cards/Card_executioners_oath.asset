@@ -19,16 +19,18 @@ MonoBehaviour:
   flavorKey: hud.card.executioners_oath.flavor
   accentColor: {r: 0.78, g: 0.12, b: 0.22, a: 1}
   rarity: 1
+  archetype: 0
+  requiresUnlock: 0
   modifiers:
   - stat: 1
     op: 0
-    value: 0.75
+    value: 0.6
     condition: 0
   - stat: 4
     op: 1
-    value: 0.8
+    value: 0.82
     condition: 0
   - stat: 0
     op: 0
-    value: -0.2
+    value: -0.18
     condition: 0

@@ -1247,9 +1247,9 @@ namespace RetroFPS
                 if (CombatVFXManager.Instance != null)
                 {
                     Vector3 blastDir = hitNormal.sqrMagnitude > 0.01f ? -hitNormal : transform.forward;
-                    CombatVFXManager.Instance.SpawnFleshGibs(view != null ? view.DeathFxPosition : transform.position, blastDir, _reflectedHeavyKill ? reflectedHeavyGibCount : normalGibCount);
-                    CombatVFXManager.Instance.SpawnHitImpact(transform.position, hitNormal, true, false);
-                    if (_reflectedHeavyKill) CombatVFXManager.Instance.SpawnOccultEnergyBurst(view != null ? view.DeathFxPosition : transform.position, true);
+                    Vector3 deathPos = view != null ? view.DeathFxPosition : transform.position;
+                    CombatVFXManager.Instance.SpawnFleshGibs(deathPos, blastDir, _reflectedHeavyKill ? reflectedHeavyGibCount : normalGibCount);
+                    if (_reflectedHeavyKill) CombatVFXManager.Instance.SpawnOccultEnergyBurst(deathPos, true);
                 }
 
                 if (CombatAudio.Instance != null)

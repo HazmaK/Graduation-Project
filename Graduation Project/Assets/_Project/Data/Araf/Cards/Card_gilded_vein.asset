@@ -19,10 +19,12 @@ MonoBehaviour:
   flavorKey: hud.card.gilded_vein.flavor
   accentColor: {r: 0.89, g: 0.48, b: 0.12, a: 1}
   rarity: 1
+  archetype: 3
+  requiresUnlock: 0
   modifiers:
   - stat: 11
     op: 2
-    value: 75
+    value: 65
     condition: 0
   - stat: 6
     op: 0
@@ -30,5 +32,5 @@ MonoBehaviour:
     condition: 2
   - stat: 5
     op: 0
-    value: -0.2
+    value: -0.18
     condition: 0

@@ -19,10 +19,16 @@ MonoBehaviour:
   flavorKey: hud.card.carrion_crow.flavor
   accentColor: {r: 0.34, g: 0.32, b: 0.4, a: 1}
   rarity: 0
+  archetype: 2
+  requiresUnlock: 0
   modifiers:
   - stat: 10
     op: 0
-    value: 0.75
+    value: 0.55
+    condition: 0
+  - stat: 0
+    op: 0
+    value: 0.1
     condition: 0
   - stat: 9
     op: 1

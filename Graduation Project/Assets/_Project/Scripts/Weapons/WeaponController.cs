@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using RetroFPS.Combat;
+using RetroFPS.Run.Cards;
 
 namespace RetroFPS
 {
@@ -36,6 +37,25 @@ namespace RetroFPS.Weapons
 
         [Header("Counter-Verdict Quick Blade")]
         [SerializeField, Min(0f)] private float quickBladeDuration = 0.25f;
+
+        private static float _timeSinceSwap = 99f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSwapTimer() => _timeSinceSwap = 99f;
+
+        /// <summary>Returns the active run's damage factor for the last real weapon swap.</summary>
+        public static float GetBriefEmberMultiplier()
+        {
+            if (!MechanicalCardEffects.HasBriefEmber) return 1f;
+            if (_timeSinceSwap <= 1.5f) return 1.4f;
+            if (_timeSinceSwap >= 3f && MechanicalCardEffects.HasBriefEmberCurse) return 0.85f;
+            return 1f;
+        }
+
+#if UNITY_EDITOR
+        /// <summary>Sets elapsed gameplay time for deterministic boundary tests.</summary>
+        public static void NotifyWeaponSwitchedForTesting(float elapsed) => _timeSinceSwap = elapsed;
+#endif
 
         private PlayerLook _look;
         private Camera _cam;
@@ -206,6 +226,7 @@ namespace RetroFPS.Weapons
                 return;
             }
             float deltaTime = Time.deltaTime;
+            _timeSinceSwap += deltaTime;
             if (_activeWeapon != null) _activeWeapon.Tick(deltaTime);
             for (int i = 0; i < _tickWeapons.Count; i++)
             {
@@ -346,6 +367,7 @@ namespace RetroFPS.Weapons
 
             if (_activeWeapon == newWeapon) return;
             bool isSwitch = _activeWeapon != null;
+            _timeSinceSwap = isSwitch ? 0f : 99f;
 
             if (_activeWeapon != null)
             {

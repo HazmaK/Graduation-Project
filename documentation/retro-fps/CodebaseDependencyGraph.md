@@ -28,6 +28,7 @@ flowchart TD
 
     subgraph PLAYER["🏃 Oyuncu Çekirdeği"]
         PM["PlayerMovement\n(Quake Strafe, Slide, Dash)"]
+        PE["PlayerEnergy + EnergyPool\n(Birleşik İrade / Will [2..6])"]
         PL["PlayerLook\n(Mouse Look, Tilt, FOV, Shake)"]
         PH["PlayerHealth\n(Can, İyileşme, IDamageable)"]
         PP["PlayerParryController\n(Karşı Hüküm, Yansıtma, Stun)"]
@@ -60,6 +61,8 @@ flowchart TD
         Hitstop["HitstopManager (Micro-freeze)"]
         CombatVFX["CombatVFXManager (Gore/Spark)"]
         BloodDecal["BloodDecalManager (Kan Lekeleri)"]
+        BloodRelay["BloodParticleSplatterRelay"]
+        BloodPixels["PixelBloodTextureGenerator"]
         DamageNum["DamageNumberSystem (Retro Popups)"]
         CombatAudio["CombatAudio (Sentetik Sesler)"]
         HealthOrb["HealthOrb & HealthOrbManager\n(Adaptif Can Küresi Havuzu)"]
@@ -89,6 +92,7 @@ flowchart TD
     subgraph UI_SYS["🖥️ Arayüz Katmanı"]
         HUD["CrosshairHUD (Dinamik Nişangah)"]
         DebugHUD["PlayerDebugHUD (Hız, State, FPS)"]
+        AbilityHUD["AbilityHudView (İrade 2..6 Pip & Parry; hookCell emekli)"]
         AmmoHUD["WeaponAmmoHudView (UI/HUD/, eski AmmoHUD kaldırıldı)"]
     end
 
@@ -102,7 +106,9 @@ flowchart TD
     InputAction --> PM & PL & PP & WC
     
     PL --> PV
+    PM <-->|TryConsume / OnEnergyChanged| PE
     PM --> PH
+    PE -.->|OnEnergyChanged → OnDashChargesChanged| AbilityHUD
     PM -.->|OnJumped / OnLanded / OnDashStarted / OnSlideStarted| PCF
     PM -.->|OnJumped / OnLanded| PV
     PCF -->|Position/RotationOffset| PL
@@ -116,6 +122,7 @@ flowchart TD
     W3 --|> WB
     WB --> PV
     WB -.->|Tüketim| AmmoInv
+    WB -.->|Sağ Tık: 1 İrade| PE
     W3 -.->|StartGrapple / AddImpulse| PM
     W1 & W2 & W3 -.->|AddViewPunch / AddTrauma| PL
     W2 -.->|StartLunge / StartMeteorSlam / ApplySpeedBoost| PM
@@ -144,6 +151,9 @@ flowchart TD
     IAlert <|.. Ghoul
     
     Ghoul & FlyingEye & Dummy -->|Hit & Death| Hitstop & CombatVFX & BloodDecal & CombatAudio
+    CombatVFX & BloodDecal --> BloodPixels
+    CombatVFX -->|Darbe, ölüm ve boyun parçacıkları| BloodRelay
+    BloodRelay -->|Statik zemin ve duvar, kare başına en fazla 8| BloodDecal
     W1 & W2 & W3 -->|Hasar Sayısı| DamageNum
     Ghoul & FlyingEye -->|RaiseEnemyKilled| Events
     Events -.->|OnEnemyKilled → Kill Confirm| HUD
@@ -180,13 +190,13 @@ flowchart TD
 
 | Modül | Scriptler | Dışa Bağımlılıklar (Çağırdığı) | Olaylar (Events) & Yayınlar |
 | :--- | :--- | :--- | :--- |
-| **Player** | `PlayerMovement`, `PlayerLook`, `PlayerHealth`, `PlayerParryController`, `PlayerDamageFeedback`, `Feel/PlayerCameraFeel`, `Feel/Spring` | `UnityEngine.InputSystem`, `IDamageable`, `IStunnable`, `CombatAudio` | `OnDamageTaken`, `OnDied`, `OnParrySuccess`, `OnGrappleEnded`, `OnJumped`, `OnLanded(impact)`, `OnDashStarted`, `OnSlideStarted`, `OnSlideEnded` |
-| **Weapons** | `WeaponBase` (+ `CombatTargetLookup`, `CombatRaycast`), `WeaponController`, `ProceduralViewmodel`, `RepeaterArbalestWeapon`, `ExecutionerBladeWeapon` (+ `BladeComboState`, `BladeSpeedEdge`, `SlamImpactScaling`, `BloodHarvestTracker`, `SunderTracker`, `SunderMarks`, `SunderMarkView`), `GothicShotgunWeapon`, `PlayerAmmoInventory` | `PlayerLook`, `PlayerMovement`, `Hitbox`, `IDamageable`, `IStunnable`, `IMeleeGuard`, `IDamageProxy`, `CombatAudio`, `CombatVFXManager`, `HitstopManager`, `DamageNumberSystem` | `OnWeaponHit(isCrit)`, `OnWeaponSwitched(slot)`, `OnAmmoChanged(type, cur, max)` |
+| **Player** | `PlayerMovement`, `PlayerEnergy` (+ `EnergyPool`), `PlayerLook`, `PlayerHealth`, `PlayerParryController`, `PlayerDamageFeedback`, `Feel/PlayerCameraFeel`, `Feel/Spring` | `UnityEngine.InputSystem`, `IDamageable`, `IStunnable`, `CombatAudio`, `StatId.MaxEnergy`, `StatId.DashRechargeTime` | `OnEnergyChanged`, `OnDashChargesChanged`, `OnDamageTaken`, `OnDied`, `OnParrySuccess`, `OnGrappleEnded`, `OnJumped`, `OnLanded(impact)`, `OnDashStarted`, `OnSlideStarted`, `OnSlideEnded` |
+| **Weapons** | `WeaponBase` (+ `CombatTargetLookup`, `CombatRaycast`), `WeaponController`, `ProceduralViewmodel`, `RepeaterArbalestWeapon`, `ExecutionerBladeWeapon` (+ `BladeComboState`, `BladeSpeedEdge`, `SlamImpactScaling`, `BloodHarvestTracker`, `SunderTracker`, `SunderMarks`, `SunderMarkView`), `GothicShotgunWeapon`, `PlayerAmmoInventory` | `PlayerEnergy`, `PlayerLook`, `PlayerMovement`, `Hitbox`, `IDamageable`, `IStunnable`, `IMeleeGuard`, `IDamageProxy`, `CombatAudio`, `CombatVFXManager`, `HitstopManager`, `DamageNumberSystem` | `OnWeaponHit(isCrit)`, `OnWeaponSwitched(slot)`, `OnAmmoChanged(type, cur, max)` |
 | **Enemies** | `BasicEnemyAI`, `FlyingEyeAI`, `FlyingEyeView`, `EyeProjectilePool`, `EnemyAlertHub`, `EnemyProjectile`, `CombatDummy` | `IDamageable`, `IStunnable`, `IEncounterEnemy`, `IReflectPunishable`, `PlayerHealth`, `CombatVFXManager`, `CombatAudio`, `HitstopManager`, `BloodDecalManager`, `CombatTargetLookup` | `OnEnemyDeath`, `CombatEvents.OnEnemyKilled`, `OnAlertTriggered` |
 | **Encounter** | `WaveSpawnDirector`, `EncounterArea`, `EncounterTriggerVolume`, `EncounterSpawnPoint`, `OccultSpawnTelegraph` | `IEncounterEnemy`, `CombatAudio` | `OnWaveStarted`, `OnWaveCompleted`, `OnEncounterCleared` |
-| **Feedback/VFX**| `CombatVFXManager`, `BloodDecalManager`, `HitstopManager`, `DamageNumberSystem`, `CombatAudio`, `ParryVFX` | Yok (Statik Tekil Yönetici / Olay Temelli Dinleyici) | Bağımsız havuzlanmış parçacık ve ses üretimi |
+| **Feedback/VFX**| `CombatVFXManager`, `BloodDecalManager`, `BloodParticleSplatterRelay`, `PixelBloodTextureGenerator`, `HitstopManager`, `DamageNumberSystem`, `CombatAudio`, `ParryVFX` | `GameLayers.GroundMask`, `CombatTargetLookup` | 4×2 parçacık atlası, 9 leke dokusu ve 256 yuvalı kalıcı leke havuzu |
 | **Pickups/Loot**| `HealthOrb`, `HealthOrbManager`, `EnemyHealthDropper`, `AmmoPickup`, `EnemyAmmoDropper` | `PlayerHealth`, `PlayerAmmoInventory`, `DamageNumberSystem`, `CombatAudio` | `TryDropOrbs`, `OnHealed`, `SpawnHealNumber`, `AddAmmo` |
-| **UI** | `CrosshairHUD`, `PlayerDebugHUD`, `UI/HUD/` (`WeaponAmmoHudView`; eski `AmmoHUD` kaldırıldı) | `WeaponController`, `PlayerMovement`, `PlayerHealth`, `PlayerAmmoInventory`, `CombatAudio` | `WeaponController.OnWeaponHit`, `CombatEvents.OnEnemyKilled`, `PlayerAmmoInventory.OnAmmoChanged` dinler |
+| **UI** | `CrosshairHUD`, `PlayerDebugHUD`, `UI/HUD/` (`AbilityHudView`, `HudBindings`, `WeaponAmmoHudView`; eski `AmmoHUD` kaldırıldı) | `WeaponController`, `PlayerMovement` (`PlayerEnergy`), `PlayerHealth`, `PlayerAmmoInventory`, `CombatAudio` | `WeaponController.OnWeaponHit`, `CombatEvents.OnEnemyKilled`, `PlayerAmmoInventory.OnAmmoChanged`, `PlayerMovement.OnDashChargesChanged` dinler |
 
 ---
 
@@ -219,7 +229,8 @@ flowchart TD
    - Düşman veya silah sınıflarında ses ve partikül instantiate etmeyin.
    - Tekil servisleri kullanın:
      * `CombatVFXManager.Instance.SpawnHitImpact(pos, normal, isCrit, isFlesh)`
-     * `BloodDecalManager.Instance.SpawnDecal(pos, normal)`
+     * `BloodDecalManager.Instance.StampDecal(pos, normal, type)`
+     * `BloodDecalManager.Instance.TryStampParticleDroplet(pos, normal, scale)`
      * `HitstopManager.Instance.TriggerHitstop(duration, timeScale)`
      * `DamageNumberSystem.Instance.SpawnDamageNumber(pos, damage, isCrit)`
      * `CombatAudio.Instance.PlayFleshImpact(pos, isCrit)` / `PlayClipAt(clip, pos, volume, pitch)`

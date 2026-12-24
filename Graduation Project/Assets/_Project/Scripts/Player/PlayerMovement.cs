@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using RetroFPS.Stats;
+using RetroFPS.Player;
+using RetroFPS.Run.Cards;
 
 namespace RetroFPS
 {
@@ -43,7 +45,7 @@ namespace RetroFPS
         [SerializeField] private float dashSpeed = 30f;
         [SerializeField] private float dashDuration = 0.25f;
         [SerializeField] private int maxDashCharges = 3;
-        [SerializeField] private float dashRechargeTime = 1.2f;
+        [SerializeField] private float dashRechargeTime = 1.7f;
 
         [Header("Lunge feedback")]
         [SerializeField] private float lungeFov = 14f;
@@ -74,9 +76,13 @@ namespace RetroFPS
         // Dash durumları
         private bool _isDashing;
         private float _dashTimer;
+        private float _activeDashDuration;
+        // A second dash can begin before the first ember detonates.
+        private readonly float[] _ashBlastTimers = new float[12];
+        private readonly Vector3[] _ashBlastOrigins = new Vector3[12];
+        private int _ashBlastCount;
         private Vector3 _dashDirection;
-        private int _currentDashCharges;
-        private float _dashRechargeTimer;
+        private PlayerEnergy _energy;
         private bool _isInvincible;
 
         // Grapple Hook (Kanca ile Çekilme) durumları
@@ -135,21 +141,31 @@ namespace RetroFPS
         public float LungeFov => lungeFov;
         public bool IsMeteorSlamming => _isMeteorSlamming;
         public bool IsInvincible => _isInvincible;
-        public int CurrentDashCharges => _currentDashCharges;
-        /// <summary>Maximum number of available dash charges.</summary>
-        public int MaxDashCharges => maxDashCharges;
-        /// <summary>Recovered fraction of the next charge; one when full or recharge is instantaneous.</summary>
-        public float DashRechargeNormalized
-        {
-            get
-            {
-                float rechargeTime = PlayerStats.Get(StatId.DashRechargeTime, dashRechargeTime);
-                return _currentDashCharges >= maxDashCharges || rechargeTime <= 0f
-                    ? 1f : Mathf.Clamp01(_dashRechargeTimer / rechargeTime);
-            }
-        }
-        /// <summary>Reports current and maximum dash charges after spending, recovering or resetting.</summary>
+        public int CurrentDashCharges => _energy != null ? _energy.Current : maxDashCharges;
+        public int MaxDashCharges => _energy != null ? _energy.Max : maxDashCharges;
+        public float DashRechargeNormalized => _energy != null ? _energy.RechargeNormalized : 1f;
         public event System.Action<int, int> OnDashChargesChanged;
+
+        public void RestoreAllDashCharges() => EnsureEnergy().RestoreAll();
+        public void RestoreDashCharge(int count = 1) => EnsureEnergy().Restore(count);
+
+        private PlayerEnergy EnsureEnergy()
+        {
+            if (_energy != null) return _energy;
+            _energy = GetComponent<PlayerEnergy>() ?? gameObject.AddComponent<PlayerEnergy>();
+            _energy.ConfigureBase(maxDashCharges, dashRechargeTime);
+            _energy.OnEnergyChanged -= ForwardEnergyChanged;
+            _energy.OnEnergyChanged += ForwardEnergyChanged;
+            return _energy;
+        }
+
+        private void ForwardEnergyChanged(int current, int max) => OnDashChargesChanged?.Invoke(current, max);
+
+        private void OnDestroy()
+        {
+            if (_energy != null) _energy.OnEnergyChanged -= ForwardEnergyChanged;
+        }
+
         public Vector3 GrappleTargetPoint => (_grappleTargetTransform != null) ? (_grappleTargetTransform.position + _grappleTargetOffset) : _grappleTargetPoint;
 
         private void Awake()
@@ -168,7 +184,7 @@ namespace RetroFPS
             _controller.height = normalHeight;
             _controller.center = new Vector3(0f, normalHeight * 0.5f, 0f);
 
-            _currentDashCharges = maxDashCharges;
+            EnsureEnergy();
 
             // Göz hizasını 1.55m (1.80m manken ile tam göz seviyesi) olarak sabitle
             normalCameraY = 1.55f;
@@ -188,6 +204,7 @@ namespace RetroFPS
         private void OnDisable()
         {
             // Player death disables movement; never retain a landing callback across revival.
+            _ashBlastCount = 0;
             _isMeteorSlamming = false;
             _onMeteorLanded = null;
         }
@@ -227,16 +244,15 @@ namespace RetroFPS
             _isMeteorSlamming = false;
             _onMeteorLanded = null;
             _isDashing = false;
+            _ashBlastCount = 0;
             _isInvincible = false;
             _isSliding = false;
             _isCrouching = false;
             _velocity = Vector3.zero;
             _speedBoostMultiplier = 1f;
             _speedBoostTimer = 0f;
-            _currentDashCharges = maxDashCharges;
+            RestoreAllDashCharges();
             _jumpBufferTimer = 0f;
-            _dashRechargeTimer = 0f;
-            OnDashChargesChanged?.Invoke(_currentDashCharges, maxDashCharges);
             _coyoteTimer = 0f;
             _isGrounded = false;
             _airborneMinVelocityY = 0f;
@@ -289,12 +305,12 @@ namespace RetroFPS
                 _jumpBufferTimer = 0f;
                 return;
             }
+            if (_ashBlastCount > 0) TickAshBlasts(Time.deltaTime);
             _effectiveWalkSpeed = WalkSpeed;
             _inMovementStep = true;
             _landingFrictionTimer = Mathf.Max(0f, _landingFrictionTimer - Time.deltaTime);
             CheckGround();
             ReadInput();
-            UpdateRechargeTimers();
 
             // Adrenalin hız bonusu sayacı
             if (_speedBoostTimer > 0f)
@@ -636,15 +652,34 @@ namespace RetroFPS
         #endregion
 
         #region Dash (Atılma & I-Frames)
+        private void TickAshBlasts(float deltaTime)
+        {
+            for (int i = _ashBlastCount - 1; i >= 0; i--)
+            {
+                _ashBlastTimers[i] -= deltaTime;
+                if (_ashBlastTimers[i] > 0f) continue;
+                Vector3 origin = _ashBlastOrigins[i];
+                int last = --_ashBlastCount;
+                _ashBlastTimers[i] = _ashBlastTimers[last];
+                _ashBlastOrigins[i] = _ashBlastOrigins[last];
+                MechanicalCardEffects.TriggerAoEBlast(origin, 3.5f, 55f, 0f, 0f, transform.root);
+            }
+        }
+
         private void TryDash()
         {
-            if (_currentDashCharges <= 0 || _isDashing) return;
-
-            _currentDashCharges--;
-            OnDashChargesChanged?.Invoke(_currentDashCharges, maxDashCharges);
+            if (_isDashing || !EnsureEnergy().TryConsume(1)) return;
             _isDashing = true;
             _isInvincible = true; // Hasar almama penceresi (I-Frame)
-            _dashTimer = dashDuration;
+            bool ashWake = MechanicalCardEffects.HasAshWake;
+            bool ashWakeCurse = MechanicalCardEffects.HasAshWakeCurse;
+            _activeDashDuration = Mathf.Max(0.05f, dashDuration - (ashWakeCurse ? 0.04f : 0f));
+            _dashTimer = _activeDashDuration;
+            if (ashWake && _ashBlastCount < _ashBlastTimers.Length)
+            {
+                _ashBlastTimers[_ashBlastCount] = 0.6f;
+                _ashBlastOrigins[_ashBlastCount++] = transform.position;
+            }
 
             // Dash yönü: Girdi varsa o yöne, yoksa baktığı yöne
             Vector3 inputDir = transform.right * _inputVector.x + transform.forward * _inputVector.y;
@@ -667,7 +702,7 @@ namespace RetroFPS
             _dashTimer -= Time.deltaTime;
 
             // Dinamik Easing Out: İlk anlarda yüksek hız korunarak belirgin bir mesafe (~7 metre) kat edilir
-            float t = 1f - Mathf.Clamp01(_dashTimer / dashDuration);
+            float t = 1f - Mathf.Clamp01(_dashTimer / _activeDashDuration);
             float currentSpeed = Mathf.Lerp(dashSpeed, EffectiveWalkSpeed * 1.25f, Mathf.Pow(t, 1.5f));
             _velocity = _dashDirection * currentSpeed;
 
@@ -676,24 +711,6 @@ namespace RetroFPS
                 _isDashing = false;
                 _isInvincible = false;
                 _velocity = _dashDirection * EffectiveWalkSpeed;
-            }
-        }
-
-        private void UpdateRechargeTimers()
-        {
-            if (_currentDashCharges < maxDashCharges)
-            {
-                _dashRechargeTimer += Time.deltaTime;
-                if (_dashRechargeTimer >= PlayerStats.Get(StatId.DashRechargeTime, dashRechargeTime))
-                {
-                    _dashRechargeTimer = 0f;
-                    _currentDashCharges++;
-                    OnDashChargesChanged?.Invoke(_currentDashCharges, maxDashCharges);
-                }
-            }
-            else
-            {
-                _dashRechargeTimer = 0f;
             }
         }
         #endregion

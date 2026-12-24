@@ -69,10 +69,12 @@ namespace RetroFPS.Tests
                 }
                 Assert.That(measuredCounterVerdict, Is.True, "Counter-Verdict must be measured in its authored label box.");
                 var ability = prefab.GetComponentInChildren<AbilityHudView>(true);
-                CheckFit((TMP_Text)LocalizationHudTestContext.Get(ability, "dashCurrent"),
-                    string.Format(CultureInfo.InvariantCulture, table.Get("hud.dash.counter", language), 3, 3), measured, 1);
+                TMP_Text willCounter = (TMP_Text)LocalizationHudTestContext.Get(ability, "dashCurrent");
+                string willTemplate = table.Get("hud.dash.counter", language);
+                Assert.That(willTemplate, Is.EqualTo(language == LanguageSetting.Turkish ? "\u0130RADE {0}/{1}" : "WILL {0}/{1}"));
+                CheckFit(willCounter, string.Format(CultureInfo.InvariantCulture, willTemplate, 3, 3), measured, 1);
+                CheckFit(willCounter, string.Format(CultureInfo.InvariantCulture, willTemplate, 6, 6), measured, 1);
                 FitKeys(ability, "parryState", "hud.parry.ready", "hud.parry.active", "hud.parry.cooldown", "hud.parry.success");
-                FitKeys(ability, "hookState", "hud.hook.ready", "hud.hook.cooldown");
                 var weapon = prefab.GetComponentInChildren<WeaponAmmoHudView>(true);
                 FitKeys(weapon, "weaponName", "hud.weapon.RepeaterArbalest", "hud.weapon.ExecutionerBlade", "hud.weapon.GothicShotgun");
                 FitKeys(weapon, "warningText", "hud.ammo.empty", "hud.symbol.warning");
@@ -91,7 +93,11 @@ namespace RetroFPS.Tests
                 var cardBanner = prefab.GetComponentInChildren<CardAcquiredBannerView>(true);
                 var active = prefab.GetComponentInChildren<ActiveCardsHudView>(true);
                 var rows = (TMP_Text[])LocalizationHudTestContext.Get(active, "rows");
-                string[] cardIds = { "blood_debt", "starving_steel", "last_breath", "bone_wings", "brimming_chalice", "glutton_barrel" };
+                string[] cardIds =
+                {
+                    "blood_debt", "starving_steel", "last_breath", "bone_wings", "brimming_chalice", "glutton_barrel",
+                    "executioners_oath", "bell_tower", "mercury_step", "hollow_saint", "death_sentence"
+                };
                 foreach (string id in cardIds)
                 {
                     string prefix = "hud.card." + id;
