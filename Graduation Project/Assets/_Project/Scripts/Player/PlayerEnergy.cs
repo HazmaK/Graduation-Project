@@ -99,5 +99,14 @@ namespace RetroFPS.Player
             if (Current < Max && !Pause.GamePause.IsGameplayInputBlocked && _pool.Tick(Time.deltaTime, RechargeTime))
                 OnEnergyChanged?.Invoke(Current, Max);
         }
+
+        /// <summary>Restores Will against the rebuilt capacity, clearing partial recharge.</summary>
+        public void ApplySavedSnapshot(int charges)
+        {
+            SyncStats();
+            _pool.RestoreAll();
+            _pool.TryConsume(Max - Mathf.Clamp(charges, 0, Max));
+            OnEnergyChanged?.Invoke(Current, Max);
+        }
     }
 }

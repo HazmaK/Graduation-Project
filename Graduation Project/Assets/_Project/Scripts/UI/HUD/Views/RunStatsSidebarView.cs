@@ -20,12 +20,14 @@ namespace RetroFPS.UI.HUD
         /// <summary>Number of displayed live stat rows.</summary>
         public const int StatRowCount = 12;
 
-        private static readonly Color NeutralColor = new Color(0.91f, 0.87f, 0.78f, 1f);
-        private static readonly Color BuffColor = new Color(0.45f, 0.90f, 0.58f, 1f);
-        private static readonly Color CurseColor = new Color(0.96f, 0.36f, 0.36f, 1f);
-        private static readonly Color SetInactiveColor = new Color(0.62f, 0.60f, 0.56f, 1f);
-        private static readonly Color SetTier2Color = new Color(0.62f, 0.90f, 1f, 1f);
-        private static readonly Color SetTier3Color = new Color(1f, 0.82f, 0.30f, 1f);
+        private static readonly Color NeutralColor = new Color(0.98f, 0.94f, 0.85f, 1f);
+        private static readonly Color BuffColor = new Color(0.42f, 0.94f, 0.58f, 1f);
+        private static readonly Color CurseColor = new Color(1.00f, 0.44f, 0.47f, 1f);
+        private static readonly Color IconBuffColor = new Color(0.70f, 0.98f, 0.78f, 1f);
+        private static readonly Color IconCurseColor = new Color(1.00f, 0.62f, 0.64f, 1f);
+        private static readonly Color SetInactiveColor = new Color(0.78f, 0.74f, 0.67f, 1f);
+        private static readonly Color SetTier2Color = new Color(0.55f, 0.90f, 1.00f, 1f);
+        private static readonly Color SetTier3Color = new Color(1.00f, 0.84f, 0.34f, 1f);
 
         private readonly struct StatRowSpec
         {
@@ -69,10 +71,21 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private TMP_Text[] setNameTexts;
         [SerializeField] private TMP_Text[] setCountTexts;
         [SerializeField] private StringTable strings;
+        [SerializeField] private HudTheme theme;
+        [SerializeField] private UnityEngine.UI.Image[] statIcons;
+        [SerializeField] private UnityEngine.UI.Image[] setGems;
 
-        private readonly StringBuilder _sb = new StringBuilder(24);
+        private const int PreviewCardSourceId = 9999;
+        private const string BuffArrowRichTag = " <color=#5CE68A>\u2192 ";
+        private const string CurseArrowRichTag = " <color=#FF6B78>\u2192 ";
+        private const string RichCloseTag = "</color>";
+
+        private readonly StringBuilder _sb = new StringBuilder(48);
+        private readonly StatSheet _previewSheet = new StatSheet();
+        private readonly int[] _previewArchetypeCounts = new int[CardSetBonusCatalog.Count];
         private StatSheet _boundSheet;
         private CardInventory _boundInventory;
+        private CurseBlessingDefinition _previewCard;
         private bool _subscribed;
         private bool _lastPaused;
 
@@ -80,6 +93,7 @@ namespace RetroFPS.UI.HUD
         public void Initialize()
         {
             Subscribe();
+            ApplySkinIcons();
             RebindRun(RunEvents.CurrentRun);
             _lastPaused = GamePause.IsPaused;
             UpdateVisibilityAndRefresh();
@@ -88,6 +102,7 @@ namespace RetroFPS.UI.HUD
         private void OnEnable()
         {
             Subscribe();
+            ApplySkinIcons();
             RebindRun(RunEvents.CurrentRun);
             _lastPaused = GamePause.IsPaused;
             UpdateVisibilityAndRefresh();
@@ -120,6 +135,7 @@ namespace RetroFPS.UI.HUD
             _subscribed = true;
             RunEvents.OnCardOfferOpened += HandleOfferOpened;
             RunEvents.OnCardOfferResolved += HandleOfferResolved;
+            CardOfferView.OnPreviewCardChanged += HandlePreviewCardChanged;
             RunEvents.OnAltarModalOpened += UpdateVisibilityAndRefresh;
             RunEvents.OnAltarModalClosed += UpdateVisibilityAndRefresh;
             RunEvents.OnPurifyShrineOpened += UpdateVisibilityAndRefresh;
@@ -136,6 +152,7 @@ namespace RetroFPS.UI.HUD
             _subscribed = false;
             RunEvents.OnCardOfferOpened -= HandleOfferOpened;
             RunEvents.OnCardOfferResolved -= HandleOfferResolved;
+            CardOfferView.OnPreviewCardChanged -= HandlePreviewCardChanged;
             RunEvents.OnAltarModalOpened -= UpdateVisibilityAndRefresh;
             RunEvents.OnAltarModalClosed -= UpdateVisibilityAndRefresh;
             RunEvents.OnPurifyShrineOpened -= UpdateVisibilityAndRefresh;
@@ -146,8 +163,22 @@ namespace RetroFPS.UI.HUD
             GameSettings.Changed -= HandleSettingsChanged;
         }
 
-        private void HandleOfferOpened(CardOffer _) => UpdateVisibilityAndRefresh();
-        private void HandleOfferResolved(CurseBlessingDefinition _) => UpdateVisibilityAndRefresh();
+        private void HandleOfferOpened(CardOffer _)
+        {
+            _previewCard = CardOfferView.CurrentPreviewCard;
+            UpdateVisibilityAndRefresh();
+        }
+        private void HandleOfferResolved(CurseBlessingDefinition _)
+        {
+            _previewCard = null;
+            UpdateVisibilityAndRefresh();
+        }
+        private void HandlePreviewCardChanged(CurseBlessingDefinition card)
+        {
+            _previewCard = card;
+            if (panelRoot != null && panelRoot.activeSelf)
+                Refresh();
+        }
         private void HandleSettingsChanged(GameSettingsData _) => HandleLiveDataChanged();
 
         private void HandleRunChanged(RunState run)
@@ -193,7 +224,42 @@ namespace RetroFPS.UI.HUD
                 panelRoot.SetActive(shouldShow);
 
             if (shouldShow)
+            {
+                _previewCard = RunEvents.IsCardOfferOpen ? CardOfferView.CurrentPreviewCard : null;
                 Refresh();
+            }
+        }
+
+        private void ApplySkinIcons()
+        {
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
+            if (skin == null) return;
+
+            if (setGems != null)
+            {
+                int gemCount = Mathf.Min(CardSetBonusCatalog.Count, setGems.Length);
+                for (int i = 0; i < gemCount; i++)
+                {
+                    if (setGems[i] == null) continue;
+                    Sprite gem = skin.GetArchetypeGem(i);
+                    setGems[i].sprite = gem;
+                    setGems[i].enabled = gem != null;
+                    setGems[i].color = Color.white;
+                }
+            }
+
+            if (statIcons != null)
+            {
+                int iconCount = Mathf.Min(StatRowCount, statIcons.Length);
+                for (int i = 0; i < iconCount; i++)
+                {
+                    if (statIcons[i] == null) continue;
+                    Sprite icon = skin.GetSkillIcon(0, i);
+                    statIcons[i].sprite = icon;
+                    statIcons[i].enabled = icon != null;
+                    statIcons[i].color = Color.white;
+                }
+            }
         }
 
         /// <summary>Rebuilds all displayed stat values and archetype set progress without heap allocations.</summary>
@@ -209,6 +275,9 @@ namespace RetroFPS.UI.HUD
             if (setsHeaderText != null && strings != null)
                 setsHeaderText.text = strings.Get("hud.stats.sets_title", language);
 
+            CurseBlessingDefinition preview = RunEvents.IsCardOfferOpen ? _previewCard : null;
+            bool hasPreview = PreparePreviewSheet(stats, cards, preview);
+
             int statRows = statValueTexts != null ? Mathf.Min(Specs.Length, statValueTexts.Length) : 0;
             for (int i = 0; i < statRows; i++)
             {
@@ -223,18 +292,43 @@ namespace RetroFPS.UI.HUD
                 int rounded = Mathf.RoundToInt(value);
                 int baseRounded = Mathf.RoundToInt(spec.Baseline);
 
+                int projectedRounded = rounded;
+                if (hasPreview)
+                {
+                    float projected = _previewSheet.Evaluate(spec.Stat, spec.Baseline);
+                    projectedRounded = Mathf.RoundToInt(projected);
+                }
+
                 _sb.Clear();
                 _sb.Append(rounded);
                 if (spec.IsPercent) _sb.Append('%');
-                valueText.SetText(_sb);
 
-                if (rounded == baseRounded)
+                Color iconColor;
+                if (hasPreview && projectedRounded != rounded)
+                {
+                    bool previewImproved = spec.LowerIsBetter ? projectedRounded < rounded : projectedRounded > rounded;
+                    _sb.Append(previewImproved ? BuffArrowRichTag : CurseArrowRichTag);
+                    _sb.Append(projectedRounded);
+                    if (spec.IsPercent) _sb.Append('%');
+                    _sb.Append(RichCloseTag);
                     valueText.color = NeutralColor;
+                    iconColor = previewImproved ? IconBuffColor : IconCurseColor;
+                }
+                else if (rounded == baseRounded)
+                {
+                    valueText.color = NeutralColor;
+                    iconColor = Color.white;
+                }
                 else
                 {
                     bool improved = spec.LowerIsBetter ? rounded < baseRounded : rounded > baseRounded;
                     valueText.color = improved ? BuffColor : CurseColor;
+                    iconColor = improved ? IconBuffColor : IconCurseColor;
                 }
+
+                valueText.SetText(_sb);
+                if (statIcons != null && i < statIcons.Length && statIcons[i] != null)
+                    statIcons[i].color = iconColor;
             }
 
             int setRows = setCountTexts != null ? Mathf.Min(CardSetBonusCatalog.Count, setCountTexts.Length) : 0;
@@ -243,21 +337,65 @@ namespace RetroFPS.UI.HUD
                 CardArchetype archetype = (CardArchetype)i;
                 int count = cards != null ? cards.GetArchetypeCount(archetype) : 0;
                 int tier = cards != null ? cards.GetActiveSetTier(archetype) : 0;
+                bool previewAddsSet = hasPreview && preview.Archetype == archetype && count < 3;
 
                 if (setNameTexts != null && i < setNameTexts.Length && setNameTexts[i] != null)
                 {
                     if (strings != null) setNameTexts[i].text = strings.Get(CardSetBonusCatalog.GetNameKey(archetype), language);
-                    setNameTexts[i].color = count > 0 ? CardSetBonusCatalog.GetColor(archetype) : SetInactiveColor;
+                    Color baseColor = CardSetBonusCatalog.GetColor(archetype);
+                    Color brightColor = new Color(
+                        Mathf.Lerp(baseColor.r, 1f, 0.35f),
+                        Mathf.Lerp(baseColor.g, 1f, 0.35f),
+                        Mathf.Lerp(baseColor.b, 1f, 0.35f),
+                        1f);
+                    setNameTexts[i].color = (count > 0 || previewAddsSet) ? brightColor : SetInactiveColor;
                 }
 
                 TMP_Text countText = setCountTexts[i];
                 if (countText == null) continue;
                 _sb.Clear();
-                _sb.Append(count > 3 ? 3 : count);
+                int clampedCount = count > 3 ? 3 : count;
+                _sb.Append(clampedCount);
                 _sb.Append("/3");
+                if (previewAddsSet)
+                {
+                    _sb.Append(BuffArrowRichTag);
+                    _sb.Append(clampedCount + 1);
+                    _sb.Append("/3");
+                    _sb.Append(RichCloseTag);
+                    countText.color = NeutralColor;
+                }
+                else
+                {
+                    countText.color = tier >= 3 ? SetTier3Color : (tier == 2 ? SetTier2Color : SetInactiveColor);
+                }
                 countText.SetText(_sb);
-                countText.color = tier >= 3 ? SetTier3Color : (tier == 2 ? SetTier2Color : SetInactiveColor);
             }
+        }
+
+        private bool PreparePreviewSheet(StatSheet liveStats, CardInventory cards, CurseBlessingDefinition preview)
+        {
+            if (preview == null) return false;
+            _previewSheet.Clear();
+            if (liveStats != null) liveStats.CopyTo(_previewSheet);
+
+            int modCount = preview.ModifierCount;
+            for (int i = 0; i < modCount; i++)
+            {
+                StatModifier modifier = preview.GetModifier(i);
+                _previewSheet.Add(PreviewCardSourceId, in modifier);
+            }
+
+            if (cards != null)
+            {
+                for (int i = 0; i < _previewArchetypeCounts.Length; i++)
+                    _previewArchetypeCounts[i] = cards.GetArchetypeCount((CardArchetype)i);
+                int arch = (int)preview.Archetype;
+                if ((uint)arch < (uint)_previewArchetypeCounts.Length)
+                    _previewArchetypeCounts[arch]++;
+                CardSetBonusCatalog.ApplySetBonuses(_previewSheet, _previewArchetypeCounts);
+            }
+            return true;
         }
     }
 }

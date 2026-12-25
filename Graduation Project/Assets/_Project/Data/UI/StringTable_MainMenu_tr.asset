@@ -170,6 +170,15 @@ MonoBehaviour:
   - key: menu.altar
     value: "KEFARET SUNA\u011EI"
     en: PENANCE ALTAR
+  - key: menu.continue
+    value: DEVAM ET
+    en: CONTINUE
+  - key: menu.continue_summary_format
+    value: "Kat {0} \u2022 {1} Kart \u2022 {2}"
+    en: "Floor {0} \u2022 {1} Cards \u2022 {2}"
+  - key: menu.new_game_prompt
+    value: "Mevcut ko\u015Fu kayd\u0131n silinecek ve yeni bir ko\u015Fu ba\u015Flat\u0131lacak. Emin misin?"
+    en: Your active run save will be deleted and a new run will begin. Are you sure?
   - key: meta.altar.title
     value: "KEFARET SUNA\u011EI"
     en: PENANCE ALTAR

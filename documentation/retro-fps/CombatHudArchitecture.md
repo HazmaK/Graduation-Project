@@ -114,6 +114,7 @@ flowchart LR
 
 ## İlişkiler (Sinaptik Ağ Bağlantıları)
 - [[ProjectOverview]] ➔ `features_ui` *(gelen)*
+- [[UiRedesignAndSkinSystem]] ➔ `skins_combat_hud_and_modals`
 - [[MainMenuAndSettings]] ➔ `shares_theme_and_strings`
 - [[CoreLoopAndPurgatory]] ➔ `reads_run_phase`
 - [[WaveAndEncounterArchitecture]] ➔ `observes_director`

@@ -12,6 +12,7 @@ namespace RetroFPS.UI.HUD
     public sealed class ActiveCardsHudView : MonoBehaviour
     {
         [SerializeField] private StringTable strings;
+        [SerializeField] private HudTheme theme;
         [SerializeField] private GameObject list;
         [SerializeField] private TMP_Text[] rows;
         [SerializeField] private UnityEngine.UI.Image[] markers;
@@ -52,8 +53,8 @@ namespace RetroFPS.UI.HUD
             _boundInventory = inventory;
             if (_boundInventory != null) _boundInventory.OnInventoryChanged += RefreshSnapshot;
         }
-        private void Acquired(CurseBlessingDefinition card) { RefreshSnapshot(); banner?.Enqueue(card); }
-        private void RunChanged(RunState run) { BindInventory(run?.Cards); RefreshSnapshot(); banner?.Clear(); }
+        private void Acquired(CurseBlessingDefinition card) { RefreshSnapshot(); if (banner != null) banner.Enqueue(card); }
+        private void RunChanged(RunState run) { BindInventory(run?.Cards); RefreshSnapshot(); if (banner != null) banner.Clear(); }
         private void SettingsChanged(GameSettingsData data)
         {
             if (language == data.Language) return;
@@ -80,7 +81,19 @@ namespace RetroFPS.UI.HUD
                 if (i >= count) continue;
                 CurseBlessingDefinition card = cards.Get(i);
                 row.color = bodyColor;
-                if (marker != null) marker.color = card.AccentColor;
+                if (marker != null)
+                {
+                    Sprite gem = theme != null && theme.Skin != null ? theme.Skin.GetArchetypeGem((int)card.Archetype) : null;
+                    if (gem != null)
+                    {
+                        marker.sprite = gem;
+                        marker.color = Color.white;
+                    }
+                    else
+                    {
+                        marker.color = card.AccentColor;
+                    }
+                }
                 row.text = strings != null ? strings.Get(card.NameKey, GameSettings.Current.Language) : string.Empty;
             }
         }

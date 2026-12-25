@@ -1,3 +1,4 @@
+using RetroFPS.Pause;
 using RetroFPS.Settings;
 using RetroFPS.UI.Menu;
 using TMPro;
@@ -12,9 +13,11 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private GameObject plate;
         [SerializeField] private TMP_Text nameText;
         [SerializeField] private UnityEngine.UI.Image healthFill, firstPip, secondPip;
+        [SerializeField] private UnityEngine.UI.Image damageBufferFill;
         private string nameLocKey;
         private bool initialized, visible;
         private int phase;
+        private float targetFill, bufferFill, bufferHoldUntil;
 
         private void Awake() => Initialize();
 
@@ -32,6 +35,8 @@ namespace RetroFPS.UI.HUD
         {
             Initialize();
             this.nameLocKey = nameLocKey; visible = true; phase = 0;
+            targetFill = bufferFill = 1f;
+            if (damageBufferFill != null) damageBufferFill.fillAmount = 1f;
             if (plate != null) plate.SetActive(true);
             RefreshLanguage(GameSettings.Current.Language);
             SetPhase(1); SetHealth(max, max);
@@ -41,7 +46,14 @@ namespace RetroFPS.UI.HUD
         public void SetHealth(float current, float max)
         {
             if (!visible || healthFill == null) return;
-            healthFill.fillAmount = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+            float next = max > 0f ? Mathf.Clamp01(current / max) : 0f;
+            if (next < bufferFill && !GameSettings.Current.ReduceMotion)
+                bufferHoldUntil = GamePause.UnscaledTime + 0.20f;
+            else
+                bufferFill = next;
+            targetFill = next;
+            healthFill.fillAmount = next;
+            if (damageBufferFill != null) damageBufferFill.fillAmount = bufferFill;
         }
 
         /// <summary>Refills on an actual phase change and lights every reached phase pip.</summary>
@@ -49,7 +61,12 @@ namespace RetroFPS.UI.HUD
         {
             if (!visible) return;
             int next = Mathf.Clamp(phase, 1, 2);
-            if (this.phase != next && healthFill != null) healthFill.fillAmount = 1f;
+            if (this.phase != next)
+            {
+                targetFill = bufferFill = 1f;
+                if (healthFill != null) healthFill.fillAmount = 1f;
+                if (damageBufferFill != null) damageBufferFill.fillAmount = 1f;
+            }
             this.phase = next;
             if (firstPip != null) firstPip.enabled = next >= 1;
             if (secondPip != null) secondPip.enabled = next >= 2;
@@ -59,11 +76,22 @@ namespace RetroFPS.UI.HUD
         public void Hide()
         {
             visible = false; nameLocKey = null; phase = 0;
+            targetFill = bufferFill = 0f;
             if (plate != null) plate.SetActive(false);
             if (healthFill != null) healthFill.fillAmount = 0f;
+            if (damageBufferFill != null) damageBufferFill.fillAmount = 0f;
             if (firstPip != null) firstPip.enabled = false;
             if (secondPip != null) secondPip.enabled = false;
             if (nameText != null) nameText.text = string.Empty;
+        }
+
+        private void Update()
+        {
+            if (visible && damageBufferFill != null && bufferFill > targetFill && !GameSettings.Current.ReduceMotion && GamePause.UnscaledTime >= bufferHoldUntil)
+            {
+                bufferFill = Mathf.MoveTowards(bufferFill, targetFill, 1.1f * GamePause.UnscaledDeltaTime);
+                damageBufferFill.fillAmount = bufferFill;
+            }
         }
 
         /// <summary>Refreshes owned copy without changing health, phase or panel visibility.</summary>

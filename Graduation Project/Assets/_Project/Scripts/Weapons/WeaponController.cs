@@ -12,6 +12,7 @@ namespace RetroFPS
         RepeaterArbalest = 0, // Slot 1: Hızlı Menzilli Arbalest / Nailgun
         ExecutionerBlade = 1, // Slot 2: Ağır Yakın Dövüş Kılıcı / Cleaver
         GothicShotgun = 2     // Slot 3: Gotik Çift Namlulu Pompalı & Grapple Meat Hook
+
     }
 }
 
@@ -37,6 +38,10 @@ namespace RetroFPS.Weapons
 
         [Header("Counter-Verdict Quick Blade")]
         [SerializeField, Min(0f)] private float quickBladeDuration = 0.25f;
+
+        [Header("Auto-Switch on Empty Ammo")]
+        [SerializeField] private bool autoSwitchOnEmpty = true;
+        [SerializeField, Min(0f)] private float autoSwitchDelay = 0.2f;
 
         private static float _timeSinceSwap = 99f;
 
@@ -69,9 +74,20 @@ namespace RetroFPS.Weapons
         private ExecutionerBladeWeapon _quickBladeWeapon;
         private GameObject _quickBladeSourceVisual;
         private GameObject _quickBladeShownVisual;
+        private bool _pendingAutoSwitch;
+        private float _pendingAutoSwitchTimer;
 
         /// <summary>Whether the quick blade temporarily owns weapon visuals and fire/switch input.</summary>
         public bool IsQuickBladeActive => _isQuickBladeActive;
+
+        /// <summary>Whether the controller automatically switches away when primary ammo runs out.</summary>
+        public bool AutoSwitchOnEmpty => autoSwitchOnEmpty;
+
+        /// <summary>Delay in seconds after firing the last round before auto-switching.</summary>
+        public float AutoSwitchDelay => autoSwitchDelay;
+
+        /// <summary>Whether a delayed auto-switch is currently queued.</summary>
+        public bool HasPendingAutoSwitch => _pendingAutoSwitch;
 
         public event Action<bool> OnWeaponHit;
         public event Action<WeaponSlot> OnWeaponSwitched;
@@ -240,12 +256,14 @@ namespace RetroFPS.Weapons
                 if (_quickBladeTimer <= 0f) RestoreQuickBlade();
                 return;
             }
+            TickPendingAutoSwitch(deltaTime);
             HandleWeaponSwitchInput();
             HandleFireInput();
         }
 
         private void OnDisable()
         {
+            CancelPendingAutoSwitch();
             RestoreQuickBlade();
             for (int i = 0; i < _tickWeapons.Count; i++)
             {
@@ -366,6 +384,7 @@ namespace RetroFPS.Weapons
             }
 
             if (_activeWeapon == newWeapon) return;
+            CancelPendingAutoSwitch();
             bool isSwitch = _activeWeapon != null;
             _timeSinceSwap = isSwitch ? 0f : 99f;
 
@@ -430,20 +449,140 @@ namespace RetroFPS.Weapons
             }
 
             // Birincil Atış (Sol Tık)
+            bool primaryPressedThisFrame = Mouse.current.leftButton.wasPressedThisFrame;
             bool firePrimary = _activeWeapon.IsFullAuto
                 ? Mouse.current.leftButton.isPressed
-                : Mouse.current.leftButton.wasPressedThisFrame;
+                : primaryPressedThisFrame;
 
-            if (firePrimary && _activeWeapon.CanFirePrimary)
+            if (firePrimary && !HandlePrimaryFireTrigger(primaryPressedThisFrame))
             {
-                _activeWeapon.FirePrimary();
+                return;
             }
 
             // İkincil Atış (Sağ Tık / Alt-Fire)
             if (Mouse.current.rightButton.wasPressedThisFrame && _activeWeapon.CanFireAlt)
             {
-                _activeWeapon.FireAlt();
+                HandleAltFireTrigger();
             }
+        }
+
+        internal bool HandlePrimaryFireTrigger(bool pressedThisFrame)
+        {
+            if (_activeWeapon == null) return true;
+
+            if (autoSwitchOnEmpty && !_activeWeapon.HasPrimaryAmmo)
+            {
+                if (_pendingAutoSwitch) return true;
+                if (pressedThisFrame && TryAutoSwitchFromEmptyWeapon()) return false;
+            }
+
+            if (_activeWeapon.CanFirePrimary)
+            {
+                bool hadPrimaryAmmo = _activeWeapon.HasPrimaryAmmo;
+                _activeWeapon.FirePrimary();
+                EvaluatePostFireAutoSwitch(hadPrimaryAmmo);
+            }
+
+            return true;
+        }
+
+        internal void HandleAltFireTrigger()
+        {
+            if (_activeWeapon == null || !_activeWeapon.CanFireAlt) return;
+
+            bool hadPrimaryAmmo = _activeWeapon.HasPrimaryAmmo;
+            _activeWeapon.FireAlt();
+            EvaluatePostFireAutoSwitch(hadPrimaryAmmo);
+        }
+
+        internal void TickPendingAutoSwitch(float deltaTime)
+        {
+            if (!_pendingAutoSwitch) return;
+            if (!autoSwitchOnEmpty || _activeWeapon == null || _activeWeapon.HasPrimaryAmmo)
+            {
+                CancelPendingAutoSwitch();
+                return;
+            }
+
+            _pendingAutoSwitchTimer = Mathf.Max(0f, _pendingAutoSwitchTimer - deltaTime);
+            if (_pendingAutoSwitchTimer <= 0f)
+            {
+                TryAutoSwitchFromEmptyWeapon();
+            }
+        }
+
+        /// <summary>
+        /// Selects the best fallback weapon when the active weapon has no primary ammo:
+        /// first any other ammo-consuming weapon with enough primary ammo, then any ammo-free weapon.
+        /// </summary>
+        internal bool TryResolveAutoSwitchTarget(out WeaponSlot targetSlot)
+        {
+            for (int i = 0; i < _tickWeapons.Count; i++)
+            {
+                WeaponBase candidate = _tickWeapons[i];
+                if (candidate == null || candidate == _activeWeapon) continue;
+                if (candidate.RequiredAmmoType != AmmoType.None && candidate.HasPrimaryAmmo)
+                {
+                    targetSlot = candidate.Slot;
+                    return true;
+                }
+            }
+
+            for (int i = 0; i < _tickWeapons.Count; i++)
+            {
+                WeaponBase candidate = _tickWeapons[i];
+                if (candidate == null || candidate == _activeWeapon) continue;
+                if (candidate.RequiredAmmoType == AmmoType.None && candidate.HasPrimaryAmmo)
+                {
+                    targetSlot = candidate.Slot;
+                    return true;
+                }
+            }
+
+            targetSlot = CurrentSlot;
+            return false;
+        }
+
+        private void EvaluatePostFireAutoSwitch(bool hadPrimaryAmmoBeforeShot)
+        {
+            if (!autoSwitchOnEmpty || _activeWeapon == null) return;
+            if (!hadPrimaryAmmoBeforeShot || _activeWeapon.HasPrimaryAmmo) return;
+            if (!TryResolveAutoSwitchTarget(out _)) return;
+
+            if (autoSwitchDelay <= 0f)
+            {
+                TryAutoSwitchFromEmptyWeapon();
+                return;
+            }
+
+            _pendingAutoSwitch = true;
+            _pendingAutoSwitchTimer = autoSwitchDelay;
+        }
+
+        private bool TryAutoSwitchFromEmptyWeapon()
+        {
+            if (!TryResolveAutoSwitchTarget(out WeaponSlot targetSlot))
+            {
+                CancelPendingAutoSwitch();
+                return false;
+            }
+
+            EquipWeapon(targetSlot);
+            return true;
+        }
+
+        /// <summary>Restores a weapon without awarding a switch bonus.</summary>
+        public void ApplySavedSnapshot(WeaponSlot slot)
+        {
+            CancelPendingAutoSwitch();
+            EquipWeapon(slot);
+            _timeSinceSwap = 99f;
+        }
+
+        private void CancelPendingAutoSwitch()
+        {
+            _pendingAutoSwitch = false;
+            _pendingAutoSwitchTimer = 0f;
         }
     }
 }

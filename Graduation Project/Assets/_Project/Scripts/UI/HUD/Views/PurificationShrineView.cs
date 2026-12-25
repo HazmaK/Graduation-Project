@@ -34,6 +34,7 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private GameObject[] cardRowRoots;
         [SerializeField] private Button[] cardSelectButtons;
         [SerializeField] private Image[] cardRowBorders;
+        [SerializeField] private Image[] cardRowIcons;
         [SerializeField] private TMP_Text[] cardNameTexts;
         [SerializeField] private TMP_Text[] cardStatusTexts;
         [SerializeField] private Button purifyButton;
@@ -45,6 +46,7 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private Button cancelButton;
         [SerializeField] private TMP_Text cancelLabel;
         [SerializeField] private StringTable strings;
+        [SerializeField] private HudTheme theme;
         [SerializeField] private HudEventSystemGuard eventSystemGuard;
 
         private IPauseService _previous;
@@ -277,6 +279,14 @@ namespace RetroFPS.UI.HUD
 
                     if (cardRowBorders != null && i < cardRowBorders.Length && cardRowBorders[i] != null)
                         cardRowBorders[i].color = i == _selectedIndex ? SelectedBorderColor : UnselectedBorderColor;
+
+                    if (cardRowIcons != null && i < cardRowIcons.Length && cardRowIcons[i] != null && theme != null && theme.Skin != null)
+                    {
+                        Sprite gem = theme.Skin.GetArchetypeGem((int)card.Archetype);
+                        cardRowIcons[i].sprite = gem;
+                        cardRowIcons[i].enabled = gem != null;
+                        cardRowIcons[i].color = Color.white;
+                    }
                 }
             }
 

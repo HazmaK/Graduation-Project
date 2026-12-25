@@ -41,6 +41,7 @@ namespace RetroFPS.Editor
                 strings = AssetDatabase.LoadAssetAtPath<StringTable>(TablePath);
                 if (theme == null || strings == null || theme.UiFont == null)
                     throw new InvalidOperationException("Existing main-menu theme, strings and leaf prefabs are required.");
+                UiPixelQuestImporter.EnsureSkinCatalog(false);
                 UpsertStrings(strings);
                 WarmPauseGlyphs(strings, theme);
                 UseSharedPresentation(theme, strings);
@@ -112,6 +113,7 @@ namespace RetroFPS.Editor
                 try
                 {
                     bool changed = UpgradeNewRunMenu(existing);
+                    changed |= UpgradePauseVisuals(existing);
                     changed |= EnsurePauseFonts(existing);
                     if (changed) Save(existing, PrefabPath);
                 }
@@ -139,14 +141,14 @@ namespace RetroFPS.Editor
                 CanvasGroup rootGroup = Group(list.gameObject);
                 RectTransform menu = Rect("MenuList", list);
                 menu.anchorMin = menu.anchorMax = menu.pivot = new Vector2(0, 0.5f);
-                menu.anchoredPosition = Vector2.zero; menu.sizeDelta = new Vector2(700, 326);
+                menu.anchoredPosition = new Vector2(50, -32); menu.sizeDelta = new Vector2(480, 320);
                 var layout = menu.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-                layout.spacing = 18; layout.childControlHeight = layout.childControlWidth = false;
+                layout.spacing = 16; layout.childControlHeight = layout.childControlWidth = false;
                 layout.childForceExpandHeight = layout.childForceExpandWidth = false;
-                var resume = Button(menu, "Resume", "pause.resume", 0, 0, 700, theme.MenuItemSize);
-                var newRun = Button(menu, "NewRun", "pause.new_run", 0, 0, 700, theme.MenuItemSize);
-                var settings = Button(menu, "Settings", "menu.settings", 0, 0, 700, theme.MenuItemSize);
-                var main = Button(menu, "MainMenu", "pause.main_menu", 0, 0, 700, theme.MenuItemSize);
+                var resume = Button(menu, "Resume", "pause.resume", 0, 0, 480, theme.MenuItemSize);
+                var newRun = Button(menu, "NewRun", "pause.new_run", 0, 0, 480, theme.MenuItemSize);
+                var settings = Button(menu, "Settings", "menu.settings", 0, 0, 480, theme.MenuItemSize);
+                var main = Button(menu, "MainMenu", "pause.main_menu", 0, 0, 480, theme.MenuItemSize);
                 var order = new UnityEngine.UI.Selectable[] { resume, newRun, settings, main }; Wrap(order);
                 GameObject panel = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(SharedSettingsPanelBuilder.PrefabPath), safe);
                 panel.name = "SettingsPanel";
@@ -199,6 +201,8 @@ namespace RetroFPS.Editor
                     for (int i = 0; i < Math.Min(existing.arraySize, clips.Length); i++) clips[i] = existing.GetArrayElementAtIndex(i).objectReferenceValue as AudioClip;
                 }
                 SetArray(audio, "clips", clips);
+                UpgradePauseVisuals(root);
+                EnsurePauseFonts(root);
                 root.SetActive(true);
                 Save(root, PrefabPath);
             }
@@ -251,16 +255,155 @@ namespace RetroFPS.Editor
             return changed;
         }
 
+        internal static bool UpgradePauseVisuals(GameObject root)
+        {
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
+
+            Transform scrimT = root.transform.Find("Scrim");
+            if (scrimT != null && scrimT.TryGetComponent(out UnityEngine.UI.Image scrim))
+            {
+                Color scrimColor = theme.Background;
+                scrimColor.a = theme.PanelAlpha;
+                scrim.color = scrimColor;
+                scrim.raycastTarget = true;
+            }
+
+            Transform rootView = root.transform.Find("SafeArea/Root");
+            if (rootView != null)
+            {
+                Transform pausePanelT = rootView.Find("PausePanel");
+                UnityEngine.UI.Image pausePanelImage;
+                if (pausePanelT == null)
+                {
+                    pausePanelImage = Image(rootView, "PausePanel", null, Color.white, 0f, 0f, 580f, 500f);
+                    pausePanelT = pausePanelImage.transform;
+                    pausePanelT.SetAsFirstSibling();
+                }
+                else
+                {
+                    pausePanelImage = pausePanelT.GetComponent<UnityEngine.UI.Image>();
+                }
+                RectTransform panelRect = (RectTransform)pausePanelT;
+                panelRect.anchorMin = panelRect.anchorMax = panelRect.pivot = new Vector2(0f, 0.5f);
+                panelRect.anchoredPosition = Vector2.zero;
+                Size(panelRect, 580f, 500f);
+                Sprite pausePanelSprite = SkinOr(skin != null ? skin.PanelOrnateIron : null, "PanelFrame_A");
+                pausePanelImage.sprite = pausePanelSprite;
+                pausePanelImage.type = UnityEngine.UI.Image.Type.Sliced;
+                pausePanelImage.pixelsPerUnitMultiplier = SafePanelPpm(pausePanelSprite, new Vector2(580f, 500f), 2f);
+                pausePanelImage.color = Color.white;
+                pausePanelImage.raycastTarget = false;
+                pausePanelT.SetAsFirstSibling();
+
+                Transform headerBarT = pausePanelT.Find("HeaderBar");
+                UnityEngine.UI.Image headerBarImage;
+                if (headerBarT == null)
+                {
+                    headerBarImage = Image(pausePanelT, "HeaderBar", null, Color.white, 0f, -34f, 420f, 54f);
+                    headerBarT = headerBarImage.transform;
+                }
+                else
+                {
+                    headerBarImage = headerBarT.GetComponent<UnityEngine.UI.Image>();
+                }
+                RectTransform headerRect = (RectTransform)headerBarT;
+                headerRect.anchorMin = headerRect.anchorMax = new Vector2(0.5f, 1f);
+                headerRect.pivot = new Vector2(0.5f, 1f);
+                headerRect.anchoredPosition = new Vector2(0f, -34f);
+                Size(headerRect, 420f, 54f);
+                Sprite headerSprite = skin != null ? (skin.TitleBarCrimson != null ? skin.TitleBarCrimson : skin.TitleBarDark) : null;
+                headerBarImage.sprite = headerSprite;
+                headerBarImage.type = headerSprite != null ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+                headerBarImage.pixelsPerUnitMultiplier = StripPpm(headerSprite, 54f);
+                headerBarImage.color = headerSprite != null ? Color.white : theme.RowBand;
+                headerBarImage.raycastTarget = false;
+
+                Transform headerTitleT = headerBarT.Find("Title");
+                TMP_Text headerTitle;
+                if (headerTitleT == null)
+                {
+                    RectTransform titleRect = Rect("Title", headerBarT);
+                    headerTitle = titleRect.gameObject.AddComponent<TextMeshProUGUI>();
+                }
+                else
+                {
+                    headerTitle = headerTitleT.GetComponent<TMP_Text>();
+                }
+                Stretch(headerTitle.rectTransform);
+                headerTitle.rectTransform.offsetMin = new Vector2(10f, 4f);
+                headerTitle.rectTransform.offsetMax = new Vector2(-10f, -4f);
+                headerTitle.font = theme.TitleFont != null ? theme.TitleFont : theme.UiFont;
+                headerTitle.enableAutoSizing = true;
+                headerTitle.fontSizeMin = 24f;
+                headerTitle.fontSizeMax = 34f;
+                headerTitle.fontSize = 34f;
+                headerTitle.fontStyle = FontStyles.Bold;
+                headerTitle.alignment = TextAlignmentOptions.Center;
+                headerTitle.color = theme.Focus;
+                headerTitle.textWrappingMode = TextWrappingModes.NoWrap;
+                headerTitle.raycastTarget = false;
+                Localize(headerTitle, "menu.title");
+
+                RectTransform menu = (RectTransform)rootView.Find("MenuList");
+                if (menu != null)
+                {
+                    menu.anchorMin = menu.anchorMax = menu.pivot = new Vector2(0f, 0.5f);
+                    menu.anchoredPosition = new Vector2(50f, -32f);
+                    Size(menu, 480f, 320f);
+                    if (menu.TryGetComponent(out UnityEngine.UI.VerticalLayoutGroup layout))
+                    {
+                        layout.spacing = 16f;
+                        layout.childControlHeight = layout.childControlWidth = false;
+                        layout.childForceExpandHeight = layout.childForceExpandWidth = false;
+                    }
+                    for (int i = 0; i < menu.childCount; i++)
+                    {
+                        Transform child = menu.GetChild(i);
+                        Size((RectTransform)child, 480f, 64f);
+                        SharedSettingsPanelBuilder.RefreshButtonVisuals(child.gameObject, skin, 34f);
+                    }
+                }
+            }
+
+            foreach (string dialogPath in new[] { "DialogLayer/ConfirmMainMenu", "DialogLayer/RevertPrompt" })
+            {
+                Transform dialogT = root.transform.Find(dialogPath);
+                if (dialogT == null) continue;
+                Vector2 dialogSize = ((RectTransform)dialogT).sizeDelta;
+                Transform frameT = dialogT.Find("Frame");
+                if (frameT != null && frameT.TryGetComponent(out UnityEngine.UI.Image frame))
+                {
+                    Sprite dialogSprite = SkinOr(skin != null ? skin.PanelDialog : null, "DialogFrame");
+                    frame.sprite = dialogSprite;
+                    frame.type = UnityEngine.UI.Image.Type.Sliced;
+                    frame.pixelsPerUnitMultiplier = SafePanelPpm(dialogSprite, dialogSize, 2f);
+                    frame.color = Color.white;
+                }
+                foreach (string buttonName in new[] { "Affirmative", "Negative" })
+                {
+                    Transform btnT = dialogT.Find(buttonName);
+                    if (btnT == null) continue;
+                    Size((RectTransform)btnT, 320f, 56f);
+                    SharedSettingsPanelBuilder.RefreshButtonVisuals(btnT.gameObject, skin, theme.DialogButtonSize, secondary: buttonName == "Negative");
+                }
+            }
+
+            return true;
+        }
+
         private static bool EnsurePauseFonts(GameObject root)
         {
             bool changed = false;
-            Transform titleTransform = root.transform.Find("SafeArea/Root/Title");
-            if (titleTransform != null && titleTransform.TryGetComponent(out TMP_Text titleLabel))
+            TMP_FontAsset expectedTitle = theme.TitleFont != null ? theme.TitleFont : theme.UiFont;
+            foreach (string titlePath in new[] { "SafeArea/Root/Title", "SafeArea/Root/PausePanel/HeaderBar/Title" })
             {
-                TMP_FontAsset expectedTitle = theme.TitleFont != null ? theme.TitleFont : theme.UiFont;
-                if (titleLabel.font != expectedTitle) { titleLabel.font = expectedTitle; changed = true; }
-                if (titleLabel.fontSize < 24f) { titleLabel.fontSize = 24f; changed = true; }
-                if (titleLabel.enableAutoSizing && titleLabel.fontSizeMin < 24f) { titleLabel.fontSizeMin = 24f; changed = true; }
+                Transform titleTransform = root.transform.Find(titlePath);
+                if (titleTransform != null && titleTransform.TryGetComponent(out TMP_Text titleLabel))
+                {
+                    if (titleLabel.font != expectedTitle) { titleLabel.font = expectedTitle; changed = true; }
+                    if (titleLabel.fontSize < 24f) { titleLabel.fontSize = 24f; changed = true; }
+                    if (titleLabel.enableAutoSizing && titleLabel.fontSizeMin < 24f) { titleLabel.fontSizeMin = 24f; changed = true; }
+                }
             }
 
             Transform errorTransform = root.transform.Find("SafeArea/LoadError");

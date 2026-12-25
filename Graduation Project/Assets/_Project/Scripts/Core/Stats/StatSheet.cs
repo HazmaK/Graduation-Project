@@ -94,6 +94,26 @@ namespace RetroFPS.Stats
             Changed();
         }
 
+        /// <summary>Copies all active modifiers and live context into <paramref name="target"/> without allocations.</summary>
+        public void CopyTo(StatSheet target)
+        {
+            if (target == null || ReferenceEquals(this, target)) return;
+            int prevCount = target._count;
+            target._count = _count;
+            target._context = _context;
+            if (_count > 0)
+            {
+                Array.Copy(_sources, target._sources, _count);
+                Array.Copy(_modifiers, target._modifiers, _count);
+            }
+            if (prevCount > _count)
+            {
+                Array.Clear(target._sources, _count, prevCount - _count);
+                Array.Clear(target._modifiers, _count, prevCount - _count);
+            }
+            target.Changed();
+        }
+
         /// <summary>Applies flat, percentage and multiplicative adjustments, then ratio bounds for positive bases.</summary>
         public float Evaluate(StatId stat, float baseValue)
         {

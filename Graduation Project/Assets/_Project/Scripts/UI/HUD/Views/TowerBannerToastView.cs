@@ -1,4 +1,5 @@
 using RetroFPS.Run;
+using RetroFPS.Settings;
 using TMPro;
 using UnityEngine;
 
@@ -135,7 +136,7 @@ namespace RetroFPS.UI.HUD
 
             if (canvasGroup != null)
             {
-                canvasGroup.alpha = 0f;
+                canvasGroup.alpha = GameSettings.Current.ReduceMotion ? 1f : 0f;
                 canvasGroup.interactable = false;
                 canvasGroup.blocksRaycasts = false;
             }
@@ -153,7 +154,9 @@ namespace RetroFPS.UI.HUD
 
             if (canvasGroup != null)
             {
-                if (_timer < fadeIn)
+                if (GameSettings.Current.ReduceMotion)
+                    canvasGroup.alpha = 1f;
+                else if (_timer < fadeIn)
                     canvasGroup.alpha = Mathf.Clamp01(_timer / fadeIn);
                 else if (_timer < fadeIn + hold)
                     canvasGroup.alpha = 1f;

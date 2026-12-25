@@ -262,5 +262,35 @@ namespace RetroFPS.Run.Cards
             OnInventoryChanged?.Invoke();
         }
 #endif
+
+        internal void Capture(Save.RunSaveData data)
+        {
+            data.CardIds = new string[_count];
+            data.CardPurified = new bool[_count];
+            data.CardEmpowered = new bool[_count];
+            for (int i = 0; i < _count; i++)
+            {
+                data.CardIds[i] = _cards[i].Id;
+                data.CardPurified[i] = _purified[i];
+                data.CardEmpowered[i] = _empowered[i];
+            }
+        }
+
+        internal void Restore(Save.RunSaveData data, CardCatalog catalog)
+        {
+            if (catalog == null) return;
+            for (int i = 0; i < data.CardIds.Length; i++)
+            {
+                for (int j = 0; j < catalog.Count; j++)
+                {
+                    var card = catalog.Get(j);
+                    if (card == null || card.Id != data.CardIds[i]) continue;
+                    if (!TryAcquire(card)) break;
+                    if (data.CardPurified[i]) TryPurifyCurse(_count - 1);
+                    if (data.CardEmpowered[i]) TryEmpowerCard(_count - 1);
+                    break;
+                }
+            }
+        }
     }
 }

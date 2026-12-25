@@ -28,6 +28,7 @@ namespace RetroFPS.UI.Menu
 
         private static readonly Color ActiveTabColor = new Color(1f, 0.80f, 0.32f, 1f);
         private static readonly Color InactiveTabColor = new Color(0.84f, 0.82f, 0.78f, 1f);
+        private static readonly Color MutedButtonColor = new Color(0.62f, 0.58f, 0.56f, 0.85f);
         private readonly MetaBountyId[] _bountyOrder = new MetaBountyId[MetaBountyCatalog.Count];
 
         private readonly struct CardLocaleKeys
@@ -46,13 +47,17 @@ namespace RetroFPS.UI.Menu
             new Dictionary<string, CardLocaleKeys>(StringComparer.Ordinal);
 
         [SerializeField] private StringTable strings;
+        [SerializeField] private MenuTheme theme;
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text shardsBalanceText;
         [SerializeField] private Button[] tabButtons;
+        [SerializeField] private Image[] tabBackgrounds;
         [SerializeField] private TMP_Text[] tabLabels;
         [SerializeField] private GameObject[] rowRoots;
+        [SerializeField] private Image[] rowIcons;
         [SerializeField] private Button[] buyButtons;
+        [SerializeField] private Image[] buyBackgrounds;
         [SerializeField] private TMP_Text[] nameTexts;
         [SerializeField] private TMP_Text[] descTexts;
         [SerializeField] private TMP_Text[] costTexts;
@@ -202,6 +207,22 @@ namespace RetroFPS.UI.Menu
 
         private void RefreshTabs(MetaProfileData profile, LanguageSetting language)
         {
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
+            if (tabBackgrounds != null && skin != null)
+            {
+                Sprite activeSprite = skin.ButtonTabActive != null ? skin.ButtonTabActive : skin.ButtonPrimaryHover;
+                Sprite idleSprite = skin.ButtonTabIdle != null ? skin.ButtonTabIdle : skin.ButtonPrimaryIdle;
+                int bgCount = Math.Min(TabKeys.Length, tabBackgrounds.Length);
+                for (int t = 0; t < bgCount; t++)
+                {
+                    Image bg = tabBackgrounds[t];
+                    if (bg == null) continue;
+                    Sprite sprite = t == _activeTab ? activeSprite : idleSprite;
+                    if (sprite != null) bg.sprite = sprite;
+                    bg.color = Color.white;
+                }
+            }
+
             if (tabLabels == null) return;
             int count = Math.Min(TabKeys.Length, tabLabels.Length);
             for (int t = 0; t < count; t++)
@@ -243,6 +264,7 @@ namespace RetroFPS.UI.Menu
 
             int totalCount = MetaUpgradeIds.Count;
             int rowCount = buyButtons != null ? Math.Min(totalCount, buyButtons.Length) : totalCount;
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
 
             for (int i = 0; i < rowCount; i++)
             {
@@ -274,8 +296,11 @@ namespace RetroFPS.UI.Menu
                     }
                 }
 
+                bool canPurchase = profile.CanPurchase(id);
                 if (buyButtons != null && i < buyButtons.Length && buyButtons[i] != null)
-                    buyButtons[i].interactable = profile.CanPurchase(id);
+                    buyButtons[i].interactable = canPurchase;
+
+                ApplyRowSkin(i, skin != null ? skin.GetSkillIcon(0, i) : null, canPurchase);
             }
 
             return rowCount;
@@ -289,6 +314,7 @@ namespace RetroFPS.UI.Menu
 
             string costFmt = strings != null ? strings.Get("meta.cost_format", language) : "{0}";
             string unlockedText = strings != null ? strings.Get("meta.unlocked", language) : "UNLOCKED";
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
 
             for (int i = 0; i < rowCount; i++)
             {
@@ -316,8 +342,11 @@ namespace RetroFPS.UI.Menu
                     }
                 }
 
+                bool canPurchase = !unlocked && profile.CanPurchaseCardUnlock(cardId);
                 if (buyButtons != null && i < buyButtons.Length && buyButtons[i] != null)
-                    buyButtons[i].interactable = !unlocked && profile.CanPurchaseCardUnlock(cardId);
+                    buyButtons[i].interactable = canPurchase;
+
+                ApplyRowSkin(i, skin != null ? skin.GetSkillIcon(1, i) : null, canPurchase);
             }
 
             return rowCount;
@@ -332,6 +361,7 @@ namespace RetroFPS.UI.Menu
             string costFmt = strings != null ? strings.Get("meta.cost_format", language) : "{0}";
             string equippedText = strings != null ? strings.Get("meta.equipped", language) : "EQUIPPED";
             string equipText = strings != null ? strings.Get("meta.equip", language) : "EQUIP";
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
 
             for (int i = 0; i < rowCount; i++)
             {
@@ -359,8 +389,20 @@ namespace RetroFPS.UI.Menu
                     }
                 }
 
+                bool canInteract = unlocked || profile.CanPurchaseRune(rune);
                 if (buyButtons != null && i < buyButtons.Length && buyButtons[i] != null)
-                    buyButtons[i].interactable = unlocked || profile.CanPurchaseRune(rune);
+                    buyButtons[i].interactable = canInteract;
+
+                Sprite icon = null;
+                if (skin != null)
+                {
+                    icon = i < 2
+                        ? skin.IconWeaponCrossbow
+                        : (i < 4 ? skin.IconWeaponBlade : skin.IconWeaponShotgun);
+                    if (icon == null) icon = skin.GetSkillIcon(0, i + 6);
+                }
+
+                ApplyRowSkin(i, icon, canInteract);
             }
 
             return rowCount;
@@ -387,6 +429,7 @@ namespace RetroFPS.UI.Menu
             string rewardFmt = strings != null ? strings.Get("meta.bounty.reward_format", language) : "+{0}";
             string doneText = strings != null ? strings.Get("meta.bounty.done", language) : "DONE";
             string progFmt = strings != null ? strings.Get("meta.bounty.progress_format", language) : "{0}  ({1}/{2})";
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
 
             for (int i = 0; i < rowCount; i++)
             {
@@ -415,9 +458,36 @@ namespace RetroFPS.UI.Menu
 
                 if (buyButtons != null && i < buyButtons.Length && buyButtons[i] != null)
                     buyButtons[i].interactable = false;
+
+                Sprite icon = skin != null ? (completed ? skin.VictoryStar : skin.GetSkillIcon(2, i)) : null;
+                ApplyRowSkin(i, icon, false);
             }
 
             return rowCount;
+        }
+
+        private void ApplyRowSkin(int index, Sprite icon, bool interactable)
+        {
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
+
+            if (rowIcons != null && index < rowIcons.Length && rowIcons[index] != null)
+            {
+                Image rowIcon = rowIcons[index];
+                rowIcon.sprite = icon;
+                rowIcon.enabled = icon != null;
+                rowIcon.color = Color.white;
+            }
+
+            if (buyBackgrounds != null && index < buyBackgrounds.Length && buyBackgrounds[index] != null)
+            {
+                Image buyBg = buyBackgrounds[index];
+                if (skin != null)
+                {
+                    Sprite bgSprite = interactable ? skin.ButtonPrimaryIdle : skin.ButtonSecondaryIdle;
+                    if (bgSprite != null) buyBg.sprite = bgSprite;
+                }
+                buyBg.color = interactable ? Color.white : MutedButtonColor;
+            }
         }
 
         private void UpdateRowVisibility(int activeCount)

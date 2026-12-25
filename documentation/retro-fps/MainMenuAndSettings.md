@@ -129,6 +129,7 @@ flowchart LR
 - Ayrıntı: [[PauseMenu]].
 
 ## İlişkiler (Sinaptik Ağ Bağlantıları)
+- [[UiRedesignAndSkinSystem]] ➔ `skins_and_tabs_settings`
 - [[CoreLoopAndPurgatory]] ➔ `launches_run`
 - [[PauseMenu]] ➔ `shares_settings_panel`
 - [[PlayerSubsystemArchitecture]] ➔ `receives_sensitivity`

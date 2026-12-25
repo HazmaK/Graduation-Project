@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using System.Security;
+using RetroFPS.Save;
 using UnityEngine;
 
 namespace RetroFPS.Meta
@@ -19,68 +19,21 @@ namespace RetroFPS.Meta
         /// <summary>Loads and validates a profile, falling back to defaults for missing or corrupt data.</summary>
         public MetaProfileData Load()
         {
-            MetaProfileData profile = null;
-            try
-            {
-                if (File.Exists(_filePath))
-                    profile = JsonUtility.FromJson<MetaProfileData>(File.ReadAllText(_filePath));
-            }
-            catch (Exception exception) when (IsPersistenceException(exception))
-            {
-                // Missing, unreadable and malformed profiles all recover to a playable default.
-            }
+            SaveFileIO.TryReadWithBackup(_filePath, JsonUtility.FromJson<MetaProfileData>,
+                value => value != null, out MetaProfileData profile);
             if (profile == null) profile = new MetaProfileData();
             profile.EnsureValid();
             return profile;
         }
 
-        /// <summary>Stages JSON beside the destination, then replaces it or copies on unsupported platforms.</summary>
+        /// <summary>Writes a validated profile and retains the previous generation.</summary>
         public void Save(MetaProfileData data)
         {
             if (data == null) throw new ArgumentNullException(nameof(data));
-            string temporaryPath = _filePath + ".tmp";
-            try
-            {
-                data.EnsureValid();
-                string directory = Path.GetDirectoryName(_filePath);
-                if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-                File.WriteAllText(temporaryPath, JsonUtility.ToJson(data, true));
-                if (File.Exists(_filePath))
-                {
-                    try
-                    {
-                        File.Replace(temporaryPath, _filePath, null);
-                    }
-                    catch (Exception exception) when (exception is IOException || exception is NotSupportedException)
-                    {
-                        File.Copy(temporaryPath, _filePath, true);
-                    }
-                }
-                else
-                {
-                    File.Move(temporaryPath, _filePath);
-                }
-            }
-            catch (Exception exception) when (IsPersistenceException(exception))
-            {
-                Debug.LogWarning("Meta profile could not be saved: " + exception.Message);
-            }
-            finally
-            {
-                try
-                {
-                    if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
-                }
-                catch (Exception exception) when (IsPersistenceException(exception))
-                {
-                    // Cleanup failure must not interrupt gameplay or hide the original error.
-                }
-            }
+            data.EnsureValid();
+            if (!SaveFileIO.WriteAtomicWithBackup(_filePath, JsonUtility.ToJson(data, true)))
+                Debug.LogWarning("Meta profile could not be saved: " + _filePath);
         }
-
-        private static bool IsPersistenceException(Exception exception) =>
-            exception is IOException || exception is UnauthorizedAccessException ||
-            exception is ArgumentException || exception is NotSupportedException || exception is SecurityException;
     }
 
     /// <summary>Shared lazy profile access and change notifications for gameplay and menus.</summary>

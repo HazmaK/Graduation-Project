@@ -1,4 +1,5 @@
 using System.Globalization;
+using RetroFPS.Save;
 using RetroFPS.Settings;
 using TMPro;
 using UnityEngine;
@@ -17,8 +18,11 @@ namespace RetroFPS.UI.Menu
         [SerializeField] private CanvasGroup altarGroup;
         [SerializeField] private CanvasGroup dimGroup;
         [SerializeField] private UnityEngine.UI.Selectable[] rootItems;
+        [SerializeField] private UnityEngine.UI.Selectable continueItem;
+        [SerializeField] private TMP_Text continueSummaryLabel;
         [SerializeField] private UnityEngine.UI.Selectable[] settingsItems;
         [SerializeField] private ConfirmDialogView quitDialog;
+        [SerializeField] private ConfirmDialogView newGameDialog;
         [SerializeField] private ConfirmDialogView revertDialog;
         [SerializeField] private SettingsPanelView settingsPanel;
         [SerializeField] private AltarPanelView altarPanel;
@@ -38,6 +42,8 @@ namespace RetroFPS.UI.Menu
         private LanguageSetting cachedLanguage;
         private bool hasLanguage;
         private string turkishVersion, englishVersion;
+        private string turkishContinueSummary, englishContinueSummary;
+        private RunSaveSummary saveSummary;
 
         /// <summary>All activation, pointer and navigation input must respect this gate.</summary>
         public bool InputLocked => machine == null || machine.InputLocked || fader.IsFading;
@@ -53,16 +59,21 @@ namespace RetroFPS.UI.Menu
                 if (machine == null) return null;
                 switch (machine.FocusTarget)
                 {
+                    case MenuFocusTarget.Continue:
+                        if (continueItem != null && continueItem.gameObject.activeSelf) return continueItem;
+                        return rootItems != null && rootItems.Length > 0 ? rootItems[0] : null;
                     case MenuFocusTarget.Start: return rootItems != null && rootItems.Length > 0 ? rootItems[0] : null;
                     case MenuFocusTarget.Settings: return rootItems != null && rootItems.Length > 1 ? rootItems[1] : null;
                     case MenuFocusTarget.Quit: return rootItems != null && rootItems.Length > 2 ? rootItems[2] : null;
                     case MenuFocusTarget.Altar: return rootItems != null && rootItems.Length > 3 ? rootItems[3] : null;
                     case MenuFocusTarget.AltarFirstUpgrade: return altarPanel != null ? altarPanel.DefaultFocus : null;
-                    case MenuFocusTarget.Language: return settingsItems[0];
+                    case MenuFocusTarget.Language:
+                        return settingsPanel != null && settingsPanel.HasTabs ? settingsPanel.GetFirstActiveRow() : settingsItems[0];
                     case MenuFocusTarget.MasterVolume: return settingsPanel.MasterVolumeRow;
                     case MenuFocusTarget.WindowMode: return settingsPanel.WindowModeRow;
                     case MenuFocusTarget.Resolution: return settingsPanel.ResolutionRow;
                     case MenuFocusTarget.No: return quitDialog.Negative;
+                    case MenuFocusTarget.NewGameNo: return newGameDialog != null ? newGameDialog.Negative : null;
                     case MenuFocusTarget.Revert: return revertDialog.Negative;
                     default: return null;
                 }
@@ -86,14 +97,32 @@ namespace RetroFPS.UI.Menu
             Cursor.visible = true;
             Time.timeScale = 1f;
             GameSettings.EnsureInitialized();
+            saveSummary = RunSaveRuntime.PeekSummary();
             machine = new MainMenuStateMachine(GameSettings.Current.ReduceMotion, theme.FirstLoadSeconds, theme.PressSeconds,
-                string.IsNullOrEmpty(gameplaySceneName) ? "TestLevel_Gauntlet" : gameplaySceneName);
-            groups = new[] { rootGroup, settingsGroup, quitDialog.Group, revertDialog.Group, dimGroup, altarGroup };
+                string.IsNullOrEmpty(gameplaySceneName) ? "TestLevel_Gauntlet" : gameplaySceneName,
+                saveSummary.HasSave, saveSummary.SceneName);
+            groups = new[]
+            {
+                rootGroup,
+                settingsGroup,
+                quitDialog.Group,
+                revertDialog.Group,
+                dimGroup,
+                altarGroup,
+                newGameDialog != null ? newGameDialog.Group : null
+            };
             alphaFrom = new float[groups.Length];
             alphaTo = new float[groups.Length];
             visuals = rootGroup.transform.root.GetComponentsInChildren<MenuFocusVisual>(true);
             for (int i = 0; i < visuals.Length; i++) visuals[i].Bind(this);
             settingsPanel.Bind(this);
+            if (continueItem != null)
+            {
+                continueItem.gameObject.SetActive(saveSummary.HasSave);
+                UnityEngine.UI.Button continueButton = continueItem.GetComponent<UnityEngine.UI.Button>();
+                if (continueButton != null) continueButton.onClick.AddListener(ContinueRun);
+            }
+            RefreshRootNavigation(saveSummary.HasSave);
             rootItems[0].GetComponent<UnityEngine.UI.Button>().onClick.AddListener(StartRun);
             rootItems[1].GetComponent<UnityEngine.UI.Button>().onClick.AddListener(OpenSettings);
             rootItems[2].GetComponent<UnityEngine.UI.Button>().onClick.AddListener(OpenQuit);
@@ -103,6 +132,11 @@ namespace RetroFPS.UI.Menu
             settingsItems[settingsItems.Length - 1].GetComponent<UnityEngine.UI.Button>().onClick.AddListener(Back);
             quitDialog.Affirmative.onClick.AddListener(ConfirmQuit);
             quitDialog.Negative.onClick.AddListener(Back);
+            if (newGameDialog != null)
+            {
+                newGameDialog.Affirmative.onClick.AddListener(ConfirmNewGame);
+                newGameDialog.Negative.onClick.AddListener(Back);
+            }
             revertDialog.Affirmative.onClick.AddListener(KeepDisplay);
             revertDialog.Negative.onClick.AddListener(RevertDisplay);
             machine.DisplayResolved += settingsPanel.ResolveDisplay;
@@ -142,6 +176,8 @@ namespace RetroFPS.UI.Menu
             hasLanguage = true;
             loadError.text = strings.Get("menu.load_error", data.Language);
             versionLabel.text = data.Language == LanguageSetting.Turkish ? turkishVersion : englishVersion;
+            if (continueSummaryLabel != null)
+                continueSummaryLabel.text = data.Language == LanguageSetting.Turkish ? turkishContinueSummary : englishContinueSummary;
         }
         private void PrewarmLabels()
         {
@@ -152,6 +188,27 @@ namespace RetroFPS.UI.Menu
                 : string.Format(CultureInfo.InvariantCulture, strings.Get("menu.version_format", LanguageSetting.English), version);
             Warm(versionLabel, turkishVersion, englishVersion);
             Warm(loadError, strings.Get("menu.load_error", LanguageSetting.Turkish), strings.Get("menu.load_error", LanguageSetting.English));
+            if (saveSummary.HasSave && continueSummaryLabel != null)
+            {
+                turkishContinueSummary = FormatContinueSummary(saveSummary, LanguageSetting.Turkish);
+                englishContinueSummary = FormatContinueSummary(saveSummary, LanguageSetting.English);
+                Warm(continueSummaryLabel, turkishContinueSummary, englishContinueSummary);
+            }
+            else
+            {
+                turkishContinueSummary = string.Empty;
+                englishContinueSummary = string.Empty;
+            }
+        }
+        private string FormatContinueSummary(RunSaveSummary summary, LanguageSetting language)
+        {
+            int totalSeconds = Mathf.Max(0, Mathf.FloorToInt(summary.ElapsedSeconds));
+            int minutes = totalSeconds / 60;
+            int seconds = totalSeconds % 60;
+            string elapsed = string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}", minutes, seconds);
+            string formatted = string.Format(CultureInfo.InvariantCulture,
+                strings.Get("menu.continue_summary_format", language), summary.FloorNumber, summary.CardCount, elapsed);
+            return summary.IsInAraf ? formatted + " \u2022 ARAF" : formatted;
         }
         private static void Warm(TMP_Text label, string tr, string en)
         {
@@ -191,23 +248,31 @@ namespace RetroFPS.UI.Menu
             if (shownState == MainMenuState.Altar && altarPanel != null) altarPanel.Open();
             if (previous == MainMenuState.Settings && shownState == MainMenuState.Root) GameSettings.Save();
             bool root = shownState == MainMenuState.Root || shownState == MainMenuState.FirstLoad
-                || shownState == MainMenuState.Loading || shownState == MainMenuState.QuitConfirm;
+                || shownState == MainMenuState.Loading || shownState == MainMenuState.QuitConfirm
+                || shownState == MainMenuState.NewGameConfirm;
+            bool isDialog = shownState == MainMenuState.QuitConfirm || shownState == MainMenuState.RevertPrompt
+                || shownState == MainMenuState.NewGameConfirm;
             alphaTo[0] = root ? 1f : 0f;
             alphaTo[1] = shownState == MainMenuState.Settings || shownState == MainMenuState.RevertPrompt ? 1f : 0f;
             alphaTo[2] = shownState == MainMenuState.QuitConfirm ? 1f : 0f;
             alphaTo[3] = shownState == MainMenuState.RevertPrompt ? 1f : 0f;
-            alphaTo[4] = alphaTo[2] + alphaTo[3];
             alphaTo[5] = shownState == MainMenuState.Altar ? 1f : 0f;
+            alphaTo[6] = shownState == MainMenuState.NewGameConfirm ? 1f : 0f;
+            alphaTo[4] = alphaTo[2] + alphaTo[3] + alphaTo[6];
             for (int i = 0; i < groups.Length; i++) if (groups[i] != null) alphaFrom[i] = groups[i].alpha;
             panelTween.Start(MenuTween.ResolveDuration(
-                shownState == MainMenuState.QuitConfirm || shownState == MainMenuState.RevertPrompt
-                    ? theme.DialogSeconds : theme.PanelSeconds, GameSettings.Current.ReduceMotion, false), MenuEase.EaseInOut);
+                isDialog ? theme.DialogSeconds : theme.PanelSeconds, GameSettings.Current.ReduceMotion, false), MenuEase.EaseInOut);
             loadError.gameObject.SetActive(machine.HasLoadError);
             ApplyInputGate();
             eventSystem.SetSelectedGameObject(null);
             UnityEngine.UI.Selectable target = DefaultFocus;
-            if (target != null) eventSystem.SetSelectedGameObject(target.gameObject);
-            if (shownState == MainMenuState.QuitConfirm || shownState == MainMenuState.RevertPrompt)
+            if (target != null)
+            {
+                if (shownState == MainMenuState.Settings && settingsPanel != null)
+                    settingsPanel.SelectTabFor(target);
+                eventSystem.SetSelectedGameObject(target.gameObject);
+            }
+            if (isDialog)
                 MenuEvents.RaiseUiAudio(UiAudioEventType.DialogOpen);
         }
 
@@ -218,8 +283,11 @@ namespace RetroFPS.UI.Menu
             SetInput(settingsGroup, open && machine.State == MainMenuState.Settings);
             if (altarGroup != null) SetInput(altarGroup, open && machine.State == MainMenuState.Altar);
             SetInput(quitDialog.Group, open && machine.State == MainMenuState.QuitConfirm);
+            if (newGameDialog != null) SetInput(newGameDialog.Group, open && machine.State == MainMenuState.NewGameConfirm);
             SetInput(revertDialog.Group, open && machine.State == MainMenuState.RevertPrompt);
-            dimGroup.blocksRaycasts = machine.State == MainMenuState.QuitConfirm || machine.State == MainMenuState.RevertPrompt;
+            dimGroup.blocksRaycasts = machine.State == MainMenuState.QuitConfirm
+                || machine.State == MainMenuState.RevertPrompt
+                || machine.State == MainMenuState.NewGameConfirm;
             eventSystem.sendNavigationEvents = open;
             fader.BlockInput(!open);
         }
@@ -236,7 +304,70 @@ namespace RetroFPS.UI.Menu
                 if (visuals[i].gameObject == selected) { visuals[i].Press(); break; }
             ApplyInputGate();
         }
-        private void StartRun() { if (!InputLocked) PressSelected(machine.Start()); }
+        private void RefreshRootNavigation(bool includeContinue)
+        {
+            int count = 0;
+            bool hasContinue = includeContinue && continueItem != null && continueItem.gameObject.activeSelf;
+            if (hasContinue) count++;
+            if (rootItems != null)
+            {
+                for (int i = 0; i < rootItems.Length; i++)
+                    if (rootItems[i] != null && rootItems[i].gameObject.activeSelf) count++;
+            }
+            if (count <= 1) return;
+            var active = new UnityEngine.UI.Selectable[count];
+            int idx = 0;
+            if (hasContinue) active[idx++] = continueItem;
+            if (rootItems != null)
+            {
+                for (int i = 0; i < rootItems.Length; i++)
+                    if (rootItems[i] != null && rootItems[i].gameObject.activeSelf) active[idx++] = rootItems[i];
+            }
+            for (int i = 0; i < count; i++)
+            {
+                UnityEngine.UI.Navigation nav = active[i].navigation;
+                nav.mode = UnityEngine.UI.Navigation.Mode.Explicit;
+                nav.selectOnUp = active[(i + count - 1) % count];
+                nav.selectOnDown = active[(i + 1) % count];
+                active[i].navigation = nav;
+            }
+        }
+        private void ContinueRun()
+        {
+            if (InputLocked) return;
+            RunSaveData save = RunSaveRuntime.Load();
+            if (save == null)
+            {
+                machine.ClearActiveSave();
+                if (continueItem != null) continueItem.gameObject.SetActive(false);
+                RefreshRootNavigation(false);
+                if (rootItems != null && rootItems.Length > 0 && rootItems[0] != null)
+                    eventSystem.SetSelectedGameObject(rootItems[0].gameObject);
+                return;
+            }
+            RunSaveRuntime.SetPendingResume(save);
+            PressSelected(machine.Continue());
+        }
+        private void ConfirmNewGame()
+        {
+            if (InputLocked) return;
+            RunSaveRuntime.Delete();
+            if (continueItem != null) continueItem.gameObject.SetActive(false);
+            RefreshRootNavigation(false);
+            PressSelected(machine.ConfirmNewGame());
+        }
+        private void StartRun()
+        {
+            if (InputLocked) return;
+            if (machine.HasActiveSave && newGameDialog == null)
+            {
+                RunSaveRuntime.Delete();
+                machine.ClearActiveSave();
+                if (continueItem != null) continueItem.gameObject.SetActive(false);
+                RefreshRootNavigation(false);
+            }
+            PressSelected(machine.Start());
+        }
         private void OpenAltar() { if (!InputLocked) PressSelected(machine.OpenAltar()); }
         private void OpenSettings() { if (!InputLocked) PressSelected(machine.OpenSettings()); }
         private void OpenQuit() { if (!InputLocked) PressSelected(machine.OpenQuitConfirm()); }
@@ -259,13 +390,25 @@ namespace RetroFPS.UI.Menu
             if (candidate == null) return null;
             if (machine.State == MainMenuState.QuitConfirm)
                 return MatchDialog(quitDialog, candidate);
+            if (machine.State == MainMenuState.NewGameConfirm)
+                return newGameDialog != null ? MatchDialog(newGameDialog, candidate) : null;
             if (machine.State == MainMenuState.RevertPrompt)
                 return MatchDialog(revertDialog, candidate);
             if (machine.State == MainMenuState.Altar)
                 return altarPanel != null ? altarPanel.FindActive(candidate) : null;
+            if (machine.State == MainMenuState.Root && continueItem != null
+                && continueItem.gameObject == candidate
+                && continueItem.gameObject.activeInHierarchy
+                && continueItem.IsInteractable())
+                return continueItem;
+            if (machine.State == MainMenuState.Settings && settingsPanel != null)
+            {
+                UnityEngine.UI.Selectable tab = settingsPanel.FindActiveTab(candidate);
+                if (tab != null) return tab;
+            }
             UnityEngine.UI.Selectable[] items = machine.State == MainMenuState.Settings ? settingsItems : rootItems;
             for (int i = 0; i < items.Length; i++)
-                if (items[i].gameObject == candidate && items[i].IsInteractable()) return items[i];
+                if (items[i].gameObject == candidate && items[i].gameObject.activeInHierarchy && items[i].IsInteractable()) return items[i];
             return null;
         }
         private static UnityEngine.UI.Selectable MatchDialog(ConfirmDialogView dialog, GameObject candidate)

@@ -46,6 +46,7 @@ tags:
 - **Ana Menü ve Ayarlar:** [[MainMenuAndSettings]]
 - **Savaş HUD'u:** [[CombatHudArchitecture]]
 - **Oyun İçi Duraklatma:** [[PauseMenu]]
+- **Dengeli Gotik UI & Değiştirilebilir Skin Sistemi:** [[UiRedesignAndSkinSystem]]
 
 ## İlişkiler (Sinaptik Ağ Bağlantıları)
 - [[START_HERE_AI_CONSTITUTION]] ➔ `governs_architecture`

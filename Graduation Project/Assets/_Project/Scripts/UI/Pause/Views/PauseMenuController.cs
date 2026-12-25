@@ -61,7 +61,8 @@ namespace RetroFPS.Pause
                     case MenuFocusTarget.NewRun: return rootItems[1];
                     case MenuFocusTarget.Settings: return rootItems[2];
                     case MenuFocusTarget.Quit: return rootItems[3];
-                    case MenuFocusTarget.Language: return settingsItems[0];
+                    case MenuFocusTarget.Language:
+                        return settingsPanel != null && settingsPanel.HasTabs ? settingsPanel.GetFirstActiveRow() : settingsItems[0];
                     case MenuFocusTarget.WindowMode: return settingsPanel.WindowModeRow;
                     case MenuFocusTarget.Resolution: return settingsPanel.ResolutionRow;
                     case MenuFocusTarget.No: return mainMenuDialog.Negative;
@@ -321,6 +322,8 @@ namespace RetroFPS.Pause
             if (!needsFocus || eventSystem == null) return;
             UnityEngine.UI.Selectable target = DefaultFocus;
             if (target == null) return;
+            if (State == PauseMenuState.Settings && settingsPanel != null)
+                settingsPanel.SelectTabFor(target);
             eventSystem.SetSelectedGameObject(target.gameObject, focusEvent);
             needsFocus = eventSystem.currentSelectedGameObject != target.gameObject;
         }
@@ -330,9 +333,14 @@ namespace RetroFPS.Pause
             if (candidate == null || State == PauseMenuState.Closed || State == PauseMenuState.Leaving) return null;
             if (IsSceneLeaveConfirm) return Match(mainMenuDialog, candidate);
             if (State == PauseMenuState.RevertPrompt) return Match(revertDialog, candidate);
+            if (State == PauseMenuState.Settings && settingsPanel != null)
+            {
+                UnityEngine.UI.Selectable tab = settingsPanel.FindActiveTab(candidate);
+                if (tab != null) return tab;
+            }
             UnityEngine.UI.Selectable[] items = State == PauseMenuState.Settings ? settingsItems : rootItems;
             for (int i = 0; i < items.Length; i++)
-                if (items[i].gameObject == candidate && items[i].IsInteractable()) return items[i];
+                if (items[i].gameObject == candidate && items[i].gameObject.activeInHierarchy && items[i].IsInteractable()) return items[i];
             return null;
         }
         private static UnityEngine.UI.Selectable Match(ConfirmDialogView dialog, GameObject candidate)

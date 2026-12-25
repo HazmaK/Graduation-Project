@@ -18,6 +18,11 @@ namespace RetroFPS.UI.Menu
         [SerializeField] private UnityEngine.UI.Image sliderFill;
         [SerializeField] private Sprite pressedSigil;
         [SerializeField] private UnityEngine.UI.Shadow pressShadow;
+        [SerializeField] private UnityEngine.UI.Image buttonFrame;
+        [SerializeField] private Sprite idleSprite;
+        [SerializeField] private Sprite hoverSprite;
+        [SerializeField] private Sprite pressedSprite;
+        [SerializeField] private bool hideSigilWhenFramed = true;
         private IMenuInputContext controller;
         private readonly MenuTween tween = new MenuTween();
         private Vector2 labelPosition;
@@ -31,16 +36,45 @@ namespace RetroFPS.UI.Menu
 
         private void Awake()
         {
-            if (label == null || sigil == null || underline == null) return;
+            if (label == null) return;
+            if (buttonFrame == null && (sigil == null || underline == null)) return;
             labelPosition = label.rectTransform.anchoredPosition;
             scale = Vector3.one;
-            normalSigil = sigil.sprite;
-            normalUnderline = underline.sprite;
+            normalSigil = sigil != null ? sigil.sprite : null;
+            normalUnderline = underline != null ? underline.sprite : null;
             Paint(false);
+        }
+
+        private void OnDisable()
+        {
+            if (label == null) return;
+            Paint(false);
+            scale = Vector3.one;
+            label.rectTransform.localScale = scale;
         }
 
         /// <summary>Injects the active menu's input gate once at startup.</summary>
         public void Bind(IMenuInputContext owner) => controller = owner;
+
+        /// <summary>Assigns framed button state sprites and refreshes the current visual state.</summary>
+        public void SetButtonSprites(Sprite idle, Sprite hover, Sprite pressed)
+        {
+            idleSprite = idle;
+            hoverSprite = hover;
+            pressedSprite = pressed;
+            if (label != null && theme != null)
+            {
+                Paint(focused);
+            }
+            else if (buttonFrame != null)
+            {
+                Sprite target = focused
+                    ? (hoverSprite != null ? hoverSprite : idleSprite)
+                    : idleSprite;
+                if (target != null) buttonFrame.sprite = target;
+                buttonFrame.color = Color.white;
+            }
+        }
 
         /// <inheritdoc/>
         public void OnSelect(BaseEventData eventData)
@@ -71,45 +105,91 @@ namespace RetroFPS.UI.Menu
         /// <summary>Shows the fixed 80 ms confirmation feedback without a scale pulse.</summary>
         public void Press()
         {
+            if (theme == null) return;
             pressRemaining = theme.PressSeconds;
             Vector2 position = labelPosition;
             if (!GameSettings.Current.ReduceMotion) position.y -= theme.PressedOffset;
-            label.rectTransform.anchoredPosition = position;
-            sigil.sprite = pressedSigil;
-            sigil.color = Color.white;
-            underline.sprite = null;
-            underline.color = theme.Accent;
+            if (label != null) label.rectTransform.anchoredPosition = position;
+            if (buttonFrame != null)
+            {
+                Sprite target = pressedSprite != null ? pressedSprite : (hoverSprite != null ? hoverSprite : idleSprite);
+                if (target != null) buttonFrame.sprite = target;
+                buttonFrame.color = Color.white;
+            }
+            bool updateSigil = buttonFrame == null || !hideSigilWhenFramed;
+            if (updateSigil && sigil != null)
+            {
+                sigil.sprite = pressedSigil;
+                sigil.color = Color.white;
+            }
+            if (updateSigil && underline != null)
+            {
+                underline.sprite = null;
+                underline.color = theme.Accent;
+            }
             if (pressShadow != null) pressShadow.enabled = true;
         }
 
         private void Paint(bool selected)
         {
             focused = selected;
-            sigil.enabled = selected;
-            underline.enabled = selected;
+            if (buttonFrame != null)
+            {
+                Sprite target = selected
+                    ? (hoverSprite != null ? hoverSprite : idleSprite)
+                    : idleSprite;
+                if (target != null) buttonFrame.sprite = target;
+                buttonFrame.color = Color.white;
+                bool showSigil = !hideSigilWhenFramed && selected;
+                if (sigil != null) sigil.enabled = showSigil;
+                if (underline != null) underline.enabled = showSigil;
+            }
+            else
+            {
+                if (sigil != null) sigil.enabled = selected;
+                if (underline != null) underline.enabled = selected;
+            }
             if (rowBand != null) rowBand.enabled = selected;
-            label.color = selected ? theme.Focus : theme.Text;
-            label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
-            if (sliderFill != null) sliderFill.color = selected ? theme.Accent : theme.TextDim;
-            fromScale = label.rectTransform.localScale.x;
-            toScale = selected && !GameSettings.Current.ReduceMotion ? theme.FocusScale : 1f;
-            tween.Start(MenuTween.ResolveDuration(theme.FocusSeconds, GameSettings.Current.ReduceMotion, false));
+            if (label != null && theme != null)
+            {
+                label.color = selected ? theme.Focus : theme.Text;
+                label.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+                fromScale = label.rectTransform.localScale.x;
+                toScale = selected && !GameSettings.Current.ReduceMotion ? theme.FocusScale : 1f;
+                tween.Start(MenuTween.ResolveDuration(theme.FocusSeconds, GameSettings.Current.ReduceMotion, false));
+            }
+            if (sliderFill != null && theme != null) sliderFill.color = selected ? theme.Accent : theme.TextDim;
             if (!selected) ResetPress();
         }
 
         private void ResetPress()
         {
             pressRemaining = 0f;
-            label.rectTransform.anchoredPosition = labelPosition;
-            sigil.color = Color.white; // The generated seal already carries its bone outline and crimson core.
-            underline.color = Color.white;
-            sigil.sprite = normalSigil;
-            underline.sprite = normalUnderline;
+            if (label != null) label.rectTransform.anchoredPosition = labelPosition;
+            if (buttonFrame != null)
+            {
+                Sprite target = focused
+                    ? (hoverSprite != null ? hoverSprite : idleSprite)
+                    : idleSprite;
+                if (target != null) buttonFrame.sprite = target;
+                buttonFrame.color = Color.white;
+            }
+            if (sigil != null)
+            {
+                sigil.color = Color.white; // The generated seal already carries its bone outline and crimson core.
+                sigil.sprite = normalSigil;
+            }
+            if (underline != null)
+            {
+                underline.color = Color.white;
+                underline.sprite = normalUnderline;
+            }
             if (pressShadow != null) pressShadow.enabled = false;
         }
 
         private void Update()
         {
+            if (label == null) return;
             if (GameSettings.Current.ReduceMotion)
             {
                 label.rectTransform.anchoredPosition = labelPosition;
@@ -122,7 +202,8 @@ namespace RetroFPS.UI.Menu
                 scale.x = scale.y = scale.z = Mathf.LerpUnclamped(fromScale, toScale, tween.Value);
                 label.rectTransform.localScale = scale;
             }
-            if (focused) underline.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, label.preferredWidth);
+            if (focused && underline != null && underline.enabled)
+                underline.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, label.preferredWidth);
             if (pressRemaining <= 0f) return;
             pressRemaining -= Time.unscaledDeltaTime;
             if (pressRemaining <= 0f) ResetPress();

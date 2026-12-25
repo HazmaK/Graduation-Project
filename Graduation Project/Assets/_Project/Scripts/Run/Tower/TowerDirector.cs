@@ -32,6 +32,9 @@ namespace RetroFPS.Run.Tower
         [SerializeField] private bool regenerateOnFloorContinue = true;
         [SerializeField] private bool logGeneration = true;
 
+        /// <summary>Card definitions used by this tower's reward altars.</summary>
+        public CardCatalog CardCatalog => cardCatalog;
+
         private TowerFloorLayout _currentLayout;
         private Transform _playerSpawn;
 

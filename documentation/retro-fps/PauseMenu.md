@@ -109,6 +109,7 @@ flowchart LR
 - **Araf geçişi ve true death:** Bilerek engellidir. "Pause anywhere" hedefi tam olarak değil, kısmen karşılanmıştır.
 
 ## İlişkiler (Sinaptik Ağ Bağlantıları)
+- [[UiRedesignAndSkinSystem]] ➔ `skins_pause_menu`
 - [[ProjectOverview]] ➔ `features_ui` *(gelen)*
 - [[MainMenuAndSettings]] ➔ `shares_settings_panel`
 - [[CombatHudArchitecture]] ➔ `pauses_hud_clocks`

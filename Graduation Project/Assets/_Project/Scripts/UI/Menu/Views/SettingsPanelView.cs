@@ -2,6 +2,8 @@ using System.Globalization;
 using RetroFPS.Settings;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 namespace RetroFPS.UI.Menu
 {
@@ -27,6 +29,19 @@ namespace RetroFPS.UI.Menu
         [SerializeField] private TMP_Text brightnessValue;
         [SerializeField] private MenuSlider screenEffects;
         [SerializeField] private TMP_Text screenEffectsValue;
+        [SerializeField] private MenuTheme theme;
+        [SerializeField] private UnityEngine.UI.Button[] tabButtons;
+        [SerializeField] private UnityEngine.UI.Image[] tabBackgrounds;
+        [SerializeField] private TMP_Text[] tabLabels;
+        [SerializeField] private int[] rowTabs;
+        /// <summary>Currently active settings tab index.</summary>
+        public int ActiveTab => activeTab;
+        /// <summary>Total number of configured settings tabs.</summary>
+        public int TabCount => tabButtons != null ? tabButtons.Length : 0;
+        /// <summary>Configured tab buttons array.</summary>
+        public UnityEngine.UI.Button[] TabButtons => tabButtons;
+        /// <summary>Whether three or more tabs are wired for tabbed settings presentation.</summary>
+        public bool HasTabs => tabButtons != null && tabButtons.Length >= 3;
         /// <summary>Master volume row, the audio focus anchor.</summary>
         public UnityEngine.UI.Selectable MasterVolumeRow => sliders[0];
         /// <summary>Window mode row, the display prompt focus anchor.</summary>
@@ -48,6 +63,11 @@ namespace RetroFPS.UI.Menu
         private string[] modeStrings;
         private string[] motionStrings;
         private readonly string[] languageStrings = { "Türkçe", "English" };
+        private static readonly int[] DefaultRowTabs = { 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2 };
+        private static readonly Color DefaultTabActiveColor = new Color32(242, 184, 75, 255);
+        private static readonly Color DefaultTabInactiveColor = new Color32(160, 150, 132, 255);
+        private readonly UnityEngine.UI.Selectable[] navBuffer = new UnityEngine.UI.Selectable[16];
+        private int activeTab;
         private static readonly DifficultySetting[] DifficultyOrder =
         {
             DifficultySetting.SuperEasy,
@@ -81,6 +101,13 @@ namespace RetroFPS.UI.Menu
             if (brightness != null) brightness.onValueChanged.AddListener(BrightnessChanged);
             if (screenEffects != null) screenEffects.onValueChanged.AddListener(ScreenEffectsChanged);
             if (difficulty != null) difficulty.Changed += DifficultyChanged;
+            if (tabButtons != null)
+            {
+                if (tabButtons.Length > 0 && tabButtons[0] != null) tabButtons[0].onClick.AddListener(SelectTab0);
+                if (tabButtons.Length > 1 && tabButtons[1] != null) tabButtons[1].onClick.AddListener(SelectTab1);
+                if (tabButtons.Length > 2 && tabButtons[2] != null) tabButtons[2].onClick.AddListener(SelectTab2);
+            }
+            if (HasTabs) SelectTab(0, moveFocus: false);
         }
 
         private void PrewarmLanguageCaches()
@@ -164,13 +191,164 @@ namespace RetroFPS.UI.Menu
             if (brightness != null) brightness.onValueChanged.RemoveListener(BrightnessChanged);
             if (screenEffects != null) screenEffects.onValueChanged.RemoveListener(ScreenEffectsChanged);
             if (difficulty != null) difficulty.Changed -= DifficultyChanged;
+            if (tabButtons != null)
+            {
+                if (tabButtons.Length > 0 && tabButtons[0] != null) tabButtons[0].onClick.RemoveListener(SelectTab0);
+                if (tabButtons.Length > 1 && tabButtons[1] != null) tabButtons[1].onClick.RemoveListener(SelectTab1);
+                if (tabButtons.Length > 2 && tabButtons[2] != null) tabButtons[2].onClick.RemoveListener(SelectTab2);
+            }
         }
 
         /// <summary>Injects the controller gate without coupling the settings service to UI.</summary>
         public void Bind(ISettingsPanelHost owner) => controller = owner;
 
         /// <summary>Reads the current live snapshot using cached display options.</summary>
-        public void Open() => Refresh(service.Current);
+        public void Open()
+        {
+            Refresh(service.Current);
+            if (HasTabs) SelectTab(activeTab, moveFocus: false);
+        }
+
+        /// <summary>Activates the requested tab, updates tab visuals, and rebuilds Up/Down navigation.</summary>
+        public void SelectTab(int tabIndex, bool moveFocus = false)
+        {
+            if (!HasTabs) return;
+            activeTab = Mathf.Clamp(tabIndex, 0, tabButtons.Length - 1);
+
+            int navCount = 0;
+            if (orderedSelectables != null && orderedSelectables.Length > 0)
+            {
+                int backIndex = orderedSelectables.Length - 1;
+                for (int i = 0; i < backIndex; i++)
+                {
+                    UnityEngine.UI.Selectable row = orderedSelectables[i];
+                    if (row == null) continue;
+                    bool matches = ResolveRowTab(i, row) == activeTab;
+                    if (row.gameObject.activeSelf != matches) row.gameObject.SetActive(matches);
+                    if (matches && navCount < navBuffer.Length - 1) navBuffer[navCount++] = row;
+                }
+
+                UnityEngine.UI.Selectable back = orderedSelectables[backIndex];
+                if (back != null)
+                {
+                    if (!back.gameObject.activeSelf) back.gameObject.SetActive(true);
+                    if (navCount < navBuffer.Length) navBuffer[navCount++] = back;
+                }
+
+                for (int i = 0; i < navCount; i++)
+                {
+                    UnityEngine.UI.Navigation nav = navBuffer[i].navigation;
+                    nav.mode = UnityEngine.UI.Navigation.Mode.Explicit;
+                    nav.selectOnUp = navBuffer[(i + navCount - 1) % navCount];
+                    nav.selectOnDown = navBuffer[(i + 1) % navCount];
+                    navBuffer[i].navigation = nav;
+                }
+            }
+
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
+            Color activeLabelColor = theme != null ? theme.GoldAccent : DefaultTabActiveColor;
+            Color inactiveLabelColor = theme != null ? theme.TextDim : DefaultTabInactiveColor;
+            for (int i = 0; i < tabButtons.Length; i++)
+            {
+                bool isActive = i == activeTab;
+                if (tabBackgrounds != null && i < tabBackgrounds.Length && tabBackgrounds[i] != null)
+                {
+                    if (skin != null)
+                    {
+                        Sprite targetSprite = isActive ? skin.ButtonTabActive : skin.ButtonTabIdle;
+                        if (targetSprite != null) tabBackgrounds[i].sprite = targetSprite;
+                    }
+                    tabBackgrounds[i].color = Color.white;
+                }
+                if (tabLabels != null && i < tabLabels.Length && tabLabels[i] != null)
+                {
+                    tabLabels[i].color = isActive ? activeLabelColor : inactiveLabelColor;
+                    tabLabels[i].fontStyle = isActive ? FontStyles.Bold : FontStyles.Normal;
+                }
+            }
+
+            if (moveFocus && EventSystem.current != null && navCount > 0 && navBuffer[0] != null)
+            {
+                EventSystem.current.SetSelectedGameObject(navBuffer[0].gameObject);
+                MenuEvents.RaiseUiAudio(UiAudioEventType.Focus);
+            }
+        }
+
+        /// <summary>Returns the tab index owning <paramref name="target"/>, or -1 for Back or unknown.</summary>
+        public int GetTabFor(UnityEngine.UI.Selectable target)
+        {
+            if (target == null || orderedSelectables == null || orderedSelectables.Length <= 1) return -1;
+            int lastIndex = orderedSelectables.Length - 1;
+            for (int i = 0; i < lastIndex; i++)
+            {
+                if (orderedSelectables[i] == target) return ResolveRowTab(i, target);
+            }
+            return -1;
+        }
+
+        /// <summary>Switches to the tab owning <paramref name="target"/> without changing focus.</summary>
+        public void SelectTabFor(UnityEngine.UI.Selectable target)
+        {
+            if (!HasTabs || target == null) return;
+            int tab = GetTabFor(target);
+            if (tab >= 0 && tab != activeTab) SelectTab(tab, moveFocus: false);
+        }
+
+        /// <summary>Returns the first active interactable row on the current tab, falling back to Back.</summary>
+        public UnityEngine.UI.Selectable GetFirstActiveRow()
+        {
+            if (orderedSelectables == null || orderedSelectables.Length == 0) return null;
+            for (int i = 0; i < orderedSelectables.Length; i++)
+            {
+                UnityEngine.UI.Selectable row = orderedSelectables[i];
+                if (row != null && row.gameObject.activeSelf && row.IsInteractable()) return row;
+            }
+            return orderedSelectables[0];
+        }
+
+        /// <summary>Matches an active interactable settings tab button so focus traps permit tab clicks.</summary>
+        public UnityEngine.UI.Selectable FindActiveTab(GameObject candidate)
+        {
+            if (candidate == null || tabButtons == null) return null;
+            for (int i = 0; i < tabButtons.Length; i++)
+            {
+                UnityEngine.UI.Button tab = tabButtons[i];
+                if (tab != null && tab.gameObject == candidate && tab.gameObject.activeInHierarchy && tab.IsInteractable())
+                    return tab;
+            }
+            return null;
+        }
+
+        private void Update()
+        {
+            if (!HasTabs || !CanEdit || group == null || !group.interactable) return;
+            Keyboard kb = Keyboard.current;
+            Gamepad pad = Gamepad.current;
+            int delta = 0;
+            if ((kb != null && kb.qKey.wasPressedThisFrame) || (pad != null && pad.leftShoulder.wasPressedThisFrame))
+                delta = -1;
+            else if ((kb != null && kb.eKey.wasPressedThisFrame) || (pad != null && pad.rightShoulder.wasPressedThisFrame))
+                delta = 1;
+            if (delta == 0) return;
+            SelectTab((activeTab + delta + tabButtons.Length) % tabButtons.Length, moveFocus: true);
+        }
+
+        private void SelectTab0() => SelectTab(0, moveFocus: true);
+        private void SelectTab1() => SelectTab(1, moveFocus: true);
+        private void SelectTab2() => SelectTab(2, moveFocus: true);
+
+        private int ResolveRowTab(int rowIndex, UnityEngine.UI.Selectable row)
+        {
+            if (rowTabs != null && (uint)rowIndex < (uint)rowTabs.Length) return rowTabs[rowIndex];
+            if (row == language || row == difficulty || (sliders != null && sliders.Length > 4 && row == sliders[4]))
+                return 0;
+            if (sliders != null && sliders.Length >= 4 && (row == sliders[0] || row == sliders[1] || row == sliders[2] || row == sliders[3]))
+                return 1;
+            if (row == windowMode || row == resolution || row == reduceMotion || row == postProcessing
+                || row == brightness || row == screenEffects)
+                return 2;
+            return (uint)rowIndex < (uint)DefaultRowTabs.Length ? DefaultRowTabs[rowIndex] : 0;
+        }
 
         private void RefreshResolutionOptions()
         {

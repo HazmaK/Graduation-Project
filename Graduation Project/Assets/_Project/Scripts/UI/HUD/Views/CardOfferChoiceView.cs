@@ -10,11 +10,17 @@ namespace RetroFPS.UI.HUD
     {
         [SerializeField] private TMP_Text nameText, boonText, curseText, flavorText, rarityText, archetypeText, setPreviewText;
         [SerializeField] private UnityEngine.UI.Image frame, rarityBorder;
+        [SerializeField] private RectTransform tarotPivot;
+        [SerializeField] private GameObject cardArtBackdrop;
+        [SerializeField] private UnityEngine.UI.Image cardBodyImage, cardArtImage, archetypeGemImage;
+        [SerializeField] private CanvasGroup faceContentGroup;
+        [SerializeField] private bool archetypeOnParchment;
         [SerializeField] private UnityEngine.UI.Button button;
         [SerializeField] private CanvasGroup canvasGroup;
-        [SerializeField] private Color commonColor = new Color(0.63f, 0.59f, 0.52f, 1f);
-        [SerializeField] private Color rareColor = new Color(0.58f, 0.30f, 0.78f, 1f);
-        [SerializeField] private Color relicColor = new Color(1.00f, 0.80f, 0.32f, 1f);
+        [SerializeField] private Color commonColor = new Color(0.84f, 0.80f, 0.72f, 1f);
+        [SerializeField] private Color rareColor = new Color(0.80f, 0.58f, 1.00f, 1f);
+        [SerializeField] private Color relicColor = new Color(1.00f, 0.83f, 0.34f, 1f);
+        private static readonly Color ParchmentInkColor = new Color(0.11f, 0.06f, 0.05f, 1f);
         private CardOfferView owner;
         private int index;
         private bool bound;
@@ -30,6 +36,11 @@ namespace RetroFPS.UI.HUD
         private float entranceElapsed;
         private float entranceDuration;
         private float entranceSlideOffsetY;
+        private Sprite[] backFrames, faceFrames;
+        private Sprite settledFaceSprite;
+        private Sprite currentIllustration;
+        private bool hasFlipArt;
+        private bool hasArchetypeLabel;
 
         private void Awake() => EnsureCanvasGroup();
 
@@ -91,12 +102,12 @@ namespace RetroFPS.UI.HUD
         /// <summary>Applies the archetype badge and optional set-bonus completion preview.</summary>
         public void SetArchetype(string label, Color color, string setPreview)
         {
+            hasArchetypeLabel = !string.IsNullOrEmpty(label);
             if (archetypeText != null)
             {
-                bool showLabel = !string.IsNullOrEmpty(label);
-                archetypeText.text = showLabel ? label : string.Empty;
-                archetypeText.color = color;
-                archetypeText.enabled = showLabel;
+                archetypeText.text = hasArchetypeLabel ? label : string.Empty;
+                archetypeText.color = archetypeOnParchment ? ParchmentInkColor : color;
+                archetypeText.enabled = hasArchetypeLabel;
             }
             if (setPreviewText != null)
             {
@@ -108,8 +119,58 @@ namespace RetroFPS.UI.HUD
         /// <summary>Hides archetype and set-bonus preview badges for non-card surfaces.</summary>
         public void ClearArchetype()
         {
+            hasArchetypeLabel = false;
             if (archetypeText != null) { archetypeText.text = string.Empty; archetypeText.enabled = false; }
             if (setPreviewText != null) { setPreviewText.text = string.Empty; setPreviewText.enabled = false; }
+        }
+        /// <summary>Caches tarot flip frames, pixel illustration, and archetype gem for card reveal.</summary>
+        public void SetTarotVisuals(Sprite[] backSequence, Sprite[] faceSequence, Sprite illustration, Sprite archetypeGem)
+        {
+            backFrames = backSequence;
+            faceFrames = faceSequence;
+            currentIllustration = illustration;
+            settledFaceSprite = (faceSequence != null && faceSequence.Length > 0) ? faceSequence[faceSequence.Length - 1] : null;
+            hasFlipArt = cardBodyImage != null && backSequence != null && backSequence.Length > 0 && settledFaceSprite != null;
+
+            SetArtVisible(illustration != null);
+            if (cardArtImage != null)
+            {
+                cardArtImage.sprite = illustration;
+                cardArtImage.color = Color.white;
+            }
+            if (archetypeGemImage != null)
+            {
+                archetypeGemImage.sprite = archetypeGem;
+                archetypeGemImage.enabled = archetypeGem != null;
+                archetypeGemImage.color = Color.white;
+            }
+            if (cardBodyImage != null && settledFaceSprite != null)
+            {
+                cardBodyImage.sprite = settledFaceSprite;
+                cardBodyImage.color = Color.white;
+            }
+        }
+        /// <summary>Clears tarot flip art and hides card illustration and archetype gem on non-card surfaces.</summary>
+        public void ClearTarotVisuals()
+        {
+            backFrames = null;
+            faceFrames = null;
+            currentIllustration = null;
+            settledFaceSprite = null;
+            hasFlipArt = false;
+            SetArtVisible(false);
+            if (cardArtImage != null) cardArtImage.sprite = null;
+            if (archetypeGemImage != null) { archetypeGemImage.sprite = null; archetypeGemImage.enabled = false; }
+            if (tarotPivot != null) tarotPivot.localScale = Vector3.one;
+            if (faceContentGroup != null) faceContentGroup.alpha = 1f;
+        }
+        private void SetArtVisible(bool visible)
+        {
+            bool show = visible && currentIllustration != null;
+            if (cardArtImage != null) cardArtImage.enabled = show;
+            if (cardArtBackdrop != null) cardArtBackdrop.SetActive(show);
+            if (archetypeOnParchment && archetypeText != null)
+                archetypeText.enabled = visible && hasArchetypeLabel;
         }
         /// <summary>Uses both a frame and scale to indicate focus.</summary>
         public void SetSelected(bool selected)
@@ -133,13 +194,28 @@ namespace RetroFPS.UI.HUD
             revealStarted = false;
             entranceDelay = Mathf.Max(0f, delaySeconds);
             entranceElapsed = 0f;
-            entranceDuration = reduceMotion ? 0.08f : 0.24f;
+            entranceDuration = reduceMotion ? 0.08f : (hasFlipArt ? 0.34f : 0.24f);
             entranceSlideOffsetY = reduceMotion ? 0f : slideOffsetY;
             entranceActive = true;
             entranceCompleted = false;
 
             CanvasGroup cg = EnsureCanvasGroup();
             if (cg != null) cg.alpha = 0f;
+
+            if (hasFlipArt && !reduceMotion)
+            {
+                cardBodyImage.sprite = backFrames[0];
+                SetArtVisible(false);
+                if (tarotPivot != null) tarotPivot.localScale = Vector3.one;
+                if (faceContentGroup != null) faceContentGroup.alpha = 0f;
+            }
+            else
+            {
+                if (cardBodyImage != null && settledFaceSprite != null) cardBodyImage.sprite = settledFaceSprite;
+                SetArtVisible(true);
+                if (tarotPivot != null) tarotPivot.localScale = Vector3.one;
+                if (faceContentGroup != null) faceContentGroup.alpha = 1f;
+            }
 
             if (reduceMotion)
             {
@@ -197,6 +273,10 @@ namespace RetroFPS.UI.HUD
             if (reduceMotion)
             {
                 if (cg != null) cg.alpha = t;
+                if (cardBodyImage != null && settledFaceSprite != null) cardBodyImage.sprite = settledFaceSprite;
+                SetArtVisible(true);
+                if (tarotPivot != null) tarotPivot.localScale = Vector3.one;
+                if (faceContentGroup != null) faceContentGroup.alpha = 1f;
                 transform.localScale = Vector3.one;
             }
             else
@@ -218,7 +298,39 @@ namespace RetroFPS.UI.HUD
                 float tm1 = t - 1f;
                 float back = 1f + c3 * tm1 * tm1 * tm1 + c1 * tm1 * tm1;
                 float scale = 0.84f + 0.16f * back;
-                transform.localScale = new Vector3(scale, scale, 1f);
+                if (hasFlipArt)
+                {
+                    float scaleX;
+                    if (t < 0.45f)
+                    {
+                        float u = t / 0.45f;
+                        scaleX = Mathf.Max(0.06f, Mathf.Cos(u * Mathf.PI * 0.5f));
+                        cardBodyImage.sprite = backFrames[Mathf.Clamp((int)(u * backFrames.Length), 0, backFrames.Length - 1)];
+                        SetArtVisible(false);
+                        if (faceContentGroup != null) faceContentGroup.alpha = 0f;
+                    }
+                    else
+                    {
+                        float v = (t - 0.45f) / 0.55f;
+                        scaleX = Mathf.Sin(v * Mathf.PI * 0.5f);
+                        cardBodyImage.sprite = faceFrames[Mathf.Clamp((int)(v * faceFrames.Length), 0, faceFrames.Length - 1)];
+                        SetArtVisible(true);
+                        if (faceContentGroup != null) faceContentGroup.alpha = Mathf.Clamp01((v - 0.15f) / 0.55f);
+                    }
+                    if (tarotPivot != null)
+                    {
+                        transform.localScale = new Vector3(scale, scale, 1f);
+                        tarotPivot.localScale = new Vector3(scaleX, 1f, 1f);
+                    }
+                    else
+                    {
+                        transform.localScale = new Vector3(scale * scaleX, scale, 1f);
+                    }
+                }
+                else
+                {
+                    transform.localScale = new Vector3(scale, scale, 1f);
+                }
             }
 
             if (t >= 1f)
@@ -226,6 +338,10 @@ namespace RetroFPS.UI.HUD
                 entranceActive = false;
                 entranceCompleted = true;
                 if (cg != null) cg.alpha = 1f;
+                if (cardBodyImage != null && settledFaceSprite != null) cardBodyImage.sprite = settledFaceSprite;
+                SetArtVisible(true);
+                if (tarotPivot != null) tarotPivot.localScale = Vector3.one;
+                if (faceContentGroup != null) faceContentGroup.alpha = 1f;
                 transform.localScale = Vector3.one;
                 if (cachedRect != null && hasBaseY)
                 {
@@ -240,7 +356,7 @@ namespace RetroFPS.UI.HUD
         public void TickHoverScale(float unscaledDt, bool reduceMotion)
         {
             if (!entranceCompleted || confirming || unscaledDt <= 0f) return;
-            float target = isSelected ? 1.05f : 1.00f;
+            float target = isSelected ? 1.03f : 1.00f;
             if (reduceMotion)
             {
                 transform.localScale = new Vector3(target, target, 1f);
@@ -289,6 +405,10 @@ namespace RetroFPS.UI.HUD
             entranceElapsed = 0f;
 
             if (canvasGroup != null) canvasGroup.alpha = 1f;
+            if (cardBodyImage != null && settledFaceSprite != null) cardBodyImage.sprite = settledFaceSprite;
+            SetArtVisible(true);
+            if (tarotPivot != null) tarotPivot.localScale = Vector3.one;
+            if (faceContentGroup != null) faceContentGroup.alpha = 1f;
             transform.localScale = Vector3.one;
 
             if (cachedRect == null) cachedRect = transform as RectTransform;

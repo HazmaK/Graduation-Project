@@ -146,7 +146,7 @@ namespace RetroFPS
         {
             BindStats();
             float maximum = MaxHealth;
-            if (_currentHealth == maxHealth && maximum > maxHealth)
+            if (!_snapshotApplied && _currentHealth == maxHealth && maximum > maxHealth)
             {
                 _currentHealth = maximum;
                 OnHealthChanged?.Invoke(_currentHealth, maximum);
@@ -476,6 +476,19 @@ namespace RetroFPS
         {
             float decay = overhealDecayRate * MetaRuntime.Profile.OverhealDecayMultiplier;
             _currentHealth = Mathf.MoveTowards(_currentHealth, maximum, decay * deltaTime);
+        }
+
+        private bool _snapshotApplied;
+
+        /// <summary>Restores health and excess health without emitting combat or healing events.</summary>
+        public void ApplySavedSnapshot(float health, float overheal)
+        {
+            BindStats();
+            _snapshotApplied = true;
+            _previousMaxHealth = MaxHealth;
+            _currentHealth = Mathf.Clamp(health, 0f, _previousMaxHealth) + Mathf.Max(0f, overheal);
+            _isDead = _currentHealth <= 0f;
+            OnHealthChanged?.Invoke(_currentHealth, _previousMaxHealth);
         }
     }
 }

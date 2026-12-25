@@ -193,5 +193,23 @@ namespace RetroFPS.UI.Menu
         [SerializeField] private TMP_FontAsset fallbackFont;
         /// <summary>Gets the FallbackFont asset, assigned by the menu builder.</summary>
         public TMP_FontAsset FallbackFont => fallbackFont;
+        [SerializeField] private UiSkinCatalog skin;
+        /// <summary>Gets the swappable UI sprite and cursor skin catalog.</summary>
+        public UiSkinCatalog Skin => skin;
+        [SerializeField] private Color brassBorder = new Color32(182, 142, 78, 255);
+        /// <summary>Gets the BrassBorder colour token.</summary>
+        public Color BrassBorder => brassBorder;
+        [SerializeField] private Color goldAccent = new Color32(242, 184, 75, 255);
+        /// <summary>Gets the GoldAccent colour token.</summary>
+        public Color GoldAccent => goldAccent;
+        [SerializeField] private Color boonColor = new Color32(82, 217, 130, 255);
+        /// <summary>Gets the BoonColor colour token.</summary>
+        public Color BoonColor => boonColor;
+        [SerializeField] private Color curseColor = new Color32(245, 92, 96, 255);
+        /// <summary>Gets the CurseColor colour token.</summary>
+        public Color CurseColor => curseColor;
+        [SerializeField] private Color surfaceElevated = new Color32(34, 27, 30, 255);
+        /// <summary>Gets the SurfaceElevated colour token.</summary>
+        public Color SurfaceElevated => surfaceElevated;
     }
 }

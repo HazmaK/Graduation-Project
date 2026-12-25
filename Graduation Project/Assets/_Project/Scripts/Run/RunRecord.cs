@@ -69,5 +69,33 @@ namespace RetroFPS.Run
                 (phase == RunPhase.FallingToAraf || phase == RunPhase.InAraf || phase == RunPhase.EscapingAraf))
                 ArafSeconds += unscaledDeltaSeconds;
         }
+
+        internal void Capture(Save.RunSaveData data)
+        {
+            data.TowerKills = TowerKills;
+            data.ArafKills = ArafKills;
+            data.RoomsCleared = RoomsCleared;
+            data.SealsBroken = SealsBroken;
+            data.BossesDefeated = BossesDefeated;
+            data.CriticalKills = CriticalKills;
+            data.GibKills = GibKills;
+            data.DamageTaken = DamageTaken;
+            data.ArafSeconds = ArafSeconds;
+            data.LastShardsAwarded = LastShardsAwarded;
+        }
+
+        internal void Restore(Save.RunSaveData data)
+        {
+            TowerKills = data.TowerKills;
+            ArafKills = data.ArafKills;
+            RoomsCleared = data.RoomsCleared;
+            SealsBroken = data.SealsBroken;
+            BossesDefeated = data.BossesDefeated;
+            CriticalKills = data.CriticalKills;
+            GibKills = data.GibKills;
+            DamageTaken = data.DamageTaken;
+            ArafSeconds = data.ArafSeconds;
+            LastShardsAwarded = data.LastShardsAwarded;
+        }
     }
 }

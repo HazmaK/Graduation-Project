@@ -7,6 +7,11 @@ using RetroFPS.Pause;
 using RetroFPS.Stats;
 using RetroFPS.Run.Araf;
 using RetroFPS.Meta;
+using RetroFPS.Run.Cards;
+using RetroFPS.Run.Tower;
+using RetroFPS.Player;
+using RetroFPS.Weapons;
+using RetroFPS.Save;
 
 namespace RetroFPS.Run
 {
@@ -42,6 +47,12 @@ namespace RetroFPS.Run
         [Tooltip("Evre geçişlerini konsola yazdır")]
         [SerializeField] private bool logTransitions = true;
 
+        [SerializeField] private CardCatalog cardCatalog;
+        private TowerDirector _tower;
+        private PlayerAmmoInventory _ammo;
+        private PlayerEnergy _energy;
+        private WeaponController _weapons;
+        private RunSaveData _pendingPlayerSnapshot;
         private RunState _state;
         private Scene _towerScene;
         private Scene _arafScene;
@@ -98,11 +109,22 @@ namespace RetroFPS.Run
             _normalFixedDeltaTime = HitstopManager.Instance != null
                 ? HitstopManager.Instance.NormalFixedDeltaTime : Time.fixedDeltaTime;
             _flowCancellation = CancellationTokenSource.CreateLinkedTokenSource(destroyCancellationToken);
-            int seed = fixedSeed != 0 ? fixedSeed : Environment.TickCount;
-            _state = new RunState(seed);
+            _tower = FindAnyObjectByType<TowerDirector>();
             MetaProfileData profile = MetaRuntime.Profile;
-            profile.ApplyStatModifiers(_state.Stats);
-            _state.ConfigureMeta(profile.RerollsPerRun, profile.CardChoiceCount);
+            _pendingPlayerSnapshot = RunSaveRuntime.ConsumePendingResume();
+            if (_pendingPlayerSnapshot != null)
+            {
+                if (cardCatalog == null) cardCatalog = RunSaveMapper.ResolveCardCatalog(_tower);
+                _state = RunSaveMapper.RestoreRunState(_pendingPlayerSnapshot, cardCatalog, profile);
+                _shardsAwarded = _state.Record.LastShardsAwarded > 0;
+            }
+            else
+            {
+                int seed = fixedSeed != 0 ? fixedSeed : Environment.TickCount;
+                _state = new RunState(seed);
+                profile.ApplyStatModifiers(_state.Stats);
+                _state.ConfigureMeta(profile.RerollsPerRun, profile.CardChoiceCount);
+            }
             RunEvents.SetCurrentRun(_state);
             PlayerStats.SetCurrent(_state.Stats);
             if (logTransitions)
@@ -124,6 +146,10 @@ namespace RetroFPS.Run
             if (player != null)
             {
                 player.ExternalDeathControl = true;
+                _ammo = player.GetComponent<PlayerAmmoInventory>();
+                if (_ammo == null) _ammo = FindAnyObjectByType<PlayerAmmoInventory>();
+                _energy = player.GetComponent<PlayerEnergy>();
+                _weapons = player.GetComponent<WeaponController>();
             }
 
             if (transition == null && !TryGetComponent(out transition))
@@ -140,6 +166,10 @@ namespace RetroFPS.Run
             }
             RunEvents.OnEscapePortalReached += HandleEscapePortal;
             RunEvents.OnFloorCleared += HandleFloorCleared;
+            RunEvents.OnCardOfferResolved += HandleCardResolved;
+            RunEvents.OnEnteredAraf += HandleCheckpoint;
+            RunEvents.OnEscapedAraf += HandleCheckpoint;
+            if (_tower != null) _tower.OnFloorBuilt += HandleFloorBuilt;
         }
 
         private void OnDisable()
@@ -150,6 +180,10 @@ namespace RetroFPS.Run
             }
             RunEvents.OnEscapePortalReached -= HandleEscapePortal;
             RunEvents.OnFloorCleared -= HandleFloorCleared;
+            RunEvents.OnCardOfferResolved -= HandleCardResolved;
+            RunEvents.OnEnteredAraf -= HandleCheckpoint;
+            RunEvents.OnEscapedAraf -= HandleCheckpoint;
+            if (_tower != null) _tower.OnFloorBuilt -= HandleFloorBuilt;
         }
 
         private void OnDestroy()
@@ -172,11 +206,21 @@ namespace RetroFPS.Run
 
         private async void Start()
         {
+            // The recorder subscribes after this early director and credits the escape bounty first.
+            RunEvents.OnEscapedAraf -= HandleCheckpoint;
+            RunEvents.OnEscapedAraf += HandleCheckpoint;
             _preloadingAraf = true;
             PauseEligibilityChanged?.Invoke();
             try
             {
-                await PreloadArafSceneAsync(_flowCancellation.Token);
+                var token = _flowCancellation.Token;
+                await PreloadArafSceneAsync(token);
+                if (_pendingPlayerSnapshot != null)
+                {
+                    // This director starts before player components and additive scene Start methods.
+                    await Awaitable.NextFrameAsync(token);
+                    RestorePlayer();
+                }
             }
             catch (OperationCanceledException)
             {
@@ -197,7 +241,7 @@ namespace RetroFPS.Run
         /// <summary>Accumulates real run time outside pause; hitstop and Araf keep their existing timing.</summary>
         public void AdvanceElapsedTime(float unscaledDeltaTime)
         {
-            if (!GamePause.IsSimulationBlocked) _state?.AdvanceElapsedTime(unscaledDeltaTime);
+            if (_pendingPlayerSnapshot == null && !GamePause.IsSimulationBlocked) _state?.AdvanceElapsedTime(unscaledDeltaTime);
         }
 
         /// <summary>Cancels Araf continuations and drains any activation-enabled additive load before unloading.</summary>
@@ -225,6 +269,7 @@ namespace RetroFPS.Run
         {
             if (_state == null || _state.Phase != RunPhase.TrueDeath || _isTransitioning || _restartRequested ||
                 _sceneDeparture || GamePause.IsGameplayInputBlocked || string.IsNullOrEmpty(towerSceneName)) return;
+            RunSaveRuntime.Delete();
             _restartRequested = true;
             PauseEligibilityChanged?.Invoke();
             Time.timeScale = 1f;
@@ -236,6 +281,7 @@ namespace RetroFPS.Run
         public async Awaitable<bool> RestartRunFromPause()
         {
             if (!CanRestartRunFromPause || !Application.CanStreamedLevelBeLoaded(towerSceneName)) return false;
+            RunSaveRuntime.Delete();
             _restartRequested = true;
             await PrepareForSceneLeaveAsync();
             if (this == null) return false;
@@ -303,6 +349,67 @@ namespace RetroFPS.Run
             }
         }
 
+        private void ActivateAraf()
+        {
+            _arafLevel.SetContentActive(true);
+            SceneManager.SetActiveScene(_arafScene);
+            if (player == null) return;
+            Transform entry = _arafLevel.EntryPoint != null ? _arafLevel.EntryPoint : _arafLevel.transform;
+            ArafTuning tuning = _arafLevel.Tuning;
+            float wound = Mathf.Max(0f, (tuning != null ? tuning.WoundMaxHealth : ArafTuning.DefaultWoundMaxHealth)
+                - MetaRuntime.Profile.ArafWoundReduction);
+            ArafWound.Apply(_state.Stats, wound);
+            player.Revive(entry.position, Quaternion.Euler(0f, entry.eulerAngles.y, 0f));
+        }
+
+        private void RestorePlayer()
+        {
+            if (_state.Phase == RunPhase.TrueDeath) return;
+            if (cardCatalog == null && _pendingPlayerSnapshot.CardIds.Length > 0)
+            {
+                cardCatalog = RunSaveMapper.ResolveCardCatalog(_tower);
+                _state.Cards.Restore(_pendingPlayerSnapshot, cardCatalog);
+            }
+            bool enter = _state.Phase == RunPhase.InAraf && _arafLevel != null &&
+                _arafScene.IsValid() && _arafScene.isLoaded;
+            if (enter)
+            {
+                if (player != null)
+                {
+                    _deathPosition = player.transform.position;
+                    _deathRotation = player.transform.rotation;
+                }
+                ActivateAraf();
+                SetPhase(RunPhase.InAraf);
+            }
+            else if (_state.Phase != RunPhase.Tower) SetPhase(RunPhase.Tower);
+
+            // Additive generation consumes random words and configures the visit a second time on resume.
+            _state.RestoreStreams(_pendingPlayerSnapshot.StreamStates);
+            _state.CardOffers.ConfigureVisit(_pendingPlayerSnapshot.MaxOffers);
+            RunSaveMapper.ApplyPlayerSnapshot(_pendingPlayerSnapshot, player, _ammo, _energy, _weapons);
+            _pendingPlayerSnapshot = null;
+            if (enter) RunEvents.RaiseEnteredAraf();
+            else if (_tower != null && _tower.CurrentLayout != null) SaveCheckpoint();
+        }
+
+        private void HandleCardResolved(CurseBlessingDefinition _) => HandleCheckpoint();
+        private void HandleFloorBuilt(TowerFloorLayout _) => HandleCheckpoint();
+        private void HandleCheckpoint()
+        {
+            if (RunEvents.CurrentRun == _state) SaveCheckpoint();
+        }
+
+        /// <summary>Saves a playable checkpoint, optionally targeting the next floor.</summary>
+        public void SaveCheckpoint(int floorIndexOverride = -1)
+        {
+            if (_state == null || _state.Phase == RunPhase.TrueDeath || _pendingPlayerSnapshot != null ||
+                _sceneDeparture || _restartRequested) return;
+            if (floorIndexOverride < 0 && RunEvents.IsFloorSummaryOpen) floorIndexOverride = _state.FloorIndex + 1;
+            RunSaveRuntime.Save(RunSaveMapper.Capture(_state, towerSceneName, player, _ammo, _energy,
+                _weapons, floorIndexOverride));
+        }
+
         private void HandlePlayerDied()
         {
             if (_sceneDeparture || _isTransitioning || _state == null) return;
@@ -346,22 +453,7 @@ namespace RetroFPS.Run
                     await transition.FadeOut(transition.ArafTint, ArafTransition.MessageKind.Enter, ct);
                 }
 
-                _arafLevel.SetContentActive(true);
-                if (_arafScene.IsValid() && _arafScene.isLoaded)
-                {
-                    SceneManager.SetActiveScene(_arafScene);
-                }
-
-                if (player != null)
-                {
-                    Transform entry = _arafLevel.EntryPoint != null ? _arafLevel.EntryPoint : _arafLevel.transform;
-                    Quaternion entryRot = Quaternion.Euler(0f, entry.eulerAngles.y, 0f);
-                    ArafTuning tuning = _arafLevel != null ? _arafLevel.Tuning : null;
-                    float wound = Mathf.Max(0f, (tuning != null ? tuning.WoundMaxHealth : ArafTuning.DefaultWoundMaxHealth)
-                        - MetaRuntime.Profile.ArafWoundReduction);
-                    ArafWound.Apply(_state.Stats, wound);
-                    player.Revive(entry.position, entryRot);
-                }
+                ActivateAraf();
 
                 if (transition != null)
                 {
@@ -450,7 +542,9 @@ namespace RetroFPS.Run
 
         private void HandleFloorCleared(RunSummary summary)
         {
-            if (RunEvents.CurrentRun == _state) AwardShardsOnce(true);
+            if (RunEvents.CurrentRun != _state) return;
+            AwardShardsOnce(true);
+            SaveCheckpoint(floorIndexOverride: _state.FloorIndex + 1);
         }
 
         private void AwardShardsOnce(bool victory)
@@ -467,6 +561,7 @@ namespace RetroFPS.Run
         private void TrueDeath()
         {
             _pendingEncounter = null;
+            RunSaveRuntime.Delete();
             SetPhase(RunPhase.TrueDeath);
 
             if (transition != null)

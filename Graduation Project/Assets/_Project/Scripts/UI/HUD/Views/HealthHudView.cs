@@ -13,10 +13,12 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private TMP_Text currentText, overflowText;
         [SerializeField] private GameObject overflowGroup, warningChip;
         [SerializeField] private UnityEngine.UI.Image fill, leadingTick, lowBorder, damageEdge;
+        [SerializeField] private UnityEngine.UI.Image damageBufferFill;
+        [SerializeField] private UnityEngine.UI.Image overhealFill;
         private readonly HealthDisplayModel model = new HealthDisplayModel();
         private readonly char[] digits = new char[256];
         private bool low, reduceMotion, initialized, textDirty;
-        private float damageUntil;
+        private float damageUntil, bufferFill = 1f, bufferHoldUntil;
 
         /// <summary>Preallocates the TMP buffers before the initial gameplay snapshot.</summary>
         public void Initialize()
@@ -60,6 +62,16 @@ namespace RetroFPS.UI.HUD
                     edge.offsetMin = edge.offsetMax = Vector2.zero;
                     damageEdge.enabled = true; damageUntil = GamePause.UnscaledTime + 0.12f;
                 }
+                if (model.BaseFill < bufferFill && !reduceMotion)
+                    bufferHoldUntil = GamePause.UnscaledTime + 0.18f;
+                else
+                    bufferFill = model.BaseFill;
+                if (damageBufferFill != null) damageBufferFill.fillAmount = bufferFill;
+            }
+            if (overhealFill != null)
+            {
+                overhealFill.enabled = model.Overflow > 0;
+                overhealFill.fillAmount = model.Maximum > 0 ? Mathf.Clamp01((float)model.Overflow / model.Maximum) : 0f;
             }
             low = HudLowStateRules.IsLowHealth(current, maximum, config.LowHealthPercent);
             if (warningChip != null) warningChip.SetActive(low);
@@ -70,7 +82,12 @@ namespace RetroFPS.UI.HUD
         public void SetReduceMotion(bool value)
         {
             reduceMotion = value;
-            if (value && damageEdge != null) damageEdge.enabled = false;
+            if (value)
+            {
+                if (damageEdge != null) damageEdge.enabled = false;
+                bufferFill = model.BaseFill;
+                if (damageBufferFill != null) damageBufferFill.fillAmount = bufferFill;
+            }
             if (lowBorder != null && theme != null) lowBorder.color = theme.MenuTheme.Danger;
         }
 
@@ -83,6 +100,11 @@ namespace RetroFPS.UI.HUD
                 lowBorder.color = color;
             }
             if (damageEdge != null && damageEdge.enabled && GamePause.UnscaledTime >= damageUntil) damageEdge.enabled = false;
+            if (!reduceMotion && damageBufferFill != null && bufferFill > model.BaseFill && GamePause.UnscaledTime >= bufferHoldUntil)
+            {
+                bufferFill = Mathf.MoveTowards(bufferFill, model.BaseFill, 1.35f * GamePause.UnscaledDeltaTime);
+                damageBufferFill.fillAmount = bufferFill;
+            }
         }
     }
 }

@@ -192,7 +192,9 @@ namespace RetroFPS.UI.HUD
         private void RenderPips()
         {
             if (pips == null || theme == null) return;
-            Color tint = !reduceMotion && dashFlashUntil > GamePause.UnscaledTime ? theme.MenuTheme.Focus : theme.MenuTheme.Text;
+            bool useSkinGem = theme.Skin != null && theme.Skin.GemDiamondRed != null;
+            bool flashing = !reduceMotion && dashFlashUntil > GamePause.UnscaledTime;
+            Color tint = flashing ? theme.MenuTheme.Focus : useSkinGem ? Color.white : theme.MenuTheme.Text;
             int count = Mathf.Min(activePipCount, pips.Length);
             for (int i = 0; i < count; i++)
             {

@@ -13,6 +13,7 @@ namespace RetroFPS.UI.HUD
     public sealed class CardOfferView : MonoBehaviour, IPauseEnvironment
     {
         [SerializeField] private StringTable strings;
+        [SerializeField] private HudTheme theme;
         [SerializeField] private GameObject offerLayer;
         [SerializeField] private CanvasGroup offerCanvasGroup;
         [SerializeField] private CardOfferAudio offerAudio;
@@ -50,6 +51,10 @@ namespace RetroFPS.UI.HUD
         private LanguageSetting cachedRefuseLanguage;
         private int cachedRefuseCount;
         private string cachedRefuseText;
+        /// <summary>Raised whenever the currently hovered/selected offer card changes (null when closed or on Refuse).</summary>
+        public static event System.Action<CurseBlessingDefinition> OnPreviewCardChanged;
+        /// <summary>Currently hovered/selected offer card for live stat preview, or null.</summary>
+        public static CurseBlessingDefinition CurrentPreviewCard { get; private set; }
         /// <summary>Whether this modal owns the offer (including the brief confirm beat).</summary>
         public bool IsOpen => gate.State != CardOfferGate.GateState.Closed || confirming;
         private void Awake()
@@ -218,13 +223,16 @@ namespace RetroFPS.UI.HUD
             if (strings == null) return;
             LanguageSetting language = GameSettings.Current.Language;
             CardInventory inventory = RunEvents.CurrentRun?.Cards;
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
             for (int i = 0; i < offer.Count; i++)
             {
                 CurseBlessingDefinition card = offer.Get(i);
                 CardOfferChoiceView choice = i == 0 ? first : (i == 1 ? second : third);
                 if (choice == null) continue;
                 choice.NameText.text = strings.Get(card.NameKey, language);
-                choice.NameText.color = card.AccentColor;
+                choice.NameText.color = theme != null && theme.MenuTheme != null
+                    ? theme.MenuTheme.Focus
+                    : new Color(1f, 0.96f, 0.86f, 1f);
                 choice.BoonText.text = strings.Get(card.BoonKey, language);
                 choice.CurseText.text = strings.Get(card.CurseKey, language);
                 choice.FlavorText.text = strings.Get(card.FlavorKey, language);
@@ -236,12 +244,26 @@ namespace RetroFPS.UI.HUD
                 else if (owned >= 3) setPreview = "(3/3)";
                 else setPreview = string.Empty;
                 string archetypeLabel = strings.Get(CardSetBonusCatalog.GetNameKey(card.Archetype), language);
-                choice.SetArchetype(archetypeLabel, CardSetBonusCatalog.GetColor(card.Archetype), setPreview);
+                choice.SetArchetype(archetypeLabel, BrightenForDarkUi(CardSetBonusCatalog.GetColor(card.Archetype)), setPreview);
+                if (skin != null)
+                {
+                    int artIndex = ComputeCardArtIndex(card.Id);
+                    choice.SetTarotVisuals(
+                        skin.CardBackFrames,
+                        skin.GetCardFlipFrames((int)card.Archetype),
+                        skin.GetCardIllustration(artIndex),
+                        skin.GetArchetypeGem((int)card.Archetype));
+                }
+                else
+                {
+                    choice.ClearTarotVisuals();
+                }
             }
             if (refuse != null)
             {
                 refuse.ClearRarity();
                 refuse.ClearArchetype();
+                refuse.ClearTarotVisuals();
                 bool canRefuse = CanRefuseOffer();
                 refuse.gameObject.SetActive(canRefuse);
                 if (canRefuse && refuse.NameText != null)
@@ -291,9 +313,9 @@ namespace RetroFPS.UI.HUD
             if (firstRect == null) return;
             RectTransform parent = firstRect.parent as RectTransform;
             float contentWidth = parent != null && parent.sizeDelta.x > 0f ? parent.sizeDelta.x : 1580f;
-            float cardWidth = firstRect.sizeDelta.x > 0f ? firstRect.sizeDelta.x : 490f;
+            float cardWidth = firstRect.sizeDelta.x > 0f ? firstRect.sizeDelta.x : 440f;
             float y = first.HasBaseY ? first.BaseAnchoredY : firstRect.anchoredPosition.y;
-            const float gap = 22f;
+            const float gap = 26f;
             int count = Mathf.Clamp(offer.Count, 1, 3);
             float totalWidth = count * cardWidth + (count - 1) * gap;
             float startX = (contentWidth - totalWidth) * 0.5f;
@@ -331,6 +353,25 @@ namespace RetroFPS.UI.HUD
                 rerollRect.anchoredPosition = new Vector2((contentWidth - rerollW) * 0.5f, rerollRect.anchoredPosition.y);
             }
         }
+        private static Color BrightenForDarkUi(Color color)
+        {
+            return new Color(
+                Mathf.Lerp(color.r, 1f, 0.35f),
+                Mathf.Lerp(color.g, 1f, 0.35f),
+                Mathf.Lerp(color.b, 1f, 0.35f),
+                1f);
+        }
+        private static int ComputeCardArtIndex(string cardId)
+        {
+            if (string.IsNullOrEmpty(cardId)) return 0;
+            uint hash = 2166136261u;
+            for (int i = 0; i < cardId.Length; i++)
+            {
+                hash ^= cardId[i];
+                hash *= 16777619u;
+            }
+            return (int)(hash & 0x7FFFFFFFu);
+        }
         private static string RarityKey(CardRarity rarity) => rarity switch
         {
             CardRarity.Rare => "hud.card.rarity.rare",
@@ -356,6 +397,16 @@ namespace RetroFPS.UI.HUD
             if (second != null) second.SetSelected(gate.Selection == 1 && gate.CardCount > 1);
             if (third != null) third.SetSelected(gate.Selection == 2 && gate.CardCount > 2);
             if (refuse != null) refuse.SetSelected(canRefuse && gate.Selection == gate.CardCount);
+            CurseBlessingDefinition preview = (gate.Selection >= 0 && gate.Selection < offer.Count)
+                ? offer.Get(gate.Selection)
+                : null;
+            SetPreviewCard(preview);
+        }
+        private static void SetPreviewCard(CurseBlessingDefinition card)
+        {
+            if (ReferenceEquals(CurrentPreviewCard, card)) return;
+            CurrentPreviewCard = card;
+            OnPreviewCardChanged?.Invoke(card);
         }
         /// <summary>Resolves once after the arm delay, including mouse confirmation.</summary>
         public void Confirm()
@@ -378,6 +429,7 @@ namespace RetroFPS.UI.HUD
         }
         private void Close()
         {
+            SetPreviewCard(null);
             confirming = false;
             confirmElapsed = 0f;
             pendingChosen = null;

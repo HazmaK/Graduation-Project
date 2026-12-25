@@ -13,6 +13,9 @@ namespace RetroFPS.UI.Menu
         [SerializeField] private MenuTheme theme;
         [SerializeField] private UnityEngine.UI.Button previous;
         [SerializeField] private UnityEngine.UI.Button next;
+        [SerializeField] private UnityEngine.UI.Image toggleVisual;
+        [SerializeField] private Sprite switchOffSprite;
+        [SerializeField] private Sprite switchOnSprite;
         private string[] options = Array.Empty<string>();
         private int index;
         private RectTransform previousRect;
@@ -52,7 +55,17 @@ namespace RetroFPS.UI.Menu
         public void SetIndex(int selected)
         {
             index = options.Length == 0 ? 0 : Mathf.Clamp(selected, 0, options.Length - 1);
-            valueLabel.text = options.Length == 0 ? string.Empty : options[index];
+            if (valueLabel != null) valueLabel.text = options.Length == 0 ? string.Empty : options[index];
+            if (toggleVisual != null)
+            {
+                bool isToggle = options.Length == 2;
+                toggleVisual.enabled = isToggle;
+                if (isToggle)
+                {
+                    Sprite target = index != 0 ? switchOnSprite : switchOffSprite;
+                    if (target != null) toggleVisual.sprite = target;
+                }
+            }
         }
 
         /// <summary>Cycles one step backwards.</summary>
@@ -77,9 +90,9 @@ namespace RetroFPS.UI.Menu
         private void Step(int direction)
         {
             if (!IsActive() || !IsInteractable() || options.Length < 2) return;
-            EventSystem.current.SetSelectedGameObject(gameObject);
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(gameObject);
             SetIndex((index + direction + options.Length) % options.Length);
-            if (!GameSettings.Current.ReduceMotion)
+            if (!GameSettings.Current.ReduceMotion && previousRect != null && nextRect != null && theme != null)
             {
                 Vector2 left = previousPosition;
                 Vector2 right = nextPosition;
@@ -98,8 +111,8 @@ namespace RetroFPS.UI.Menu
             if (nudgeRemaining <= 0f) return;
             nudgeRemaining -= Time.unscaledDeltaTime;
             if (nudgeRemaining > 0f && !GameSettings.Current.ReduceMotion) return;
-            previousRect.anchoredPosition = previousPosition;
-            nextRect.anchoredPosition = nextPosition;
+            if (previousRect != null) previousRect.anchoredPosition = previousPosition;
+            if (nextRect != null) nextRect.anchoredPosition = nextPosition;
             nudgeRemaining = 0f;
         }
     }

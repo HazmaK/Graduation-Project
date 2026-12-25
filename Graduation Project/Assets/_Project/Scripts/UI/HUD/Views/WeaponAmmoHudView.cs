@@ -18,6 +18,9 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private TMP_Text weaponName, slotText, currentText, warningText, meleeText;
         [SerializeField] private GameObject ammoGroup, warningChip;
         [SerializeField] private UnityEngine.UI.Image glyph, glyphOutline, fill, warningHighlight;
+        [SerializeField] private UnityEngine.UI.Image[] slotBadges;
+        [SerializeField] private Color slotActiveColor = new Color(0.95f, 0.72f, 0.29f, 1f);
+        [SerializeField] private Color slotInactiveColor = new Color(0.32f, 0.28f, 0.27f, 0.75f);
         private readonly char[] digits = new char[256];
         private string[] names;
         private string empty, warning;
@@ -25,7 +28,7 @@ namespace RetroFPS.UI.HUD
         private AmmoType ammoType;
         private int previousCurrent = -1, previousMaximum = -1;
         private int equippedSlot = -1;
-        private bool low, reduceMotion, textDirty;
+        private bool low, reduceMotion, textDirty, usingSkinGlyph;
         private float pickupUntil;
 
         /// <summary>Caches names, warning text and TMP capacity before binding events.</summary>
@@ -67,10 +70,50 @@ namespace RetroFPS.UI.HUD
             ammoType = weapon.RequiredAmmoType;
             bool melee = ammoType == AmmoType.None;
             ammoGroup.SetActive(!melee && inventory != null); meleeText.gameObject.SetActive(melee);
-            glyph.sprite = melee ? theme.WeaponBlade : ammoType == AmmoType.Bolts ? theme.WeaponBolt : theme.WeaponShell;
-            if (glyphOutline != null) glyphOutline.sprite = glyph.sprite;
-            glyph.color = melee ? theme.MenuTheme.Text : ammoType == AmmoType.Bolts ? theme.TypeBolts : theme.TypeShells;
-            fill.color = glyph.color;
+            UiSkinCatalog skin = theme.Skin;
+            Sprite classicSprite = melee ? theme.WeaponBlade : ammoType == AmmoType.Bolts ? theme.WeaponBolt : theme.WeaponShell;
+            Sprite skinSprite = skin != null ? (melee ? skin.IconWeaponBlade : ammoType == AmmoType.Bolts ? skin.IconWeaponCrossbow : skin.IconWeaponShotgun) : null;
+            Sprite chosenSprite = skinSprite != null ? skinSprite : classicSprite;
+            glyph.sprite = chosenSprite;
+            usingSkinGlyph = skin != null && chosenSprite != null && chosenSprite != theme.WeaponBolt && chosenSprite != theme.WeaponShell && chosenSprite != theme.WeaponBlade;
+            if (usingSkinGlyph)
+            {
+                glyph.color = Color.white;
+                if (glyphOutline != null) glyphOutline.enabled = false;
+            }
+            else
+            {
+                if (glyphOutline != null)
+                {
+                    glyphOutline.sprite = chosenSprite;
+                    glyphOutline.enabled = true;
+                }
+                glyph.color = GetRestoredGlyphColor();
+            }
+            if (fill != null)
+            {
+                if (skin != null)
+                {
+                    Sprite barSprite = ammoType == AmmoType.Bolts
+                        ? (skin.BarFillBlue != null ? skin.BarFillBlue : theme.BarFill)
+                        : (skin.BarFillGold != null ? skin.BarFillGold : theme.BarFill);
+                    fill.sprite = barSprite;
+                    bool usingSkinBar = barSprite != null && barSprite != theme.BarFill;
+                    fill.color = usingSkinBar ? Color.white : (ammoType == AmmoType.Bolts ? theme.TypeBolts : theme.TypeShells);
+                }
+                else
+                {
+                    fill.color = melee ? theme.MenuTheme.Text : ammoType == AmmoType.Bolts ? theme.TypeBolts : theme.TypeShells;
+                }
+            }
+            if (slotBadges != null)
+            {
+                for (int i = 0; i < slotBadges.Length; i++)
+                {
+                    if (slotBadges[i] != null)
+                        slotBadges[i].color = i == slot ? slotActiveColor : slotInactiveColor;
+                }
+            }
             previousCurrent = previousMaximum = -1;
             if (inventory != null && !melee) AmmoChanged(ammoType, inventory.GetCurrentAmmo(ammoType), inventory.GetMaxAmmo(ammoType));
             else { low = false; warningChip.SetActive(false); }
@@ -102,7 +145,7 @@ namespace RetroFPS.UI.HUD
             reduceMotion = value; pickupUntil = 0f;
             if (warningHighlight != null && theme != null) warningHighlight.color = theme.MenuTheme.Text;
             if (glyph != null && theme != null)
-                glyph.color = ammoType == AmmoType.None ? theme.MenuTheme.Text : ammoType == AmmoType.Bolts ? theme.TypeBolts : theme.TypeShells;
+                glyph.color = GetRestoredGlyphColor();
         }
 
         private void Update()
@@ -116,9 +159,16 @@ namespace RetroFPS.UI.HUD
             }
             if (pickupUntil > 0f)
             {
-                glyph.color = GamePause.UnscaledTime < pickupUntil ? theme.MenuTheme.Focus : ammoType == AmmoType.Bolts ? theme.TypeBolts : theme.TypeShells;
-                if (GamePause.UnscaledTime >= pickupUntil) pickupUntil = 0f;
+                bool activeFlash = GamePause.UnscaledTime < pickupUntil;
+                glyph.color = activeFlash ? theme.MenuTheme.Focus : GetRestoredGlyphColor();
+                if (!activeFlash) pickupUntil = 0f;
             }
+        }
+
+        private Color GetRestoredGlyphColor()
+        {
+            if (usingSkinGlyph) return Color.white;
+            return ammoType == AmmoType.None ? theme.MenuTheme.Text : ammoType == AmmoType.Bolts ? theme.TypeBolts : theme.TypeShells;
         }
     }
 }

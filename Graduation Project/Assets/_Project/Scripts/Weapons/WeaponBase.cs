@@ -36,6 +36,9 @@ namespace RetroFPS.Weapons
         public virtual int PrimaryAmmoCost => 0;
         public virtual int AltAmmoCost => 0;
 
+        /// <summary>Returns true if this weapon can cover its primary fire ammo cost (or requires no ammo).</summary>
+        public bool HasPrimaryAmmo => HasAmmo(PrimaryAmmoCost);
+
         public abstract bool IsFullAuto { get; }
         public abstract bool CanFirePrimary { get; }
         public abstract bool CanFireAlt { get; }

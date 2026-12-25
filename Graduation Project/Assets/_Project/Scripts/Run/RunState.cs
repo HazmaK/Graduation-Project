@@ -218,5 +218,68 @@ namespace RetroFPS.Run
         {
             _floorIndex++;
         }
+
+        private int[] _restoredBounties;
+
+        // Publishing a new run resets the global tracker. Carry restored progress through that reset once.
+        internal int[] TakeRestoredBounties()
+        {
+            int[] counts = _restoredBounties;
+            _restoredBounties = null;
+            return counts;
+        }
+
+        internal void Capture(Save.RunSaveData data)
+        {
+            data.Seed = Seed;
+            data.FloorIndex = FloorIndex;
+            data.Phase = (int)Phase;
+            data.ArafChargeUsed = ArafChargeUsed;
+            data.ElapsedSeconds = ElapsedSeconds;
+            data.RerollsRemaining = RerollsRemaining;
+            data.RefusesRemaining = RefusesRemaining;
+            data.CardChoiceCount = CardChoiceCount;
+            data.BoneKeys = BoneKeys;
+            data.ActiveRelicId = (int)ActiveRelic.Equipped;
+            data.ActiveRelicCharge = ActiveRelic.Charge;
+            Cards.Capture(data);
+            CardOffers.Capture(data);
+            Record.Capture(data);
+            data.BountyCounts = Meta.RunBountyTracker.Capture();
+            uint[] words = data.StreamStates;
+            for (int i = 0; i < _streams.Length; i++)
+            {
+                int j = i * 4;
+                GetStream((RunStream)i).GetState(out words[j], out words[j + 1], out words[j + 2], out words[j + 3]);
+            }
+        }
+
+        internal void Restore(Save.RunSaveData data, CardCatalog catalog)
+        {
+            _floorIndex = data.FloorIndex;
+            _phase = (RunPhase)data.Phase;
+            _arafChargeUsed = data.ArafChargeUsed;
+            _elapsedSeconds = data.ElapsedSeconds;
+            ConfigureMeta(data.RerollsRemaining, data.CardChoiceCount);
+            _refusesRemaining = data.RefusesRemaining;
+            BoneKeys = data.BoneKeys;
+            ActiveRelic.Equip((ActiveRelicId)data.ActiveRelicId, false);
+            ActiveRelic.AddCharge(data.ActiveRelicCharge);
+            Cards.Restore(data, catalog);
+            CardOffers.Restore(data);
+            Record.Restore(data);
+            _restoredBounties = (int[])data.BountyCounts.Clone();
+            Meta.RunBountyTracker.Restore(_restoredBounties);
+            RestoreStreams(data.StreamStates);
+        }
+
+        internal void RestoreStreams(uint[] words)
+        {
+            for (int i = 0; i < _streams.Length; i++)
+            {
+                int j = i * 4;
+                GetStream((RunStream)i).RestoreState(words[j], words[j + 1], words[j + 2], words[j + 3]);
+            }
+        }
     }
 }

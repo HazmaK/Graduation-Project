@@ -236,5 +236,96 @@ namespace RetroFPS.Tests
             machine.Tick(0.08f);
             Assert.That(result, Is.False);
         }
+
+        [Test]
+        public void NoActiveSaveFocusesStartAndRejectsContinue()
+        {
+            var machine = Ready();
+            Assert.That(machine.HasActiveSave, Is.False);
+            Assert.That(machine.IsContinuingRun, Is.False);
+            Assert.That(machine.FocusTarget, Is.EqualTo(MenuFocusTarget.Start));
+            Assert.That(machine.Continue(), Is.False);
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.Root));
+        }
+
+        [Test]
+        public void ActiveSaveFocusesContinueAndLoadsContinueScene()
+        {
+            var machine = new MainMenuStateMachine(hasActiveSave: true, continueSceneName: "TestLevel_Araf");
+            machine.Tick(0.6f);
+            Assert.That(machine.HasActiveSave, Is.True);
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.Root));
+            Assert.That(machine.FocusTarget, Is.EqualTo(MenuFocusTarget.Continue));
+
+            string startedScene = null;
+            Action<string> handler = scene => startedScene = scene;
+            MenuEvents.StartRequested += handler;
+            try
+            {
+                Assert.That(machine.Continue(), Is.True);
+                machine.Tick(0.08f);
+                Assert.That(machine.State, Is.EqualTo(MainMenuState.Loading));
+                Assert.That(machine.IsContinuingRun, Is.True);
+                Assert.That(startedScene, Is.EqualTo("TestLevel_Araf"));
+            }
+            finally { MenuEvents.StartRequested -= handler; }
+        }
+
+        [Test]
+        public void ActiveSaveStartOpensNewGameConfirmAndBackRestoresStart()
+        {
+            var machine = new MainMenuStateMachine(hasActiveSave: true, continueSceneName: "TestLevel_Araf");
+            machine.Tick(0.6f);
+            Assert.That(machine.Start(), Is.True);
+            machine.Tick(0.08f);
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.NewGameConfirm));
+            Assert.That(machine.FocusTarget, Is.EqualTo(MenuFocusTarget.NewGameNo));
+            Assert.That(machine.Continue(), Is.False);
+
+            Assert.That(machine.Back(), Is.True);
+            machine.Tick(0.08f);
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.Root));
+            Assert.That(machine.FocusTarget, Is.EqualTo(MenuFocusTarget.Start));
+            Assert.That(machine.HasActiveSave, Is.True);
+        }
+
+        [Test]
+        public void ConfirmNewGameClearsActiveSaveAndStartsDefaultScene()
+        {
+            var machine = new MainMenuStateMachine(sceneName: "TestLevel_Gauntlet", hasActiveSave: true, continueSceneName: "TestLevel_Araf");
+            machine.Tick(0.6f);
+            machine.Start();
+            machine.Tick(0.08f);
+
+            string startedScene = null;
+            Action<string> handler = scene => startedScene = scene;
+            MenuEvents.StartRequested += handler;
+            try
+            {
+                Assert.That(machine.ConfirmNewGame(), Is.True);
+                machine.Tick(0.08f);
+                Assert.That(machine.State, Is.EqualTo(MainMenuState.Loading));
+                Assert.That(machine.HasActiveSave, Is.False);
+                Assert.That(machine.IsContinuingRun, Is.False);
+                Assert.That(startedScene, Is.EqualTo("TestLevel_Gauntlet"));
+            }
+            finally { MenuEvents.StartRequested -= handler; }
+        }
+
+        [Test]
+        public void LoadFailedFromContinueRestoresContinueFocus()
+        {
+            var machine = new MainMenuStateMachine(hasActiveSave: true, continueSceneName: "TestLevel_Araf");
+            machine.Tick(0.6f);
+            machine.Continue();
+            machine.Tick(0.08f);
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.Loading));
+
+            machine.LoadFailed();
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.Root));
+            Assert.That(machine.HasLoadError, Is.True);
+            Assert.That(machine.IsContinuingRun, Is.False);
+            Assert.That(machine.FocusTarget, Is.EqualTo(MenuFocusTarget.Continue));
+        }
     }
 }

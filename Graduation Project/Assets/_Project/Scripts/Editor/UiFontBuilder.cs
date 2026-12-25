@@ -17,8 +17,10 @@ namespace RetroFPS.Editor
         private const string SourceFolder = "Assets/_Project/Art/Fonts/";
         private const string OutputFolder = "Assets/_Project/Data/UI/Fonts/";
         private const string PixelifyRegularPath = SourceFolder + "PixelifySans-Regular.ttf";
+        private const string PixelifySemiBoldPath = SourceFolder + "PixelifySans-SemiBold.ttf";
         private const string PixelifyBoldPath = SourceFolder + "PixelifySans-Bold.ttf";
         private const string UiFontOutputPath = OutputFolder + "PixelifySans_Regular_SDF.asset";
+        private const string SemiBoldFontOutputPath = OutputFolder + "PixelifySans_SemiBold_SDF.asset";
         private const string BoldFontOutputPath = OutputFolder + "PixelifySans_Bold_SDF.asset";
         private const string MenuThemePath = "Assets/_Project/Data/UI/MenuTheme_KanVeKemik.asset";
         private const string FallbackFontPath = "Assets/_Project/Data/UI/MainMenu_DynamicFallback.asset";
@@ -38,6 +40,7 @@ namespace RetroFPS.Editor
         /// <summary>Rebuilds UI fonts, Main Menu, Combat HUD, and Pause Menu in order. Returns 0 on success.</summary>
         public static int RebuildAllUi()
         {
+            UiPixelQuestImporter.EnsureSkinCatalog(false);
             int code = BuildAll();
             if (code != 0)
             {
@@ -102,6 +105,7 @@ namespace RetroFPS.Editor
             uiFont = null;
 
             Font pixelifyRegularSource = LoadSourceFont(PixelifyRegularPath);
+            Font pixelifySemiBoldSource = LoadSourceFont(PixelifySemiBoldPath);
             Font pixelifyBoldSource = LoadSourceFont(PixelifyBoldPath);
             if (pixelifyRegularSource == null || pixelifyBoldSource == null)
             {
@@ -113,17 +117,26 @@ namespace RetroFPS.Editor
 
             uiFont = CreateOrUpdateFontAsset(pixelifyRegularSource, UiFontOutputPath);
             TMP_FontAsset boldFont = CreateOrUpdateFontAsset(pixelifyBoldSource, BoldFontOutputPath);
+            TMP_FontAsset semiBoldFont = pixelifySemiBoldSource != null
+                ? CreateOrUpdateFontAsset(pixelifySemiBoldSource, SemiBoldFontOutputPath)
+                : boldFont;
             if (uiFont == null || boldFont == null)
                 return false;
 
-            titleFont = boldFont;
+            // Prevent TMP synthetic bold dilation from closing pixel apertures (e.g. C -> O, 3 -> 8).
+            ClearSyntheticBold(uiFont);
+            ClearSyntheticBold(boldFont);
+            if (semiBoldFont != null) ClearSyntheticBold(semiBoldFont);
+
+            titleFont = semiBoldFont != null ? semiBoldFont : boldFont;
 
             if (uiFont.fontWeightTable != null && uiFont.fontWeightTable.Length > BoldWeightIndex)
             {
+                TMP_FontAsset weightTarget = semiBoldFont != null ? semiBoldFont : boldFont;
                 TMP_FontWeightPair boldPair = uiFont.fontWeightTable[BoldWeightIndex];
-                if (boldPair.regularTypeface != boldFont)
+                if (boldPair.regularTypeface != weightTarget)
                 {
-                    boldPair.regularTypeface = boldFont;
+                    boldPair.regularTypeface = weightTarget;
                     uiFont.fontWeightTable[BoldWeightIndex] = boldPair;
                     EditorUtility.SetDirty(uiFont);
                 }
@@ -132,16 +145,29 @@ namespace RetroFPS.Editor
             string warmChars = BuildPrewarmCharacterSet();
             PrewarmFont(uiFont, UiFontOutputPath, warmChars);
             PrewarmFont(boldFont, BoldFontOutputPath, warmChars);
+            if (semiBoldFont != null && semiBoldFont != boldFont)
+                PrewarmFont(semiBoldFont, SemiBoldFontOutputPath, warmChars);
 
             TMP_FontAsset fallback = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FallbackFontPath);
             if (fallback != null)
             {
                 EnsureFallback(uiFont, fallback);
                 EnsureFallback(boldFont, fallback);
+                if (semiBoldFont != null && semiBoldFont != boldFont)
+                    EnsureFallback(semiBoldFont, fallback);
             }
 
             WireMenuTheme(titleFont, uiFont);
             return true;
+        }
+
+        private static void ClearSyntheticBold(TMP_FontAsset fontAsset)
+        {
+            if (fontAsset == null) return;
+            if (Mathf.Approximately(fontAsset.boldStyle, 0f) && Mathf.Approximately(fontAsset.boldSpacing, 0f)) return;
+            fontAsset.boldStyle = 0f;
+            fontAsset.boldSpacing = 0f;
+            EditorUtility.SetDirty(fontAsset);
         }
 
         /// <summary>
@@ -370,7 +396,7 @@ namespace RetroFPS.Editor
             }
 
             AppendChars("ÇçĞğİıÖöŞşÜü");
-            AppendChars("—–…•·«»°×%/+!'[]");
+            AppendChars("—–…•·«»°×%/+!'[]→");
             AppendStringTable(MainMenuStringsPath, AppendChars);
             AppendStringTable(CombatHudStringsPath, AppendChars);
             return builder.ToString();

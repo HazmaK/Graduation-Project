@@ -183,5 +183,14 @@ namespace RetroFPS.Weapons
         {
             OnAmmoChanged?.Invoke(type, GetCurrentAmmo(type), GetMaxAmmo(type));
         }
+
+        /// <summary>Restores ammunition without triggering pickup effects.</summary>
+        public void ApplySavedSnapshot(int bolts, int shells)
+        {
+            _currentBolts = Mathf.Clamp(bolts, 0, maxBolts);
+            _currentShells = Mathf.Clamp(shells, 0, maxShells);
+            NotifyAmmoChanged(AmmoType.Bolts);
+            NotifyAmmoChanged(AmmoType.Shells);
+        }
     }
 }

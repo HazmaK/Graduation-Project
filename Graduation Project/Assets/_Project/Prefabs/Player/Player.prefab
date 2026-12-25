@@ -836,6 +836,8 @@ MonoBehaviour:
   firePoint: {fileID: 869669718657495316}
   registeredWeapons: []
   quickBladeDuration: 0.25
+  autoSwitchOnEmpty: 1
+  autoSwitchDelay: 0.2
 --- !u!114 &8207310616486761660
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1287,6 +1289,10 @@ MonoBehaviour:
   slamSightHeight: 0.5
   slamLightTrauma: 0.58
   slamHeavyTrauma: 0.88
+  slamLightImpactShake: 0.85
+  slamHeavyImpactShake: 1.45
+  slamLightFovKick: -1.5
+  slamHeavyFovKick: -3.2
   slamLightHitstop: 0.05
   slamHeavyHitstop: 0.12
   slamHitstopScale: 0.02

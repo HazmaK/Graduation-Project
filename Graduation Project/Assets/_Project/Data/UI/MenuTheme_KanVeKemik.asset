@@ -71,6 +71,12 @@ MonoBehaviour:
   torchAlphaMax: 1
   torchFrequency: 1.5
   reducedTorchAlpha: 0.92
-  titleFont: {fileID: 11400000, guid: 26f7d54ca67244b49b68c7bb7d5abab1, type: 2}
+  titleFont: {fileID: 11400000, guid: e24018835ca37c34b84fbb8699423400, type: 2}
   uiFont: {fileID: 11400000, guid: 45ee561779485b341b091ccb3377a443, type: 2}
   fallbackFont: {fileID: 11400000, guid: cb29cc6af354a3742bd6eb326077e473, type: 2}
+  skin: {fileID: 11400000, guid: 7ecde1ab906ca554d92d344fbdf10f00, type: 2}
+  brassBorder: {r: 0.7137255, g: 0.5568628, b: 0.30588236, a: 1}
+  goldAccent: {r: 0.9490196, g: 0.72156864, b: 0.29411766, a: 1}
+  boonColor: {r: 0.32156864, g: 0.8509804, b: 0.50980395, a: 1}
+  curseColor: {r: 0.9607843, g: 0.36078432, b: 0.3764706, a: 1}
+  surfaceElevated: {r: 0.13333334, g: 0.105882354, b: 0.11764706, a: 1}

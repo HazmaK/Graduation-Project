@@ -304,6 +304,7 @@ namespace RetroFPS.Pause
         public void LoadMainMenu()
         {
             if (service == null || !service.IsLeaving || loadIssued || leavingForNewRun) return;
+            if (runDirector != null) runDirector.SaveCheckpoint();
             loadIssued = true;
             LoadDestinationAsync();
         }
@@ -312,6 +313,7 @@ namespace RetroFPS.Pause
         public void StartNewRun()
         {
             if (service == null || !service.IsLeaving || loadIssued || !leavingForNewRun) return;
+            RetroFPS.Save.RunSaveRuntime.Delete();
             loadIssued = true;
             LoadDestinationAsync();
         }

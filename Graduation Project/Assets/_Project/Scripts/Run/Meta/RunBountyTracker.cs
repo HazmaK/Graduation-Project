@@ -29,7 +29,15 @@ namespace RetroFPS.Run.Meta
             return (uint)id < (uint)Counts.Length ? Counts[(int)id] : 0;
         }
 
-        private static void ResetCounts(RunState _) => Array.Clear(Counts, 0, Counts.Length);
+        internal static int[] Capture() => (int[])Counts.Clone();
+
+        internal static void Restore(int[] counts)
+        {
+            Array.Clear(Counts, 0, Counts.Length);
+            if (counts != null) Array.Copy(counts, Counts, Math.Min(counts.Length, Counts.Length));
+        }
+
+        private static void ResetCounts(RunState run) => Restore(run?.TakeRestoredBounties());
 
         private static void Advance(MetaBountyId id)
         {

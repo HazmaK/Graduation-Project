@@ -109,6 +109,7 @@ namespace RetroFPS.Editor
         private static void BuildData(TMP_FontAsset font)
         {
             theme = Asset<MenuTheme>(Data + "MenuTheme_KanVeKemik.asset", out bool themeCreated);
+            UiPixelQuestImporter.EnsureSkinCatalog(false);
             strings = Asset<StringTable>(Data + "StringTable_MainMenu_tr.asset", out _);
             // Keyed upserts fill each missing cell without replacing authored copy or unknown keys.
             if (strings.PopulateBilingualDefaults()) EditorUtility.SetDirty(strings);
@@ -164,6 +165,9 @@ namespace RetroFPS.Editor
             StringTable.Translation[] meta =
             {
                 new StringTable.Translation("menu.altar", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
+                new StringTable.Translation("menu.continue", "DEVAM ET", "CONTINUE"),
+                new StringTable.Translation("menu.continue_summary_format", "Kat {0} \u2022 {1} Kart \u2022 {2}", "Floor {0} \u2022 {1} Cards \u2022 {2}"),
+                new StringTable.Translation("menu.new_game_prompt", "Mevcut ko\u015fu kayd\u0131n silinecek ve yeni bir ko\u015fu ba\u015flayacak. Emin misin?", "Your active run save will be deleted and a new run will begin. Are you sure?"),
                 new StringTable.Translation("meta.altar.title", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
                 new StringTable.Translation("meta.shards.balance", "RUH CEVHER\u0130: {0}", "SOUL SHARDS: {0}"),
                 new StringTable.Translation("meta.level_format", "{0}  Lv {1}/{2}", "{0}  Lv {1}/{2}"),
@@ -412,68 +416,205 @@ namespace RetroFPS.Editor
             finally { label.enableAutoSizing = previousAutoSize; label.fontSize = previousSize; }
         }
 
+        private static UiSkinCatalog Skin => theme != null ? theme.Skin : null;
+
+        internal static Sprite SkinOr(Sprite primary, string fallbackName) =>
+            primary != null ? primary : MainMenuPlaceholderArt.Sprite(fallbackName);
+
+        /// <summary>Computes pixelsPerUnitMultiplier for single-row sliced strips (buttons, title bars, slide tracks) so vertical art is never squashed.</summary>
+        internal static float StripPpm(Sprite sprite, float targetHeight)
+        {
+            if (sprite == null || targetHeight <= 0.01f) return 0.5f;
+            float h = sprite.rect.height;
+            return h > 0.01f ? h / targetHeight : 0.5f;
+        }
+
+        /// <summary>Computes pixelsPerUnitMultiplier for 9-slice panels so corner borders never exceed the rect dimensions.</summary>
+        internal static float SafePanelPpm(Sprite sprite, Vector2 rectSize, float desiredScale = 2f)
+        {
+            if (sprite == null) return 1f / Mathf.Max(0.5f, desiredScale);
+            Vector4 b = sprite.border;
+            float scale = desiredScale;
+            if (b.x + b.z > 0.01f && rectSize.x > 0.01f)
+                scale = Mathf.Min(scale, rectSize.x / (b.x + b.z + 8f));
+            if (b.y + b.w > 0.01f && rectSize.y > 0.01f)
+                scale = Mathf.Min(scale, rectSize.y / (b.y + b.w + 8f));
+            scale = Mathf.Clamp(scale, 0.5f, desiredScale);
+            return 1f / scale;
+        }
+
         private static void BuildLeaves()
         {
-            GameObject button = Row("MenuButton", 650, 68);
+            Sprite buttonIdle = Skin != null ? Skin.ButtonPrimaryIdle : null;
+            Sprite buttonHover = Skin != null ? Skin.ButtonPrimaryHover : null;
+            Sprite buttonPressed = Skin != null ? Skin.ButtonPrimaryPressed : null;
+            bool hasFramedButton = buttonIdle != null;
+
+            GameObject button = Row("MenuButton", 560, 64);
             var buttonComponent = button.AddComponent<UnityEngine.UI.Button>();
             Style(buttonComponent);
-            TMP_Text label = Label(button.transform, "Label", "menu.start", 44, 48, 0, 550, 64);
-            Focus(buttonComponent, label, false, null);
+            var buttonFrame = Image(button.transform, "ButtonFrame", buttonIdle, Color.white, 0, 0, 0, 0);
+            Stretch(buttonFrame.rectTransform);
+            buttonFrame.type = UnityEngine.UI.Image.Type.Sliced;
+            buttonFrame.pixelsPerUnitMultiplier = StripPpm(buttonIdle, 64f);
+            buttonFrame.transform.SetSiblingIndex(0);
+            buttonFrame.enabled = hasFramedButton;
+
+            TMP_Text label = Label(button.transform, "Label", "menu.start", 38, 76, 0, 408, 52);
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontSizeMin = 24f;
+            label.fontSizeMax = 38f;
+            label.fontSize = 38f;
+            Focus(buttonComponent, label, false, null, hasFramedButton ? buttonFrame : null, buttonIdle, buttonHover, buttonPressed);
             SavePrefab(button, "MenuButton");
 
-            GameObject sliderObject = Row("MenuSliderRow", 980, 56);
+            GameObject sliderObject = Row("MenuSliderRow", 980, 64);
             var slider = sliderObject.AddComponent<MenuSlider>();
             Style(slider);
             Set(slider, "navigate", ActionReference("Navigate"));
             slider.minValue = 0; slider.maxValue = 20; slider.wholeNumbers = true; slider.value = 20;
-            TMP_Text sliderLabel = Label(sliderObject.transform, "Label", "settings.master_volume", theme.SettingsLabelSize, 48, 0, 360, 54);
+            TMP_Text sliderLabel = Label(sliderObject.transform, "Label", "settings.master_volume", 28, 32, 0, 360, 54);
+            sliderLabel.fontSizeMin = 24f;
+            sliderLabel.fontSizeMax = 28f;
+            sliderLabel.fontSize = 28f;
             sliderLabel.overflowMode = TextOverflowModes.Ellipsis;
-            var track = Image(sliderObject.transform, "Track", null, theme.SliderTrack, 460, 0, 330, 6);
-            RectTransform fillArea = Rect("FillArea", track.transform); Stretch(fillArea);
-            var fill = Image(fillArea, "Fill", null, theme.TextDim, 0, 0, 0, 6); Stretch(fill.rectTransform);
-            RectTransform handleArea = Rect("HandleArea", track.transform); Stretch(handleArea);
-            var handle = Image(handleArea, "Thumb", null, theme.Text, 0, 0, 9, 15);
+
+            Sprite trackSprite = Skin != null ? Skin.SlideTrack : null;
+            var track = Image(sliderObject.transform, "Track", trackSprite, trackSprite != null ? Color.white : theme.SliderTrack, 420, 0, 370, 20);
+            if (trackSprite != null)
+            {
+                track.type = UnityEngine.UI.Image.Type.Sliced;
+                track.pixelsPerUnitMultiplier = StripPpm(trackSprite, 20f);
+            }
+            RectTransform fillArea = Rect("FillArea", track.transform);
+            Stretch(fillArea);
+            fillArea.offsetMin = new Vector2(6f, 4f);
+            fillArea.offsetMax = new Vector2(-6f, -4f);
+            Sprite fillSprite = Skin != null ? Skin.BarFillGold : null;
+            var fill = Image(fillArea, "Fill", fillSprite, fillSprite != null ? Color.white : theme.TextDim, 0, 0, 0, 0);
+            Stretch(fill.rectTransform);
+            if (fillSprite != null)
+            {
+                fill.type = UnityEngine.UI.Image.Type.Sliced;
+                fill.pixelsPerUnitMultiplier = StripPpm(fillSprite, 12f);
+            }
+            RectTransform handleArea = Rect("HandleArea", track.transform);
+            Stretch(handleArea);
+            handleArea.offsetMin = new Vector2(10f, 0f);
+            handleArea.offsetMax = new Vector2(-10f, 0f);
+            Sprite handleSprite = Skin != null ? Skin.SliderHandle : null;
+            var handle = Image(handleArea, "Thumb", handleSprite, handleSprite != null ? Color.white : theme.Text, 0, 0, 30, 30);
             handle.rectTransform.anchorMin = handle.rectTransform.anchorMax = new Vector2(1, 0.5f);
+            handle.preserveAspect = true;
+
             slider.fillRect = fill.rectTransform;
             slider.handleRect = handle.rectTransform;
             slider.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
-            Label(sliderObject.transform, "Value", null, theme.SettingsLabelSize, 820, 0, 140, 54);
+            TMP_Text sliderValue = Label(sliderObject.transform, "Value", null, 28, 810, 0, 140, 54);
+            sliderValue.fontSizeMin = 24f;
+            sliderValue.fontSizeMax = 28f;
+            sliderValue.fontSize = 28f;
+            sliderValue.alignment = TextAlignmentOptions.MidlineRight;
             Focus(slider, sliderLabel, true, fill);
             SavePrefab(sliderObject, "MenuSliderRow");
 
-            GameObject cycleObject = Row("MenuCycleRow", 980, 56);
+            GameObject cycleObject = Row("MenuCycleRow", 980, 64);
             var cycle = cycleObject.AddComponent<MenuCycleRow>();
             Style(cycle);
             Set(cycle, "theme", theme);
             // Reserve space for the focused label's 1.06 scale and the arrow's press nudge.
-            TMP_Text cycleLabel = Label(cycleObject.transform, "Label", "settings.window_mode", theme.SettingsLabelSize, 48, 0, 360, 54);
+            TMP_Text cycleLabel = Label(cycleObject.transform, "Label", "settings.window_mode", 28, 32, 0, 360, 54);
+            cycleLabel.fontSizeMin = 24f;
+            cycleLabel.fontSizeMax = 28f;
+            cycleLabel.fontSize = 28f;
             cycleLabel.overflowMode = TextOverflowModes.Ellipsis;
-            var previous = Arrow(cycleObject.transform, "Previous", "<", 434);
-            var next = Arrow(cycleObject.transform, "Next", ">", 900);
-            TMP_Text value = Label(cycleObject.transform, "Value", null, theme.SettingsLabelSize, 492, 0, 396, 54);
+            var previous = Arrow(cycleObject.transform, "Previous", "<", 420, Skin != null ? Skin.IconArrowLeft : null);
+            var next = Arrow(cycleObject.transform, "Next", ">", 906, Skin != null ? Skin.IconArrowRight : null);
+            TMP_Text value = Label(cycleObject.transform, "Value", null, 28, 472, 0, 426, 54);
+            value.fontSizeMin = 24f;
+            value.fontSizeMax = 28f;
+            value.fontSize = 28f;
             value.overflowMode = TextOverflowModes.Ellipsis;
             value.alignment = TextAlignmentOptions.Center;
-            Set(cycle, "valueLabel", value); Set(cycle, "previous", previous); Set(cycle, "next", next);
+
+            var switchVisual = Image(cycleObject.transform, "SwitchVisual", Skin != null ? Skin.SwitchOff : null, Color.white, 830, 0, 64, 32);
+            switchVisual.preserveAspect = true;
+            switchVisual.enabled = false;
+            Set(cycle, "valueLabel", value);
+            Set(cycle, "previous", previous);
+            Set(cycle, "next", next);
+            Set(cycle, "toggleVisual", switchVisual);
+            Set(cycle, "switchOffSprite", Skin != null ? Skin.SwitchOff : null);
+            Set(cycle, "switchOnSprite", Skin != null ? Skin.SwitchOn : null);
             Focus(cycle, cycleLabel, true, null);
             SavePrefab(cycleObject, "MenuCycleRow");
 
             GameObject dialogObject = Rect("ConfirmDialog", null).gameObject;
-            Size((RectTransform)dialogObject.transform, 800, 320);
+            Size((RectTransform)dialogObject.transform, 820, 340);
             var group = dialogObject.AddComponent<CanvasGroup>();
             group.alpha = 0; group.interactable = false; group.blocksRaycasts = false;
-            var frame = Image(dialogObject.transform, "Frame", MainMenuPlaceholderArt.Sprite("DialogFrame"), Color.white, 0, 0, 0, 0);
-            Stretch(frame.rectTransform); frame.type = UnityEngine.UI.Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 1f / 3f;
+            Sprite dialogSprite = SkinOr(Skin != null ? Skin.PanelDialog : null, "DialogFrame");
+            var frame = Image(dialogObject.transform, "Frame", dialogSprite, Color.white, 0, 0, 0, 0);
+            Stretch(frame.rectTransform); frame.type = UnityEngine.UI.Image.Type.Sliced;
+            frame.pixelsPerUnitMultiplier = SafePanelPpm(dialogSprite, new Vector2(820f, 340f), 2f);
             frame.raycastTarget = true;
-            Label(dialogObject.transform, "Prompt", "quit.prompt", theme.DialogPromptSize, 40, 92, 720, 90);
-            TMP_Text countdown = Label(dialogObject.transform, "Countdown", null, 40, 40, 16, 720, 65);
+            var headerRule = Image(dialogObject.transform, "HeaderRule", null, theme.Accent, 0, -28, 620, 3);
+            headerRule.rectTransform.anchorMin = headerRule.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            headerRule.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+            TMP_Text prompt = Label(dialogObject.transform, "Prompt", "quit.prompt", theme.DialogPromptSize, 56, 78, 708, 110);
+            prompt.alignment = TextAlignmentOptions.Center;
+            prompt.textWrappingMode = TextWrappingModes.Normal;
+            prompt.fontSizeMin = 24f;
+            prompt.fontSizeMax = 32f;
+            prompt.fontSize = 32f;
+
+            TMP_Text countdown = Label(dialogObject.transform, "Countdown", null, 36, 56, -6, 708, 52);
             countdown.alignment = TextAlignmentOptions.Center;
-            var yes = Button(dialogObject.transform, "Affirmative", "quit.yes", 50, -100, 320, theme.DialogButtonSize);
-            var no = Button(dialogObject.transform, "Negative", "quit.no", 430, -100, 320, theme.DialogButtonSize);
+            countdown.fontSizeMin = 24f;
+            countdown.fontSizeMax = 36f;
+            countdown.fontSize = 36f;
+
+            var yes = Button(dialogObject.transform, "Affirmative", "quit.yes", 64, -104, 320, theme.DialogButtonSize);
+            Size((RectTransform)yes.transform, 320, 56);
+            ApplyButtonFramePpm(yes, 56f);
+            var no = Button(dialogObject.transform, "Negative", "quit.no", 436, -104, 320, theme.DialogButtonSize);
+            Size((RectTransform)no.transform, 320, 56);
+            ApplySecondaryButtonSkin(no);
+
             Wrap(new UnityEngine.UI.Selectable[] { no, yes }, true);
             var dialog = dialogObject.AddComponent<ConfirmDialogView>();
             Set(dialog, "group", group); Set(dialog, "affirmative", yes); Set(dialog, "negative", no);
             Set(dialog, "countdownLabel", countdown); Set(dialog, "theme", theme); Set(dialog, "strings", strings);
             SavePrefab(dialogObject, "ConfirmDialog");
+        }
+
+        private static void ApplyButtonFramePpm(UnityEngine.UI.Button button, float height)
+        {
+            if (button == null) return;
+            Transform frameT = button.transform.Find("ButtonFrame");
+            if (frameT != null && frameT.TryGetComponent(out UnityEngine.UI.Image frame) && frame.sprite != null)
+                frame.pixelsPerUnitMultiplier = StripPpm(frame.sprite, height);
+        }
+
+        internal static void ApplySecondaryButtonSkin(UnityEngine.UI.Button button)
+        {
+            if (button == null || Skin == null || Skin.ButtonSecondaryIdle == null) return;
+            float height = ((RectTransform)button.transform).sizeDelta.y;
+            if (height <= 0.01f) height = 56f;
+            Transform frameTransform = button.transform.Find("ButtonFrame");
+            if (frameTransform != null && frameTransform.TryGetComponent(out UnityEngine.UI.Image frame))
+            {
+                frame.sprite = Skin.ButtonSecondaryIdle;
+                frame.type = UnityEngine.UI.Image.Type.Sliced;
+                frame.pixelsPerUnitMultiplier = StripPpm(Skin.ButtonSecondaryIdle, height);
+                frame.color = Color.white;
+                frame.enabled = true;
+            }
+            if (button.TryGetComponent(out MenuFocusVisual visual))
+            {
+                visual.SetButtonSprites(Skin.ButtonSecondaryIdle, Skin.ButtonSecondaryHover, Skin.ButtonSecondaryPressed);
+            }
         }
 
         /// <summary>Supplies shared authoring helpers without running a scene builder.</summary>
@@ -488,22 +629,41 @@ namespace RetroFPS.Editor
             safe.offsetMin = safe.offsetMax = Vector2.zero;
             RectTransform rootView = Rect("Root", safe); Stretch(rootView);
             rootView.gameObject.AddComponent<CanvasGroup>();
-            TMP_Text title = Label(rootView, "Title", "menu.title", theme.TitleSize, 0, 0, 740, 170);
+            TMP_Text title = Label(rootView, "Title", "menu.title", 128f, 0, 0, 740, 170);
             title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0, 1);
             title.rectTransform.pivot = new Vector2(0, 1); title.rectTransform.anchoredPosition = Vector2.zero;
             title.font = theme.TitleFont; title.fontSizeMin = theme.TitleMinimumFontSize;
+            title.fontSizeMax = 128f; title.fontSize = 128f;
             title.characterSpacing = theme.TitleTracking; title.fontStyle = FontStyles.Bold;
-            Image(rootView, "TitleRule", null, theme.Accent, 0, 0, 600, 3).rectTransform.anchoredPosition = new Vector2(0, 300);
+            var titleShadow = title.gameObject.AddComponent<UnityEngine.UI.Shadow>();
+            titleShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            titleShadow.effectDistance = new Vector2(4f, -4f);
+
+            var titleRule = Image(rootView, "TitleRule", null, theme.Accent, 0, -178, 600, 3);
+            titleRule.rectTransform.anchorMin = titleRule.rectTransform.anchorMax = new Vector2(0, 1);
+            titleRule.rectTransform.pivot = new Vector2(0, 1);
+            var brassRule = Image(rootView, "TitleRuleBrass", null, theme.BrassBorder, 0, -184, 520, 2);
+            brassRule.rectTransform.anchorMin = brassRule.rectTransform.anchorMax = new Vector2(0, 1);
+            brassRule.rectTransform.pivot = new Vector2(0, 1);
+            if (Skin != null && Skin.DetailOrnament != null)
+            {
+                var crest = Image(rootView, "BannerCrest", Skin.DetailOrnament, new Color(theme.BrassBorder.r, theme.BrassBorder.g, theme.BrassBorder.b, 0.75f), 616, -158, 44, 44);
+                crest.rectTransform.anchorMin = crest.rectTransform.anchorMax = new Vector2(0, 1);
+                crest.rectTransform.pivot = new Vector2(0, 1);
+                crest.preserveAspect = true;
+            }
+
             RectTransform menu = Rect("MenuList", rootView);
             menu.anchorMin = menu.anchorMax = Vector2.zero; menu.pivot = Vector2.zero;
-            menu.anchoredPosition = new Vector2(0, 70); Size(menu, 650, 260);
+            menu.anchoredPosition = new Vector2(0, 76); Size(menu, 560, 348);
             var layout = menu.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            layout.spacing = 18; layout.childControlHeight = false; layout.childControlWidth = false;
+            layout.spacing = 16; layout.childControlHeight = false; layout.childControlWidth = false;
             layout.childForceExpandHeight = false; layout.childForceExpandWidth = false;
-            var start = Button(menu, "Start", "menu.start", 0, 0, 650);
-            var settings = Button(menu, "Settings", "menu.settings", 0, 0, 650);
-            var quit = Button(menu, "Quit", "menu.quit", 0, 0, 650);
-            Wrap(new UnityEngine.UI.Selectable[] { start, settings, quit });
+            var continueButton = EnsureContinueButton(menu);
+            var start = Button(menu, "Start", "menu.start", 0, 0, 560);
+            var settings = Button(menu, "Settings", "menu.settings", 0, 0, 560);
+            var quit = Button(menu, "Quit", "menu.quit", 0, 0, 560);
+            Wrap(new UnityEngine.UI.Selectable[] { continueButton, start, settings, quit });
 
             GameObject shared = (GameObject)PrefabUtility.InstantiatePrefab(SharedSettingsPanelBuilder.Build(), safe);
             shared.name = "SettingsPanel";
@@ -514,7 +674,7 @@ namespace RetroFPS.Editor
             version.color = theme.TextDim;
             TMP_Text error = Label(safe, "LoadError", null, theme.SettingsLabelSize, 0, 0, 700, 50);
             error.rectTransform.anchorMin = error.rectTransform.anchorMax = Vector2.zero;
-            error.rectTransform.anchoredPosition = new Vector2(0, 435); error.color = theme.Danger;
+            error.rectTransform.anchoredPosition = new Vector2(0, 490); error.color = theme.Danger;
             error.gameObject.SetActive(false);
 
             RectTransform dialogs = Rect("DialogLayer", root.transform); Stretch(dialogs);
@@ -523,6 +683,7 @@ namespace RetroFPS.Editor
             Stretch(dim.rectTransform); dim.raycastTarget = true;
             var dimGroup = dim.gameObject.AddComponent<CanvasGroup>(); dimGroup.alpha = 0; dimGroup.blocksRaycasts = false;
             GameObject quitDialog = Instantiate("ConfirmDialog", dialogs); quitDialog.name = "QuitConfirm"; Centre((RectTransform)quitDialog.transform);
+            EnsureNewGameDialog(dialogs);
             GameObject revert = Instantiate("ConfirmDialog", dialogs); revert.name = "RevertPrompt"; Centre((RectTransform)revert.transform);
             Localize(revert.transform.Find("Prompt").GetComponent<TMP_Text>(), "display.revert_title");
             Localize(revert.transform.Find("Affirmative/Label").GetComponent<TMP_Text>(), "display.keep");
@@ -543,8 +704,10 @@ namespace RetroFPS.Editor
             panel.anchoredPosition = new Vector2(0, 40); Size(panel, 1140, 920);
             var panelGroup = panel.gameObject.AddComponent<CanvasGroup>();
             panelGroup.alpha = 0; panelGroup.interactable = panelGroup.blocksRaycasts = false;
-            var frame = Image(panel, "Frame", MainMenuPlaceholderArt.Sprite("PanelFrame_A"), Color.white, 0, 0, 0, 0);
-            Stretch(frame.rectTransform); frame.type = UnityEngine.UI.Image.Type.Sliced; frame.pixelsPerUnitMultiplier = 1f / 3f;
+            Sprite altarFrameSprite = SkinOr(Skin != null ? Skin.PanelOrnateGold : null, "PanelFrame_A");
+            var frame = Image(panel, "Frame", altarFrameSprite, Color.white, 0, 0, 0, 0);
+            Stretch(frame.rectTransform); frame.type = UnityEngine.UI.Image.Type.Sliced;
+            frame.pixelsPerUnitMultiplier = SafePanelPpm(altarFrameSprite, new Vector2(1140f, 920f), 2f);
             var jewel = Image(panel, "Jewel", MainMenuPlaceholderArt.Sprite("Sigil_A_BoneSeal"), Color.white, 0, 0, 45, 21);
             jewel.rectTransform.anchorMin = jewel.rectTransform.anchorMax = new Vector2(0.5f, 1); jewel.rectTransform.anchoredPosition = Vector2.zero;
 
@@ -770,6 +933,8 @@ namespace RetroFPS.Editor
             var router = root.AddComponent<MenuInputRouter>(); Set(router, "controller", controller);
             Set(router, "cancel", ActionReference("Cancel")); Set(router, "rightClick", ActionReference("RightClick"));
             root.AddComponent<MenuLifecycle>();
+            var cursor = root.AddComponent<UiCursorController>();
+            Set(cursor, "theme", theme);
             var source = root.AddComponent<AudioSource>(); source.playOnAwake = false; source.spatialBlend = 0; source.ignoreListenerPause = true;
             var audio = root.AddComponent<MenuAudioPlayer>(); Set(audio, "theme", theme); Set(audio, "source", source);
             SetArray(audio, "clips", new AudioClip[(int)UiAudioEventType.Error + 1]);
@@ -786,14 +951,21 @@ namespace RetroFPS.Editor
             Set(controller, "settingsGroup", ui.Find("SafeArea/SettingsPanel").GetComponent<CanvasGroup>());
             Set(controller, "dimGroup", ui.Find("DialogLayer/DimOverlay").GetComponent<CanvasGroup>());
             Set(controller, "quitDialog", ui.Find("DialogLayer/QuitConfirm").GetComponent<ConfirmDialogView>());
+            ConfirmDialogView newGameDialog = EnsureNewGameDialog(ui.Find("DialogLayer"));
+            Set(controller, "newGameDialog", newGameDialog);
             Set(controller, "revertDialog", ui.Find("DialogLayer/RevertPrompt").GetComponent<ConfirmDialogView>());
             Set(controller, "settingsPanel", ui.Find("SafeArea/SettingsPanel").GetComponent<SettingsPanelView>());
             Set(controller, "fader", ui.Find("FadeLayer").GetComponent<ScreenFader>());
             Set(controller, "versionLabel", ui.Find("SafeArea/Version").GetComponent<TMP_Text>());
             Set(controller, "loadError", ui.Find("SafeArea/LoadError").GetComponent<TMP_Text>());
+            RectTransform menuList = (RectTransform)ui.Find("SafeArea/Root/MenuList");
+            UnityEngine.UI.Button continueButton = EnsureContinueButton(menuList);
+            Set(controller, "continueItem", continueButton);
+            Set(controller, "continueSummaryLabel", continueButton.transform.Find("Summary").GetComponent<TMP_Text>());
             var roots = new UnityEngine.UI.Selectable[3];
             string[] names = { "Start", "Settings", "Quit" };
-            for (int i = 0; i < roots.Length; i++) roots[i] = ui.Find("SafeArea/Root/MenuList/" + names[i]).GetComponent<UnityEngine.UI.Button>();
+            for (int i = 0; i < roots.Length; i++) roots[i] = menuList.Find(names[i]).GetComponent<UnityEngine.UI.Button>();
+            Wrap(new UnityEngine.UI.Selectable[] { continueButton, roots[0], roots[1], roots[2] });
             SetArray(controller, "rootItems", roots);
             SettingsPanelView sharedSettings = ui.Find("SafeArea/SettingsPanel").GetComponent<SettingsPanelView>();
             SetArray(controller, "settingsItems", sharedSettings.OrderedSelectables);
@@ -802,6 +974,59 @@ namespace RetroFPS.Editor
             PrefabUtility.RecordPrefabInstancePropertyModifications(controller);
             PrefabUtility.RecordPrefabInstancePropertyModifications(eventSystem);
             PrefabUtility.RecordPrefabInstancePropertyModifications(systems.GetComponent<MenuInputRouter>());
+        }
+
+        private static UnityEngine.UI.Button EnsureContinueButton(RectTransform menuList)
+        {
+            Transform existing = menuList.Find("Continue");
+            if (existing != null) return existing.GetComponent<UnityEngine.UI.Button>();
+            UnityEngine.UI.Button continueButton = Button(menuList, "Continue", "menu.continue", 0, 0, 560, 34f);
+            continueButton.transform.SetAsFirstSibling();
+            RectTransform rect = (RectTransform)continueButton.transform;
+            Size(rect, 560, 84);
+            ApplyButtonFramePpm(continueButton, 84f);
+            TMP_Text label = continueButton.transform.Find("Label").GetComponent<TMP_Text>();
+            label.rectTransform.anchoredPosition = new Vector2(48, 13);
+            Size(label.rectTransform, 464, 42);
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontStyle = FontStyles.Bold;
+            label.fontSizeMin = 24f;
+            label.fontSizeMax = 34f;
+            label.fontSize = 34f;
+            TMP_Text summary = Label(continueButton.transform, "Summary", null, 22, 48, -19, 464, 28);
+            summary.alignment = TextAlignmentOptions.Center;
+            summary.color = theme.GoldAccent;
+            summary.enableAutoSizing = false;
+            summary.fontSizeMin = 24f;
+            summary.fontSizeMax = 24f;
+            summary.fontSize = 24f;
+            menuList.sizeDelta = new Vector2(menuList.sizeDelta.x, Mathf.Max(menuList.sizeDelta.y, 348f));
+            return continueButton;
+        }
+
+        private static ConfirmDialogView EnsureNewGameDialog(Transform dialogs)
+        {
+            Transform existing = dialogs.Find("NewGameConfirm");
+            if (existing != null) return existing.GetComponent<ConfirmDialogView>();
+            GameObject dialog = Instantiate("ConfirmDialog", dialogs);
+            dialog.name = "NewGameConfirm";
+            var rect = (RectTransform)dialog.transform;
+            Centre(rect);
+            Size(rect, 860, 360);
+            TMP_Text prompt = dialog.transform.Find("Prompt").GetComponent<TMP_Text>();
+            Localize(prompt, "menu.new_game_prompt");
+            Size(prompt.rectTransform, 748, 140);
+            prompt.rectTransform.anchoredPosition = new Vector2(56, 86);
+            prompt.alignment = TextAlignmentOptions.Center;
+            prompt.textWrappingMode = TextWrappingModes.Normal;
+            prompt.enableAutoSizing = false;
+            prompt.fontSize = Mathf.Max(24f, theme.DialogPromptSize);
+            prompt.fontSizeMin = 24f;
+            Transform affirmative = dialog.transform.Find("Affirmative");
+            if (affirmative != null) ((RectTransform)affirmative).anchoredPosition = new Vector2(84, -108);
+            Transform negative = dialog.transform.Find("Negative");
+            if (negative != null) ((RectTransform)negative).anchoredPosition = new Vector2(456, -108);
+            return dialog.GetComponent<ConfirmDialogView>();
         }
 
         private static void UpdateBuildSettings()
@@ -938,7 +1163,7 @@ namespace RetroFPS.Editor
             rect.anchoredPosition = new Vector2(x, y); Size(rect, width, height);
             var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
             label.font = theme.UiFont; label.fontSize = size; label.color = theme.Text;
-            float minimum = Mathf.Max(36f, theme.MinimumFontSize);
+            float minimum = Mathf.Max(24f, theme.MinimumFontSize);
             label.enableAutoSizing = true; label.fontSizeMin = minimum; label.fontSizeMax = Mathf.Max(minimum, size);
             label.fontSize = label.fontSizeMax;
             label.textWrappingMode = TextWrappingModes.NoWrap; label.overflowMode = TextOverflowModes.Overflow;
@@ -966,30 +1191,44 @@ namespace RetroFPS.Editor
             Top(divider.rectTransform, y + 25);
         }
         internal static UnityEngine.UI.Button Button(Transform parent, string name, string key,
-            float x, float y, float width, float size = 44)
+            float x, float y, float width, float size = 40)
         {
             GameObject root = Instantiate("MenuButton", parent); root.name = name;
             RectTransform rect = (RectTransform)root.transform;
             rect.anchorMin = rect.anchorMax = new Vector2(0, 0.5f); rect.pivot = new Vector2(0, 0.5f);
             rect.anchoredPosition = new Vector2(x, y); Size(rect, width, 68);
             TMP_Text label = root.transform.Find("Label").GetComponent<TMP_Text>();
-            Size(label.rectTransform, width - 70, 64); label.fontSizeMax = Mathf.Max(label.fontSizeMin, size);
-            label.fontSize = label.fontSizeMax; Localize(label, key);
+            float pad = width >= 540f ? 76f : Mathf.Clamp(width * 0.135f, 24f, 76f);
+            label.rectTransform.anchoredPosition = new Vector2(pad, 0f);
+            Size(label.rectTransform, Mathf.Max(80f, width - pad * 2f), 56f);
+            label.fontSizeMin = Mathf.Max(24f, theme.MinimumFontSize);
+            label.fontSizeMax = Mathf.Max(label.fontSizeMin, size);
+            label.fontSize = label.fontSizeMax;
+            Localize(label, key);
             return root.GetComponent<UnityEngine.UI.Button>();
         }
-        private static UnityEngine.UI.Button Arrow(Transform parent, string name, string glyph, float x)
+        private static UnityEngine.UI.Button Arrow(Transform parent, string name, string glyph, float x, Sprite iconSprite)
         {
-            GameObject row = Row(name, 56, 56); row.transform.SetParent(parent, false);
+            GameObject row = Row(name, 44, 44); row.transform.SetParent(parent, false);
             RectTransform rect = (RectTransform)row.transform; rect.anchorMin = rect.anchorMax = new Vector2(0, 0.5f);
             rect.pivot = new Vector2(0, 0.5f); rect.anchoredPosition = new Vector2(x, 0);
             var button = row.AddComponent<UnityEngine.UI.Button>(); Style(button);
             button.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
-            TMP_Text label = Label(row.transform, "Glyph", null, 28, 0, 0, 56, 56); label.text = glyph; label.alignment = TextAlignmentOptions.Center;
+            TMP_Text label = Label(row.transform, "Glyph", null, 28, 0, 0, 44, 44);
+            label.fontSizeMin = 24f; label.fontSizeMax = 28f; label.fontSize = 28f;
+            label.text = glyph; label.alignment = TextAlignmentOptions.Center;
+            if (iconSprite != null)
+            {
+                var icon = Image(row.transform, "Icon", iconSprite, Color.white, 4, 0, 36, 36);
+                icon.preserveAspect = true;
+                label.gameObject.SetActive(false);
+            }
             return button;
         }
-        private static void Focus(UnityEngine.UI.Selectable selectable, TMP_Text label, bool band, UnityEngine.UI.Image fill)
+        private static void Focus(UnityEngine.UI.Selectable selectable, TMP_Text label, bool band, UnityEngine.UI.Image fill,
+            UnityEngine.UI.Image buttonFrame = null, Sprite idleSprite = null, Sprite hoverSprite = null, Sprite pressedSprite = null)
         {
-            var sigil = Image(selectable.transform, "Sigil", MainMenuPlaceholderArt.Sprite("Sigil_A_BoneSeal"), Color.white, 5, 0, 27, 33);
+            var sigil = Image(selectable.transform, "Sigil", MainMenuPlaceholderArt.Sprite("Sigil_A_BoneSeal"), Color.white, 4, 0, 27, 33);
             var underline = Image(label.transform, "Underline", MainMenuPlaceholderArt.Sprite("FocusUnderline"), Color.white, 0, 0, 180, 6);
             underline.rectTransform.anchorMin = underline.rectTransform.anchorMax = Vector2.zero;
             underline.rectTransform.anchoredPosition = new Vector2(0, -3); underline.type = UnityEngine.UI.Image.Type.Sliced;
@@ -997,8 +1236,17 @@ namespace RetroFPS.Editor
             UnityEngine.UI.Image rowBand = null;
             if (band)
             {
-                rowBand = Image(selectable.transform, "FocusBand", null, theme.RowBand, 0, 0, 0, 0);
-                Stretch(rowBand.rectTransform); rowBand.transform.SetAsFirstSibling(); rowBand.enabled = false;
+                Sprite bandSprite = Skin != null ? Skin.PanelSubCard : null;
+                Color bandColor = bandSprite != null ? theme.SurfaceElevated : theme.RowBand;
+                rowBand = Image(selectable.transform, "FocusBand", bandSprite, bandColor, 0, 0, 0, 0);
+                Stretch(rowBand.rectTransform);
+                if (bandSprite != null)
+                {
+                    rowBand.type = UnityEngine.UI.Image.Type.Sliced;
+                    rowBand.pixelsPerUnitMultiplier = 1f / 3f;
+                }
+                rowBand.transform.SetAsFirstSibling();
+                rowBand.enabled = false;
             }
             var visual = selectable.gameObject.AddComponent<MenuFocusVisual>();
             var shadow = label.gameObject.AddComponent<UnityEngine.UI.Shadow>();
@@ -1006,6 +1254,11 @@ namespace RetroFPS.Editor
             Set(visual, "theme", theme); Set(visual, "selectable", selectable); Set(visual, "label", label);
             Set(visual, "sigil", sigil); Set(visual, "underline", underline); Set(visual, "rowBand", rowBand); Set(visual, "sliderFill", fill);
             Set(visual, "pressedSigil", MainMenuPlaceholderArt.Sprite("Sigil_A_BoneSealPressed")); Set(visual, "pressShadow", shadow);
+            Set(visual, "buttonFrame", buttonFrame);
+            Set(visual, "idleSprite", idleSprite);
+            Set(visual, "hoverSprite", hoverSprite);
+            Set(visual, "pressedSprite", pressedSprite);
+            SetBool(visual, "hideSigilWhenFramed", buttonFrame != null);
         }
         internal static void Wrap(UnityEngine.UI.Selectable[] items, bool horizontal = false)
         {
@@ -1030,11 +1283,23 @@ namespace RetroFPS.Editor
             var serialized = new SerializedObject(target); serialized.FindProperty(property).stringValue = value;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
+        internal static void SetBool(Object target, string property, bool value)
+        {
+            var serialized = new SerializedObject(target); serialized.FindProperty(property).boolValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
         internal static void SetArray<T>(Object target, string property, T[] values) where T : Object
         {
             var serialized = new SerializedObject(target); SerializedProperty array = serialized.FindProperty(property);
             array.arraySize = values.Length;
             for (int i = 0; i < values.Length; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+        internal static void SetIntArray(Object target, string property, int[] values)
+        {
+            var serialized = new SerializedObject(target); SerializedProperty array = serialized.FindProperty(property);
+            array.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++) array.GetArrayElementAtIndex(i).intValue = values[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }

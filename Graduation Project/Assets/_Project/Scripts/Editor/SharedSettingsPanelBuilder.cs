@@ -18,12 +18,15 @@ namespace RetroFPS.Editor
         private static MenuTheme theme;
         private static StringTable strings;
 
+        private static UiSkinCatalog Skin => theme != null ? theme.Skin : null;
+
         /// <summary>Creates or validates the asset, preserving existing GUIDs, copy, styling and row values.</summary>
         public static GameObject Build()
         {
             theme = AssetDatabase.LoadAssetAtPath<MenuTheme>("Assets/_Project/Data/UI/MenuTheme_KanVeKemik.asset");
             strings = AssetDatabase.LoadAssetAtPath<StringTable>("Assets/_Project/Data/UI/StringTable_MainMenu_tr.asset");
             if (theme == null || strings == null) throw new InvalidOperationException("Main-menu theme and strings must exist before settings extraction.");
+            UiPixelQuestImporter.EnsureSkinCatalog(false);
             if (strings.PopulateBilingualDefaults())
             {
                 EditorUtility.SetDirty(strings);
@@ -114,7 +117,159 @@ namespace RetroFPS.Editor
 
         private static void UpgradePostFxRows(GameObject root)
         {
-            Transform content = root.transform.Find("Content");
+            if (theme == null) theme = AssetDatabase.LoadAssetAtPath<MenuTheme>("Assets/_Project/Data/UI/MenuTheme_KanVeKemik.asset");
+            if (strings == null) strings = AssetDatabase.LoadAssetAtPath<StringTable>("Assets/_Project/Data/UI/StringTable_MainMenu_tr.asset");
+            RectTransform panel = (RectTransform)root.transform;
+            panel.anchorMin = panel.anchorMax = Vector2.zero;
+            panel.pivot = Vector2.zero;
+            panel.anchoredPosition = new Vector2(0f, 62f);
+            Size(panel, 1060f, 840f);
+
+            UiSkinCatalog skin = Skin;
+            Transform frameT = panel.Find("Frame");
+            if (frameT != null && frameT.TryGetComponent(out UnityEngine.UI.Image frame))
+            {
+                Sprite panelSprite = SkinOr(skin != null ? skin.PanelOrnateGold : null, "PanelFrame_A");
+                frame.sprite = panelSprite;
+                frame.type = UnityEngine.UI.Image.Type.Sliced;
+                frame.pixelsPerUnitMultiplier = SafePanelPpm(panelSprite, new Vector2(1060f, 840f), 2f);
+                frame.color = Color.white;
+            }
+            Transform jewelT = panel.Find("Jewel");
+            if (jewelT != null && jewelT.TryGetComponent(out UnityEngine.UI.Image jewel))
+            {
+                Sprite ornament = skin != null ? skin.DetailOrnament : null;
+                jewel.sprite = SkinOr(ornament, "Sigil_A_BoneSeal");
+                jewel.color = Color.white;
+                jewel.preserveAspect = true;
+                jewel.rectTransform.anchorMin = jewel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+                jewel.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                jewel.rectTransform.anchoredPosition = Vector2.zero;
+                Size(jewel.rectTransform, ornament != null ? 48f : 45f, ornament != null ? 48f : 21f);
+            }
+
+            Transform content = panel.Find("Content");
+            RectTransform contentRect = (RectTransform)content;
+            Stretch(contentRect);
+            contentRect.offsetMin = new Vector2(30f, 24f);
+            contentRect.offsetMax = new Vector2(-30f, -24f);
+
+            Transform titleBarT = content.Find("TitleBar");
+            if (titleBarT == null)
+            {
+                var barImage = Image(content, "TitleBar", null, Color.white, 500f, -48f, 480f, 56f);
+                titleBarT = barImage.transform;
+                titleBarT.SetAsFirstSibling();
+            }
+            RectTransform titleBarRect = (RectTransform)titleBarT;
+            titleBarRect.anchorMin = titleBarRect.anchorMax = new Vector2(0f, 1f);
+            titleBarRect.pivot = new Vector2(0.5f, 0.5f);
+            titleBarRect.anchoredPosition = new Vector2(500f, -48f);
+            Size(titleBarRect, 480f, 54f);
+            if (titleBarT.TryGetComponent(out UnityEngine.UI.Image titleBarImage))
+            {
+                Sprite titleBarSprite = skin != null ? skin.TitleBarDark : null;
+                titleBarImage.sprite = titleBarSprite;
+                titleBarImage.type = titleBarSprite != null ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+                titleBarImage.pixelsPerUnitMultiplier = StripPpm(titleBarSprite, 54f);
+                titleBarImage.color = titleBarSprite != null ? Color.white : theme.RowBand;
+                titleBarImage.raycastTarget = false;
+            }
+
+            Transform titleT = content.Find("Title");
+            if (titleT != null && titleT.TryGetComponent(out TMP_Text titleLabel))
+            {
+                titleLabel.rectTransform.anchorMin = titleLabel.rectTransform.anchorMax = new Vector2(0f, 1f);
+                titleLabel.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                titleLabel.rectTransform.anchoredPosition = new Vector2(500f, -48f);
+                Size(titleLabel.rectTransform, 460f, 48f);
+                titleLabel.alignment = TextAlignmentOptions.Center;
+                titleLabel.fontStyle = FontStyles.Bold;
+                titleLabel.color = theme.Focus;
+                titleLabel.enableAutoSizing = true;
+                titleLabel.fontSizeMin = 24f;
+                titleLabel.fontSizeMax = 38f;
+                titleLabel.fontSize = 38f;
+                Localize(titleLabel, "settings.title");
+                titleT.SetSiblingIndex(titleBarT.GetSiblingIndex() + 1);
+            }
+
+            foreach (string legacyName in new[] { "GeneralGroup", "GeneralDivider", "AudioGroup", "AudioDivider", "ControlsGroup", "ControlsDivider", "DisplayGroup", "DisplayDivider" })
+            {
+                Transform legacy = content.Find(legacyName);
+                if (legacy != null && legacy.gameObject.activeSelf) legacy.gameObject.SetActive(false);
+            }
+
+            string[] tabKeys = { "settings.group.general", "settings.group.audio", "settings.group.display" };
+            float[] tabX = { 24f, 348f, 672f };
+            var tabButtons = new UnityEngine.UI.Button[3];
+            var tabBackgrounds = new UnityEngine.UI.Image[3];
+            var tabLabels = new TMP_Text[3];
+            Sprite tabIdle = skin != null ? skin.ButtonTabIdle : null;
+            Sprite tabActive = skin != null ? skin.ButtonTabActive : null;
+
+            for (int t = 0; t < 3; t++)
+            {
+                Transform tabT = content.Find("Tab" + t);
+                UnityEngine.UI.Image tabImage;
+                UnityEngine.UI.Button tabButton;
+                TMP_Text tabLabel;
+                if (tabT == null)
+                {
+                    RectTransform tabRect = Rect("Tab" + t, content);
+                    tabImage = tabRect.gameObject.AddComponent<UnityEngine.UI.Image>();
+                    tabButton = tabRect.gameObject.AddComponent<UnityEngine.UI.Button>();
+                    RectTransform labelRect = Rect("Label", tabRect);
+                    tabLabel = labelRect.gameObject.AddComponent<TextMeshProUGUI>();
+                    tabT = tabRect;
+                }
+                else
+                {
+                    tabImage = tabT.GetComponent<UnityEngine.UI.Image>();
+                    tabButton = tabT.GetComponent<UnityEngine.UI.Button>();
+                    tabLabel = tabT.Find("Label").GetComponent<TMP_Text>();
+                }
+
+                RectTransform rect = (RectTransform)tabT;
+                rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 0.5f);
+                rect.anchoredPosition = new Vector2(tabX[t], -122f);
+                Size(rect, 312f, 56f);
+
+                Sprite sprite = t == 0 && tabActive != null ? tabActive : tabIdle;
+                tabImage.sprite = sprite;
+                tabImage.type = sprite != null ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+                tabImage.pixelsPerUnitMultiplier = StripPpm(sprite, 56f);
+                tabImage.color = sprite != null ? Color.white : theme.RowBand;
+                tabImage.raycastTarget = true;
+
+                tabButton.transition = UnityEngine.UI.Selectable.Transition.None;
+                tabButton.targetGraphic = tabImage;
+                tabButton.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+
+                RectTransform lblRect = tabLabel.rectTransform;
+                lblRect.anchorMin = lblRect.anchorMax = new Vector2(0.5f, 0.5f);
+                lblRect.pivot = new Vector2(0.5f, 0.5f);
+                lblRect.anchoredPosition = Vector2.zero;
+                Size(lblRect, 292f, 46f);
+                tabLabel.font = theme.UiFont;
+                tabLabel.enableAutoSizing = true;
+                tabLabel.fontSizeMin = 24f;
+                tabLabel.fontSizeMax = 26f;
+                tabLabel.fontSize = 26f;
+                tabLabel.alignment = TextAlignmentOptions.Center;
+                tabLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                tabLabel.overflowMode = TextOverflowModes.Overflow;
+                tabLabel.raycastTarget = false;
+                tabLabel.color = t == 0 ? theme.GoldAccent : theme.TextDim;
+                tabLabel.fontStyle = t == 0 ? FontStyles.Bold : FontStyles.Normal;
+                Localize(tabLabel, tabKeys[t]);
+
+                tabButtons[t] = tabButton;
+                tabBackgrounds[t] = tabImage;
+                tabLabels[t] = tabLabel;
+            }
+
             SettingsPanelView view = root.GetComponent<SettingsPanelView>();
             MenuCycleRow postProcessing = EnsureRow(content, "Cycle3", "MenuCycleRow", "settings.post_processing").GetComponent<MenuCycleRow>();
             MenuSlider brightness = EnsureRow(content, "Slider5", "MenuSliderRow", "settings.brightness").GetComponent<MenuSlider>();
@@ -127,37 +282,317 @@ namespace RetroFPS.Editor
             Set(view, "brightness", brightness); Set(view, "brightnessValue", brightness.transform.Find("Value").GetComponent<TMP_Text>());
             Set(view, "screenEffects", screenEffects); Set(view, "screenEffectsValue", screenEffects.transform.Find("Value").GetComponent<TMP_Text>());
 
-            // Retain the 900-unit panel and 36-unit minimum fonts. The Difficulty row needs
-            // 48 more units, so rows and header gaps use a 44-unit pitch (29 screen pixels
-            // at 720p); the final button ends at 858 of 876 units.
-            RectTransform contentRect = (RectTransform)content;
-            contentRect.offsetMin = new Vector2(contentRect.offsetMin.x, 12);
-            contentRect.offsetMax = new Vector2(contentRect.offsetMax.x, -12);
-            PositionGroup(content, "General", 76);
-            PositionGroup(content, "Audio", 208);
-            PositionGroup(content, "Controls", 428);
-            PositionGroup(content, "Display", 516);
             var order = Ordered(root.transform);
-            float[] centers = { 120, 164, 252, 296, 340, 384, 472, 560, 604, 648, 692, 736, 780, 830 };
+            int[] rowTabs = { 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2 };
+            float[] centers = { 204f, 282f, 204f, 282f, 360f, 438f, 360f, 204f, 282f, 360f, 438f, 516f, 594f, 716f };
+
             for (int i = 0; i < order.Length; i++)
             {
                 Transform row = order[i].transform;
-                float height = i == order.Length - 1 ? 56 : 44;
                 RectTransform rect = (RectTransform)row;
-                Top(rect, centers[i]);
-                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
-                // Arrow hit boxes and text boxes must not overlap the adjacent row.
-                foreach (RectTransform child in row.GetComponentsInChildren<RectTransform>(true))
-                    if (child != rect && child.anchorMin.y == child.anchorMax.y && child.sizeDelta.y > height)
-                        child.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+                rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 0.5f);
+
+                if (i < order.Length - 1)
+                {
+                    rect.anchoredPosition = new Vector2(10f, -centers[i]);
+                    Size(rect, 980f, 68f);
+                    if (order[i] is MenuSlider) RefreshSliderRowVisuals(row.gameObject, skin);
+                    else if (order[i] is MenuCycleRow) RefreshCycleRowVisuals(row.gameObject, skin);
+                }
+                else
+                {
+                    rect.anchoredPosition = new Vector2(330f, -716f);
+                    Size(rect, 340f, 56f);
+                    RefreshButtonVisuals(row.gameObject, skin, 28f, secondary: true);
+                }
             }
+
             difficulty.transform.SetSiblingIndex(content.Find("Language").GetSiblingIndex() + 1);
             int sibling = content.Find("Cycle2").GetSiblingIndex() + 1;
             postProcessing.transform.SetSiblingIndex(sibling);
             brightness.transform.SetSiblingIndex(sibling + 1);
             screenEffects.transform.SetSiblingIndex(sibling + 2);
+
+            Set(view, "theme", theme);
+            SetArray(view, "tabButtons", tabButtons);
+            SetArray(view, "tabBackgrounds", tabBackgrounds);
+            SetArray(view, "tabLabels", tabLabels);
+            SetIntArray(view, "rowTabs", rowTabs);
             Wrap(order);
             SetArray(view, "orderedSelectables", order);
+        }
+
+        private static void RefreshFocusBandAndSigil(GameObject row, UiSkinCatalog skin, out UnityEngine.UI.Image focusBand)
+        {
+            Transform bandT = row.transform.Find("FocusBand");
+            focusBand = bandT != null ? bandT.GetComponent<UnityEngine.UI.Image>() : null;
+            if (focusBand != null)
+            {
+                Sprite bandSprite = skin != null ? skin.PanelHudPlate : null;
+                focusBand.sprite = bandSprite;
+                focusBand.type = bandSprite != null ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+                focusBand.pixelsPerUnitMultiplier = SafePanelPpm(bandSprite, new Vector2(980f, 68f), 2f);
+                focusBand.color = bandSprite != null ? theme.SurfaceElevated : theme.RowBand;
+                Stretch(focusBand.rectTransform);
+                focusBand.transform.SetAsFirstSibling();
+                focusBand.enabled = false;
+            }
+            Transform sigilT = row.transform.Find("Sigil");
+            if (sigilT != null)
+            {
+                RectTransform sigilRect = (RectTransform)sigilT;
+                sigilRect.anchoredPosition = new Vector2(4f, 0f);
+                Size(sigilRect, 27f, 33f);
+            }
+        }
+
+        private static void RefreshSliderRowVisuals(GameObject row, UiSkinCatalog skin)
+        {
+            RefreshFocusBandAndSigil(row, skin, out UnityEngine.UI.Image focusBand);
+
+            Transform labelT = row.transform.Find("Label");
+            if (labelT != null && labelT.TryGetComponent(out TMP_Text label))
+            {
+                label.rectTransform.anchoredPosition = new Vector2(32f, 0f);
+                Size(label.rectTransform, 360f, 54f);
+                label.fontSizeMin = 24f;
+                label.fontSizeMax = 28f;
+                label.fontSize = 28f;
+                label.alignment = TextAlignmentOptions.MidlineLeft;
+                label.overflowMode = TextOverflowModes.Ellipsis;
+            }
+
+            Transform trackT = row.transform.Find("Track");
+            UnityEngine.UI.Image fillImage = null;
+            if (trackT != null && trackT.TryGetComponent(out UnityEngine.UI.Image track))
+            {
+                track.rectTransform.anchoredPosition = new Vector2(420f, 0f);
+                Size(track.rectTransform, 370f, 20f);
+                Sprite trackSprite = skin != null ? skin.SlideTrack : null;
+                track.sprite = trackSprite;
+                track.type = trackSprite != null ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+                track.pixelsPerUnitMultiplier = StripPpm(trackSprite, 20f);
+                track.color = trackSprite != null ? Color.white : theme.SliderTrack;
+
+                Transform fillAreaT = trackT.Find("FillArea");
+                if (fillAreaT != null)
+                {
+                    RectTransform fillArea = (RectTransform)fillAreaT;
+                    Stretch(fillArea);
+                    fillArea.offsetMin = new Vector2(6f, 4f);
+                    fillArea.offsetMax = new Vector2(-6f, -4f);
+                    Transform fillT = fillAreaT.Find("Fill");
+                    if (fillT != null && fillT.TryGetComponent(out fillImage))
+                    {
+                        Stretch(fillImage.rectTransform);
+                        Sprite fillSprite = skin != null ? skin.BarFillGold : null;
+                        fillImage.sprite = fillSprite;
+                        fillImage.type = fillSprite != null ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+                        fillImage.pixelsPerUnitMultiplier = StripPpm(fillSprite, 12f);
+                        fillImage.color = fillSprite != null ? Color.white : theme.TextDim;
+                    }
+                }
+
+                Transform handleAreaT = trackT.Find("HandleArea");
+                if (handleAreaT != null)
+                {
+                    RectTransform handleArea = (RectTransform)handleAreaT;
+                    Stretch(handleArea);
+                    handleArea.offsetMin = new Vector2(10f, 0f);
+                    handleArea.offsetMax = new Vector2(-10f, 0f);
+                    Transform thumbT = handleAreaT.Find("Thumb");
+                    if (thumbT != null && thumbT.TryGetComponent(out UnityEngine.UI.Image thumb))
+                    {
+                        Size(thumb.rectTransform, 30f, 30f);
+                        Sprite handleSprite = skin != null ? skin.SliderHandle : null;
+                        thumb.sprite = handleSprite;
+                        thumb.color = handleSprite != null ? Color.white : theme.Text;
+                        thumb.preserveAspect = true;
+                    }
+                }
+            }
+
+            Transform valueT = row.transform.Find("Value");
+            if (valueT != null && valueT.TryGetComponent(out TMP_Text value))
+            {
+                value.rectTransform.anchoredPosition = new Vector2(810f, 0f);
+                Size(value.rectTransform, 140f, 54f);
+                value.fontSizeMin = 24f;
+                value.fontSizeMax = 28f;
+                value.fontSize = 28f;
+                value.alignment = TextAlignmentOptions.MidlineRight;
+            }
+
+            if (row.TryGetComponent(out MenuFocusVisual visual))
+            {
+                Set(visual, "buttonFrame", (Object)null);
+                Set(visual, "rowBand", focusBand);
+                Set(visual, "sliderFill", fillImage);
+                SetBool(visual, "hideSigilWhenFramed", false);
+            }
+        }
+
+        private static void RefreshCycleRowVisuals(GameObject row, UiSkinCatalog skin)
+        {
+            RefreshFocusBandAndSigil(row, skin, out UnityEngine.UI.Image focusBand);
+
+            Transform labelT = row.transform.Find("Label");
+            if (labelT != null && labelT.TryGetComponent(out TMP_Text label))
+            {
+                label.rectTransform.anchoredPosition = new Vector2(32f, 0f);
+                Size(label.rectTransform, 360f, 54f);
+                label.fontSizeMin = 24f;
+                label.fontSizeMax = 28f;
+                label.fontSize = 28f;
+                label.alignment = TextAlignmentOptions.MidlineLeft;
+                label.overflowMode = TextOverflowModes.Ellipsis;
+            }
+
+            RefreshArrowButton(row.transform.Find("Previous"), 420f, skin != null ? skin.IconArrowLeft : null);
+            RefreshArrowButton(row.transform.Find("Next"), 906f, skin != null ? skin.IconArrowRight : null);
+
+            Transform valueT = row.transform.Find("Value");
+            if (valueT != null && valueT.TryGetComponent(out TMP_Text value))
+            {
+                value.rectTransform.anchoredPosition = new Vector2(472f, 0f);
+                Size(value.rectTransform, 426f, 54f);
+                value.fontSizeMin = 24f;
+                value.fontSizeMax = 28f;
+                value.fontSize = 28f;
+                value.alignment = TextAlignmentOptions.Center;
+                value.overflowMode = TextOverflowModes.Ellipsis;
+            }
+
+            Transform switchT = row.transform.Find("SwitchVisual");
+            UnityEngine.UI.Image switchImage;
+            if (switchT == null)
+            {
+                switchImage = Image(row.transform, "SwitchVisual", null, Color.white, 836f, 0f, 56f, 28f);
+            }
+            else
+            {
+                switchImage = switchT.GetComponent<UnityEngine.UI.Image>();
+            }
+            switchImage.rectTransform.anchorMin = switchImage.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            switchImage.rectTransform.pivot = new Vector2(0f, 0.5f);
+            switchImage.rectTransform.anchoredPosition = new Vector2(830f, 0f);
+            Size(switchImage.rectTransform, 64f, 32f);
+            switchImage.sprite = skin != null ? skin.SwitchOff : null;
+            switchImage.color = Color.white;
+            switchImage.preserveAspect = true;
+            switchImage.raycastTarget = false;
+            switchImage.enabled = false;
+
+            if (row.TryGetComponent(out MenuCycleRow cycle))
+            {
+                Set(cycle, "toggleVisual", switchImage);
+                Set(cycle, "switchOffSprite", skin != null ? skin.SwitchOff : null);
+                Set(cycle, "switchOnSprite", skin != null ? skin.SwitchOn : null);
+            }
+            if (row.TryGetComponent(out MenuFocusVisual visual))
+            {
+                Set(visual, "buttonFrame", (Object)null);
+                Set(visual, "rowBand", focusBand);
+                SetBool(visual, "hideSigilWhenFramed", false);
+            }
+        }
+
+        private static void RefreshArrowButton(Transform arrowT, float x, Sprite iconSprite)
+        {
+            if (arrowT == null) return;
+            RectTransform rect = (RectTransform)arrowT;
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, 0f);
+            Size(rect, 44f, 44f);
+
+            Transform glyphT = arrowT.Find("Glyph");
+            if (glyphT != null && glyphT.TryGetComponent(out TMP_Text glyph))
+            {
+                glyph.rectTransform.anchoredPosition = Vector2.zero;
+                Size(glyph.rectTransform, 44f, 44f);
+                glyph.fontSizeMin = 24f;
+                glyph.fontSizeMax = 28f;
+                glyph.fontSize = 28f;
+                glyph.gameObject.SetActive(iconSprite == null);
+            }
+
+            Transform iconT = arrowT.Find("Icon");
+            if (iconSprite != null)
+            {
+                UnityEngine.UI.Image icon = iconT != null
+                    ? iconT.GetComponent<UnityEngine.UI.Image>()
+                    : Image(arrowT, "Icon", iconSprite, Color.white, 4f, 0f, 36f, 36f);
+                icon.sprite = iconSprite;
+                icon.color = Color.white;
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.pivot = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(4f, 0f);
+                Size(icon.rectTransform, 36f, 36f);
+                icon.gameObject.SetActive(true);
+            }
+            else if (iconT != null)
+            {
+                iconT.gameObject.SetActive(false);
+            }
+        }
+
+        internal static void RefreshButtonVisuals(GameObject buttonObj, UiSkinCatalog skin, float maxFontSize, bool secondary = false)
+        {
+            RectTransform rect = (RectTransform)buttonObj.transform;
+            float width = rect.sizeDelta.x;
+            float height = rect.sizeDelta.y;
+            Sprite idle = skin != null
+                ? (secondary && skin.ButtonSecondaryIdle != null ? skin.ButtonSecondaryIdle : skin.ButtonPrimaryIdle)
+                : null;
+            Sprite hover = skin != null
+                ? (secondary && skin.ButtonSecondaryHover != null ? skin.ButtonSecondaryHover : skin.ButtonPrimaryHover)
+                : null;
+            Sprite pressed = skin != null
+                ? (secondary && skin.ButtonSecondaryPressed != null ? skin.ButtonSecondaryPressed : skin.ButtonPrimaryPressed)
+                : null;
+            bool hasFrame = idle != null;
+
+            Transform frameT = buttonObj.transform.Find("ButtonFrame");
+            UnityEngine.UI.Image frame = frameT != null ? frameT.GetComponent<UnityEngine.UI.Image>() : null;
+            if (frame == null)
+            {
+                frame = Image(buttonObj.transform, "ButtonFrame", idle, Color.white, 0f, 0f, 0f, 0f);
+            }
+            Stretch(frame.rectTransform);
+            frame.sprite = idle;
+            frame.type = UnityEngine.UI.Image.Type.Sliced;
+            frame.pixelsPerUnitMultiplier = StripPpm(idle, height > 0.01f ? height : 56f);
+            frame.color = Color.white;
+            frame.raycastTarget = false;
+            frame.transform.SetAsFirstSibling();
+            frame.enabled = hasFrame;
+
+            Transform labelT = buttonObj.transform.Find("Label");
+            if (labelT != null && labelT.TryGetComponent(out TMP_Text label))
+            {
+                float pad = width >= 540f ? 76f : Mathf.Clamp(width * 0.135f, 24f, 76f);
+                label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                label.rectTransform.pivot = new Vector2(0f, 0.5f);
+                label.rectTransform.anchoredPosition = new Vector2(pad, 0f);
+                Size(label.rectTransform, Mathf.Max(80f, width - pad * 2f), Mathf.Max(40f, height - 10f));
+                label.alignment = TextAlignmentOptions.Center;
+                label.fontSizeMin = 24f;
+                label.fontSizeMax = Mathf.Max(24f, maxFontSize);
+                label.fontSize = label.fontSizeMax;
+            }
+
+            if (buttonObj.TryGetComponent(out MenuFocusVisual visual))
+            {
+                Set(visual, "buttonFrame", hasFrame ? frame : null);
+                Set(visual, "idleSprite", idle);
+                Set(visual, "hoverSprite", hover);
+                Set(visual, "pressedSprite", pressed);
+                SetBool(visual, "hideSigilWhenFramed", hasFrame);
+            }
         }
 
         private static GameObject EnsureRow(Transform content, string name, string prefab, string key)

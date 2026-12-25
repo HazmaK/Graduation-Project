@@ -11,6 +11,17 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private MenuTheme menuTheme;
         /// <summary>Gets the shared menu palette and font asset.</summary>
         public MenuTheme MenuTheme => menuTheme;
+        /// <summary>Gets the swappable UI skin catalog delegated from the linked MenuTheme.</summary>
+        public UiSkinCatalog Skin => menuTheme != null ? menuTheme.Skin : null;
+        [SerializeField] private Color damageBuffer = new Color32(242, 200, 128, 255);
+        /// <summary>Gets the trailing health damage buffer bar colour token.</summary>
+        public Color DamageBuffer => damageBuffer;
+        [SerializeField] private Color overhealFill = new Color32(246, 212, 118, 255);
+        /// <summary>Gets the overheal bar fill colour token.</summary>
+        public Color OverhealFill => overhealFill;
+        [SerializeField] private Color relicReady = new Color32(242, 184, 75, 255);
+        /// <summary>Gets the active relic ready highlight colour token.</summary>
+        public Color RelicReady => relicReady;
         [SerializeField] private float plateAlpha = 0.90f;
         /// <summary>Gets the plate opacity over gameplay.</summary>
         public float PlateAlpha => plateAlpha;

@@ -140,5 +140,23 @@ namespace RetroFPS.Run.Cards
             }
             return true;
         }
+
+        internal void Capture(Save.RunSaveData data)
+        {
+            data.SeenCardIds = new string[_seenCount];
+            Array.Copy(_seenIds, data.SeenCardIds, _seenCount);
+            data.OffersMade = _offersMade;
+            data.ConsecutiveCommonOnlyOffers = _consecutiveCommonOnlyOffers;
+            data.MaxOffers = _maxOffers;
+        }
+
+        internal void Restore(Save.RunSaveData data)
+        {
+            ConfigureVisit(data.MaxOffers);
+            _seenCount = Math.Min(data.SeenCardIds.Length, _seenIds.Length);
+            Array.Copy(data.SeenCardIds, _seenIds, _seenCount);
+            _offersMade = data.OffersMade;
+            _consecutiveCommonOnlyOffers = data.ConsecutiveCommonOnlyOffers;
+        }
     }
 }

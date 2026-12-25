@@ -270,7 +270,14 @@ namespace RetroFPS.Tests
                 Assert.That(content.Find("Cycle3").gameObject, Is.EqualTo(addedCycle));
                 string[] names = { "Language", "Difficulty", "Slider0", "Slider1", "Slider2", "Slider3", "Slider4", "Cycle0", "Cycle1", "Cycle2", "Cycle3", "Slider5", "Slider6", "Back" };
                 Assert.That(view.OrderedSelectables.Length, Is.EqualTo(names.Length));
-                float previousBottom = 0;
+                Assert.That(view.HasTabs, Is.True);
+                Assert.That(view.TabCount, Is.EqualTo(3));
+                data.Update();
+                SerializedProperty rowTabsProp = data.FindProperty("rowTabs");
+                Assert.That(rowTabsProp.arraySize, Is.EqualTo(names.Length - 1));
+                float[] previousBottomByTab = new float[view.TabCount];
+                float maxRowBottom = 0f;
+                float contentHeight = ((RectTransform)content).rect.height;
                 for (int i = 0; i < names.Length; i++)
                 {
                     var item = view.OrderedSelectables[i];
@@ -280,9 +287,20 @@ namespace RetroFPS.Tests
                     RectTransform rect = (RectTransform)item.transform;
                     float top = -rect.anchoredPosition.y - rect.rect.height * 0.5f;
                     float bottom = top + rect.rect.height;
-                    Assert.That(top, Is.GreaterThanOrEqualTo(previousBottom));
-                    Assert.That(bottom, Is.LessThanOrEqualTo(((RectTransform)content).rect.height));
-                    previousBottom = bottom;
+                    if (i < names.Length - 1)
+                    {
+                        int tab = rowTabsProp.GetArrayElementAtIndex(i).intValue;
+                        Assert.That(tab, Is.InRange(0, view.TabCount - 1), item.name);
+                        Assert.That(top, Is.GreaterThanOrEqualTo(previousBottomByTab[tab]), item.name);
+                        Assert.That(bottom, Is.LessThanOrEqualTo(contentHeight), item.name);
+                        previousBottomByTab[tab] = bottom;
+                        if (bottom > maxRowBottom) maxRowBottom = bottom;
+                    }
+                    else
+                    {
+                        Assert.That(top, Is.GreaterThanOrEqualTo(maxRowBottom), "Back must sit below all tab rows.");
+                        Assert.That(bottom, Is.LessThanOrEqualTo(contentHeight), "Back must fit inside Content.");
+                    }
                 }
                 data.Update();
                 foreach (string field in new[] { "difficulty", "postProcessing", "brightness", "brightnessValue", "screenEffects", "screenEffectsValue" })

@@ -170,5 +170,24 @@ namespace RetroFPS.Run
                 return value ^ (value >> 31);
             }
         }
+
+        /// <summary>Copies the four generator words without advancing the sequence.</summary>
+        public void GetState(out uint s0, out uint s1, out uint s2, out uint s3)
+        {
+            s0 = _s0;
+            s1 = _s1;
+            s2 = _s2;
+            s3 = _s3;
+        }
+
+        /// <summary>Restores a sequence, keeping the seeded state for a missing all-zero snapshot.</summary>
+        public void RestoreState(uint s0, uint s1, uint s2, uint s3)
+        {
+            if ((s0 | s1 | s2 | s3) == 0) return;
+            _s0 = s0;
+            _s1 = s1;
+            _s2 = s2;
+            _s3 = s3;
+        }
     }
 }

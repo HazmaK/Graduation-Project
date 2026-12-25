@@ -115,7 +115,7 @@ namespace RetroFPS.UI.HUD
             _showing = true;
             _timer = 0f;
             if (toastRoot != null) toastRoot.SetActive(true);
-            if (canvasGroup != null) canvasGroup.alpha = 0f;
+            if (canvasGroup != null) canvasGroup.alpha = GameSettings.Current.ReduceMotion ? 1f : 0f;
 
             if (CombatAudio.Instance != null)
                 CombatAudio.Instance.PlayAmmoPickup();
@@ -131,7 +131,9 @@ namespace RetroFPS.UI.HUD
 
             if (canvasGroup != null)
             {
-                if (_timer < fade)
+                if (GameSettings.Current.ReduceMotion)
+                    canvasGroup.alpha = 1f;
+                else if (_timer < fade)
                     canvasGroup.alpha = Mathf.Clamp01(_timer / fade);
                 else if (_timer > total - fade)
                     canvasGroup.alpha = Mathf.Clamp01((total - _timer) / fade);
