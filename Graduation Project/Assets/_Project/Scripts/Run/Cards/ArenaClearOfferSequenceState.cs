@@ -45,8 +45,8 @@ namespace RetroFPS.Run.Cards
         private float _elapsed, _duration;
 
         /// <summary>Configures unscaled durations and speed ratios for both motion profiles.</summary>
-        public ArenaClearOfferSequenceState(float slowMoDuration = 1.40f, float slowMoTargetScale = 0.05f,
-            float freezeBeatDuration = 0.24f, float resumeStartScale = 0.05f, float resumeDuration = 1.40f,
+        public ArenaClearOfferSequenceState(float slowMoDuration = 2.15f, float slowMoTargetScale = 0.03f,
+            float freezeBeatDuration = 0.34f, float resumeStartScale = 0.03f, float resumeDuration = 2.15f,
             float reducedSlowMoDuration = 0.30f, float reducedSlowMoTargetScale = 0.30f,
             float reducedFreezeBeatDuration = 0.08f, float reducedResumeDuration = 0.30f)
         {

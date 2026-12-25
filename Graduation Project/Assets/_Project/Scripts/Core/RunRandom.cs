@@ -20,7 +20,9 @@ namespace RetroFPS.Run
         /// <summary>Araf tehdit doğuşları.</summary>
         ArafThreat = 8,
         /// <summary>Procedural Tower layout selections.</summary>
-        TowerLayout = 9
+        TowerLayout = 9,
+        /// <summary>Independent relic and exploration loot rolls.</summary>
+        RelicLoot = 10
     }
 
     /// <summary>SplitMix64 ile başlatılan, tahsissiz ve deterministik xoshiro128** üreteci.</summary>

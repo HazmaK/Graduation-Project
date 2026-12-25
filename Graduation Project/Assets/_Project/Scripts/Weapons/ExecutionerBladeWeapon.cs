@@ -119,8 +119,12 @@ namespace RetroFPS.Weapons
         [SerializeField] private float slamGuardBreakHeight = 3.5f;
         [SerializeField] private float slamGuardBreakDuration = 2f;
         [SerializeField] private float slamSightHeight = 0.5f;
-        [SerializeField] private float slamLightTrauma = 0.22f;
-        [SerializeField] private float slamHeavyTrauma = 0.5f;
+        [SerializeField] private float slamLightTrauma = 0.58f;
+        [SerializeField] private float slamHeavyTrauma = 0.88f;
+        [SerializeField] private float slamLightImpactShake = 0.85f;
+        [SerializeField] private float slamHeavyImpactShake = 1.45f;
+        [SerializeField] private float slamLightFovKick = -1.5f;
+        [SerializeField] private float slamHeavyFovKick = -3.2f;
         [SerializeField] private float slamLightHitstop = 0.05f;
         [SerializeField] private float slamHeavyHitstop = 0.12f;
         [SerializeField] private float slamHitstopScale = 0.02f;
@@ -597,11 +601,13 @@ namespace RetroFPS.Weapons
             {
                 _look.AddViewPunch(slamPitchPunch, 0f);
                 _look.AddTrauma(Mathf.Lerp(slamLightTrauma, slamHeavyTrauma, impact.T));
+                _look.AddImpactShake(Mathf.Lerp(slamLightImpactShake, slamHeavyImpactShake, impact.T), Mathf.Lerp(0.24f, 0.34f, impact.T));
+                _look.DoFovKick(Mathf.Lerp(slamLightFovKick, slamHeavyFovKick, impact.T));
             }
             if (CombatAudio.Instance != null) CombatAudio.Instance.PlayBladeSlam(center);
             if (CombatVFXManager.Instance != null)
             {
-                CombatVFXManager.Instance.SpawnOccultEnergyBurst(center + Vector3.up * slamBurstHeight, false);
+                CombatVFXManager.Instance.SpawnSlamImpact(center, Vector3.up, impact.Radius, impact.T);
             }
             if (HitstopManager.Instance != null)
                 HitstopManager.Instance.TriggerHitstop(Mathf.Lerp(slamLightHitstop, slamHeavyHitstop, impact.T), slamHitstopScale);
@@ -635,7 +641,7 @@ namespace RetroFPS.Weapons
                     if (bloodTempest)
                     {
                         if (_playerHealth != null) _playerHealth.Heal(12f, true, harvestOverhealCap);
-                        _ammoInventory?.AddAmmo(AmmoType.Shells, 2);
+                        if (_ammoInventory != null) _ammoInventory.AddAmmo(AmmoType.Shells, 2);
                     }
                 }
                 Vector3 knockback = (point - center).normalized;

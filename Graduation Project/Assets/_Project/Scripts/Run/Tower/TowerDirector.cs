@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using RetroFPS.Relics;
+using RetroFPS.Run.Relics;
 using RetroFPS.Combat;
 using RetroFPS.Combat.Navigation;
 using RetroFPS.Run.Cards;
@@ -20,6 +23,10 @@ namespace RetroFPS.Run.Tower
         [SerializeField] private ArafCardAltar cardAltarPrefab;
         [SerializeField] private GameObject kefaretAltarPrefab;
         [SerializeField] private GameObject purificationShrinePrefab;
+        [SerializeField] private GameObject relicPedestalPrefab;
+        [SerializeField] private GameObject lockedReliquaryPrefab;
+        [SerializeField] private GameObject cursedReliquaryPrefab;
+        [SerializeField] private GameObject boneKeyPrefab;
         [SerializeField] private bool spawnKefaretAltarEveryFloor = false;
         [SerializeField] private bool buildOnStart = true;
         [SerializeField] private bool regenerateOnFloorContinue = true;
@@ -63,7 +70,9 @@ namespace RetroFPS.Run.Tower
             CardCatalog cardCatalog = null, ArafCardAltar cardAltarPrefab = null,
             GameObject kefaretAltarPrefab = null, GameObject purificationShrinePrefab = null,
             bool spawnKefaretAltarEveryFloor = false, bool buildOnStart = true,
-            bool regenerateOnFloorContinue = true, bool logGeneration = true)
+            bool regenerateOnFloorContinue = true, bool logGeneration = true,
+            GameObject relicPedestalPrefab = null, GameObject lockedReliquaryPrefab = null,
+            GameObject cursedReliquaryPrefab = null, GameObject boneKeyPrefab = null)
         {
             this.moduleCatalog = moduleCatalog;
             this.settings = settings ?? TowerGeneratorSettings.CreateDefault();
@@ -79,6 +88,10 @@ namespace RetroFPS.Run.Tower
             this.buildOnStart = buildOnStart;
             this.regenerateOnFloorContinue = regenerateOnFloorContinue;
             this.logGeneration = logGeneration;
+            this.relicPedestalPrefab = relicPedestalPrefab;
+            this.lockedReliquaryPrefab = lockedReliquaryPrefab;
+            this.cursedReliquaryPrefab = cursedReliquaryPrefab;
+            this.boneKeyPrefab = boneKeyPrefab;
             RefreshSubscription();
         }
 
@@ -130,6 +143,8 @@ namespace RetroFPS.Run.Tower
             _currentLayout = layout;
             int floorEncounterSeed = unchecked(runSeed ^ (floorIndex * 7919));
             RunRandom encounterRng = RunRandom.Derive(floorEncounterSeed, RunStream.Encounter);
+            RunRandom relicRng = RunRandom.Derive(floorEncounterSeed ^ 0x52454C, RunStream.RelicLoot);
+            var caches = new List<Transform>();
             RunRandom variantRng = RunRandom.Derive(floorEncounterSeed, RunStream.Cosmetic);
             RunRandom modRng = RunRandom.Derive(floorEncounterSeed ^ 0x4D4F44, RunStream.Cosmetic);
             foreach (TowerPlacedModule placed in layout.Modules)
@@ -139,8 +154,20 @@ namespace RetroFPS.Run.Tower
                     Quaternion.Euler(0f, placed.QuarterTurns * 90f, 0f), generatedRoot);
                 if (module.TryGetComponent(out TowerInteriorVariant variant) && variant.VariantCount > 0)
                     variant.SelectVariant(variantRng.Range(0, variant.VariantCount));
+                foreach (Transform anchor in module.SecretCacheAnchors)
+                    if (anchor != null && !caches.Contains(anchor)) caches.Add(anchor);
                 switch (placed.Spec.Kind)
                 {
+                    case TowerModuleKind.SideArmory:
+                        Transform socket = module.RelicPedestalAnchor;
+                        if (relicPedestalPrefab != null && socket != null)
+                        {
+                            GameObject instance = Instantiate(relicPedestalPrefab, socket.position, socket.rotation, socket);
+                            var pedestal = instance.GetComponentInChildren<RelicPedestalInteractable>(true);
+                            if (pedestal != null) pedestal.Configure(ActiveRelicCatalog.RollRandom(relicRng));
+                        }
+                        SpawnAt(lockedReliquaryPrefab, module.LockedReliquaryAnchor);
+                        break;
                     case TowerModuleKind.Entrance:
                         _playerSpawn = module.PlayerSpawnAnchor != null ? module.PlayerSpawnAnchor : module.transform;
                         RunDirector run = FindAnyObjectByType<RunDirector>();
@@ -161,6 +188,7 @@ namespace RetroFPS.Run.Tower
                 }
             }
 
+            PlaceCaches(caches.ToArray(), relicRng);
             generatedRoot.gameObject.SetActive(true);
             Physics.SyncTransforms();
             if (navMeshBaker == null) navMeshBaker = GetComponent<RuntimeNavMeshBaker>();
@@ -179,6 +207,19 @@ namespace RetroFPS.Run.Tower
             }
             OnFloorBuilt?.Invoke(_currentLayout);
             return true;
+        }
+
+        private void PlaceCaches(Transform[] anchors, RunRandom rng)
+        {
+            rng.Shuffle(anchors, anchors.Length);
+            int next = 0;
+            if (next < anchors.Length && boneKeyPrefab != null) SpawnAt(boneKeyPrefab, anchors[next++]);
+            bool cursedFirst = rng.Chance(0.5f);
+            GameObject first = cursedFirst ? cursedReliquaryPrefab : lockedReliquaryPrefab;
+            GameObject second = cursedFirst ? lockedReliquaryPrefab : cursedReliquaryPrefab;
+            if (next < anchors.Length && first != null) SpawnAt(first, anchors[next++]);
+            if (next < anchors.Length && second != null) SpawnAt(second, anchors[next++]);
+            if (next < anchors.Length) SpawnAt(boneKeyPrefab, anchors[next]);
         }
 
         private static void SpawnAt(GameObject prefab, Transform anchor)

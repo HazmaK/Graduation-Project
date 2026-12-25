@@ -209,7 +209,7 @@ namespace RetroFPS.UI.HUD
 
         private static AudioClip CreateSlowMoDropClip()
         {
-            const float duration = 1.35f;
+            const float duration = 2.05f;
             int count = Mathf.CeilToInt(SampleRate * duration);
             float[] samples = new float[count];
             uint rng = 0x51A7BEEFu;
@@ -243,7 +243,7 @@ namespace RetroFPS.UI.HUD
 
         private static AudioClip CreateResumeRampClip()
         {
-            const float duration = 1.15f;
+            const float duration = 1.80f;
             int count = Mathf.CeilToInt(SampleRate * duration);
             float[] samples = new float[count];
             uint rng = 0x91C4A20Du;

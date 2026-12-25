@@ -1009,6 +1009,13 @@ namespace RetroFPS.Editor
             dirSo.FindProperty("hubPortalPrefab").objectReferenceValue = hubPortalPrefab;
             dirSo.FindProperty("sealBeaconPrefab").objectReferenceValue = sealBeaconPrefab;
             dirSo.FindProperty("sealLightPillarPrefab").objectReferenceValue = sealLightPillarPrefab;
+            RelicPrefabBuilder.BuildAll(false);
+            GameObject boneKeyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RelicPrefabBuilder.BoneKeyPath);
+            GameObject cursedReliquaryPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RelicPrefabBuilder.CursedReliquaryPath);
+            SerializedProperty boneKeyProp = dirSo.FindProperty("boneKeyPrefab");
+            if (boneKeyProp != null) boneKeyProp.objectReferenceValue = boneKeyPrefab;
+            SerializedProperty cursedProp = dirSo.FindProperty("cursedReliquaryPrefab");
+            if (cursedProp != null) cursedProp.objectReferenceValue = cursedReliquaryPrefab;
             dirSo.FindProperty("eliteDamage").floatValue = 1.4f;
             dirSo.FindProperty("eliteSpeed").floatValue = 1.4f;
             dirSo.FindProperty("eliteHealth").floatValue = 1.25f;

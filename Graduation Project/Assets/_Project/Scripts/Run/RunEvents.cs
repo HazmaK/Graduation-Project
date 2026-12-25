@@ -1,4 +1,5 @@
 using System;
+using RetroFPS.Relics;
 using UnityEngine;
 using RetroFPS.Combat;
 using RetroFPS.Run.Cards;
@@ -128,10 +129,38 @@ namespace RetroFPS.Run
         /// <summary>Forwards charge changes and the charge snapshot of a newly assigned run.</summary>
         public static event Action<bool> OnArafChargeChanged;
 
+        /// <summary>Reports the current slot and charge.</summary>
+        public static event Action<ActiveRelicId, int, int> OnActiveRelicChanged;
+        /// <summary>Reports successful activations.</summary>
+        public static event Action<ActiveRelicId> OnActiveRelicUsed;
+        /// <summary>Reports the run key balance.</summary>
+        public static event Action<int> OnBoneKeysChanged;
+        /// <summary>Reports prompt visibility and localization keys.</summary>
+        public static event Action<bool, string, string> OnWorldPromptChanged;
+
+        /// <summary>Publishes a slot snapshot.</summary>
+        public static void RaiseActiveRelicChanged(ActiveRelicId id, int charge, int maxCharge)
+            => OnActiveRelicChanged?.Invoke(id, charge, maxCharge);
+        /// <summary>Publishes an activation.</summary>
+        public static void RaiseActiveRelicUsed(ActiveRelicId id) => OnActiveRelicUsed?.Invoke(id);
+        /// <summary>Publishes a key balance.</summary>
+        public static void RaiseBoneKeysChanged(int count) => OnBoneKeysChanged?.Invoke(count);
+        /// <summary>Shows or hides the current world prompt.</summary>
+        public static void RaiseWorldPromptChanged(bool visible, string promptKey, string subjectKey = "")
+            => OnWorldPromptChanged?.Invoke(visible, promptKey, subjectKey);
+
+        private static void DetachRun()
+        {
+            if (_currentRun == null) return;
+            _currentRun.OnArafChargeChanged -= ForwardArafChargeChanged;
+            _currentRun.ActiveRelic.OnChanged -= RaiseActiveRelicChanged;
+            _currentRun.OnBoneKeysChanged -= RaiseBoneKeysChanged;
+        }
+
         /// <summary>Etkin koşuyu kaydeder veya null ile temizler.</summary>
         public static void SetCurrentRun(RunState state)
         {
-            if (_currentRun != null) _currentRun.OnArafChargeChanged -= ForwardArafChargeChanged;
+            DetachRun();
             _currentRun = state;
             _activeOfferReroller = null;
             _isCardOfferOpen = false;
@@ -140,8 +169,17 @@ namespace RetroFPS.Run
             _lastFloorSummary = default;
             _isPurifyShrineOpen = false;
             _purifyShrineConsumedCallback = null;
-            if (_currentRun != null) _currentRun.OnArafChargeChanged += ForwardArafChargeChanged;
+            if (state != null)
+            {
+                state.OnArafChargeChanged += ForwardArafChargeChanged;
+                state.ActiveRelic.OnChanged += RaiseActiveRelicChanged;
+                state.OnBoneKeysChanged += RaiseBoneKeysChanged;
+            }
+            RaiseWorldPromptChanged(false, "");
             OnRunChanged?.Invoke(state);
+            ActiveRelicState slot = state?.ActiveRelic;
+            RaiseActiveRelicChanged(slot?.Equipped ?? ActiveRelicId.None, slot?.Charge ?? 0, slot?.MaxCharge ?? 0);
+            RaiseBoneKeysChanged(state?.BoneKeys ?? 0);
             OnArafChargeChanged?.Invoke(state != null && state.ArafChargeUsed);
         }
 
@@ -154,7 +192,7 @@ namespace RetroFPS.Run
             if (_fallbackStreams == null)
             {
                 _fallbackSeed = Environment.TickCount;
-                _fallbackStreams = new RunRandom[10];
+                _fallbackStreams = new RunRandom[11];
             }
             int index = (int)stream;
             return _fallbackStreams[index] ??
@@ -418,9 +456,13 @@ namespace RetroFPS.Run
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            if (_currentRun != null) _currentRun.OnArafChargeChanged -= ForwardArafChargeChanged;
+            DetachRun();
             OnRunChanged = null;
             OnArafChargeChanged = null;
+            OnActiveRelicChanged = null;
+            OnActiveRelicUsed = null;
+            OnBoneKeysChanged = null;
+            OnWorldPromptChanged = null;
             OnPhaseChanged = null;
             OnEnteredAraf = null;
             OnEscapedAraf = null;

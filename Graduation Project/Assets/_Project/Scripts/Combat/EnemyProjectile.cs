@@ -412,6 +412,8 @@ namespace RetroFPS
                 if (guard != null) guard.BreakGuard(reflectedGuardBreakDuration);
             }
             if (punish) _reflectPunishable.OnOwnProjectileReflectedHit(heavy, damage, point, normal);
+            else if (damageable is PlayerHealth playerHealth)
+                playerHealth.TakeDamage(damage, point, normal, _originalShooter != null ? _originalShooter.gameObject : null, _isDeflected);
             else if (damageable != null) damageable.TakeDamage(damage, point, normal, _isDeflected);
             if (wasAlive && !enemy.IsAlive)
             {

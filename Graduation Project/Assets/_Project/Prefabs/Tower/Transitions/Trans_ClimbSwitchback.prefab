@@ -2467,6 +2467,37 @@ Transform:
   - {fileID: 8896277901252118418}
   m_Father: {fileID: 7534082478417921116}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4621729242296104572
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5888894841640746087}
+  m_Layer: 0
+  m_Name: SecretCacheAnchor_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5888894841640746087
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4621729242296104572}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.4, y: 4.5, z: -4.8}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7101762305430555435}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4862450703976542776
 GameObject:
   m_ObjectHideFlags: 0
@@ -2948,6 +2979,7 @@ Transform:
   m_Children:
   - {fileID: 166638350233568008}
   - {fileID: 7831616994045631566}
+  - {fileID: 7101762305430555435}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8577183137505622867
@@ -2977,6 +3009,10 @@ MonoBehaviour:
   kefaretAltarAnchor: {fileID: 0}
   purificationShrineAnchor: {fileID: 0}
   cardAltarAnchor: {fileID: 0}
+  relicPedestalAnchor: {fileID: 0}
+  lockedReliquaryAnchor: {fileID: 0}
+  secretCacheAnchors:
+  - {fileID: 5888894841640746087}
 --- !u!1 &6487305987736173699
 GameObject:
   m_ObjectHideFlags: 0
@@ -3592,7 +3628,7 @@ Transform:
   m_Children:
   - {fileID: 5628451444510692763}
   - {fileID: 3109626022318185978}
-  - {fileID: 3191788286994459644}
+  - {fileID: 5996487201863063877}
   - {fileID: 7662336907950192521}
   - {fileID: 331975647471960187}
   m_Father: {fileID: 166638350233568008}
@@ -4039,6 +4075,38 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 6, y: 0.5, z: 4.472136}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &8521389531333397510
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7101762305430555435}
+  m_Layer: 0
+  m_Name: Anchors
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7101762305430555435
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8521389531333397510}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5888894841640746087}
+  m_Father: {fileID: 7534082478417921116}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8766358985010967500
 GameObject:
   m_ObjectHideFlags: 0
@@ -4674,7 +4742,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 20f979909cd9c314e9f16928fb3f8787, type: 3}
---- !u!4 &3191788286994459644 stripped
+--- !u!4 &5996487201863063877 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 9186305161737794238, guid: 20f979909cd9c314e9f16928fb3f8787, type: 3}
   m_PrefabInstance: {fileID: 3191788286994459643}

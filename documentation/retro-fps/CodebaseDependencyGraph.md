@@ -151,7 +151,8 @@ flowchart TD
     IAlert <|.. Ghoul
     
     Ghoul & FlyingEye & Dummy -->|Hit & Death| Hitstop & CombatVFX & BloodDecal & CombatAudio
-    CombatVFX & BloodDecal --> BloodPixels
+    CombatVFX -->|Meteor Slam| SlamDecal["SlamDecalManager (24 zemin çatlağı)"]
+    CombatVFX & BloodDecal & SlamDecal --> BloodPixels
     CombatVFX -->|Darbe, ölüm ve boyun parçacıkları| BloodRelay
     BloodRelay -->|Statik zemin ve duvar, kare başına en fazla 8| BloodDecal
     W1 & W2 & W3 -->|Hasar Sayısı| DamageNum
@@ -194,7 +195,7 @@ flowchart TD
 | **Weapons** | `WeaponBase` (+ `CombatTargetLookup`, `CombatRaycast`), `WeaponController`, `ProceduralViewmodel`, `RepeaterArbalestWeapon`, `ExecutionerBladeWeapon` (+ `BladeComboState`, `BladeSpeedEdge`, `SlamImpactScaling`, `BloodHarvestTracker`, `SunderTracker`, `SunderMarks`, `SunderMarkView`), `GothicShotgunWeapon`, `PlayerAmmoInventory` | `PlayerEnergy`, `PlayerLook`, `PlayerMovement`, `Hitbox`, `IDamageable`, `IStunnable`, `IMeleeGuard`, `IDamageProxy`, `CombatAudio`, `CombatVFXManager`, `HitstopManager`, `DamageNumberSystem` | `OnWeaponHit(isCrit)`, `OnWeaponSwitched(slot)`, `OnAmmoChanged(type, cur, max)` |
 | **Enemies** | `BasicEnemyAI`, `FlyingEyeAI`, `FlyingEyeView`, `EyeProjectilePool`, `EnemyAlertHub`, `EnemyProjectile`, `CombatDummy` | `IDamageable`, `IStunnable`, `IEncounterEnemy`, `IReflectPunishable`, `PlayerHealth`, `CombatVFXManager`, `CombatAudio`, `HitstopManager`, `BloodDecalManager`, `CombatTargetLookup` | `OnEnemyDeath`, `CombatEvents.OnEnemyKilled`, `OnAlertTriggered` |
 | **Encounter** | `WaveSpawnDirector`, `EncounterArea`, `EncounterTriggerVolume`, `EncounterSpawnPoint`, `OccultSpawnTelegraph` | `IEncounterEnemy`, `CombatAudio` | `OnWaveStarted`, `OnWaveCompleted`, `OnEncounterCleared` |
-| **Feedback/VFX**| `CombatVFXManager`, `BloodDecalManager`, `BloodParticleSplatterRelay`, `PixelBloodTextureGenerator`, `HitstopManager`, `DamageNumberSystem`, `CombatAudio`, `ParryVFX` | `GameLayers.GroundMask`, `CombatTargetLookup` | 4×2 parçacık atlası, 9 leke dokusu ve 256 yuvalı kalıcı leke havuzu |
+| **Feedback/VFX**| `CombatVFXManager`, `ISlamDecalPlacer`, `SlamDecalManager`, `BloodDecalManager`, `BloodParticleSplatterRelay`, `PixelBloodTextureGenerator`, `HitstopManager`, `DamageNumberSystem`, `CombatAudio`, `ParryVFX` | `GameLayers.GroundMask`, `CombatTargetLookup` | 4×2 parçacık atlası, 9 leke dokusu ve 256 yuvalı kalıcı leke havuzu |
 | **Pickups/Loot**| `HealthOrb`, `HealthOrbManager`, `EnemyHealthDropper`, `AmmoPickup`, `EnemyAmmoDropper` | `PlayerHealth`, `PlayerAmmoInventory`, `DamageNumberSystem`, `CombatAudio` | `TryDropOrbs`, `OnHealed`, `SpawnHealNumber`, `AddAmmo` |
 | **UI** | `CrosshairHUD`, `PlayerDebugHUD`, `UI/HUD/` (`AbilityHudView`, `HudBindings`, `WeaponAmmoHudView`; eski `AmmoHUD` kaldırıldı) | `WeaponController`, `PlayerMovement` (`PlayerEnergy`), `PlayerHealth`, `PlayerAmmoInventory`, `CombatAudio` | `WeaponController.OnWeaponHit`, `CombatEvents.OnEnemyKilled`, `PlayerAmmoInventory.OnAmmoChanged`, `PlayerMovement.OnDashChargesChanged` dinler |
 

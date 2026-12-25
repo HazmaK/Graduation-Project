@@ -339,6 +339,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Run.Labyrinth.ArafLabyrinthDirector
   moduleCatalog: {fileID: 11400000, guid: f132956df5eb3f2478df2c22e4a1f525, type: 2}
+  boneKeyPrefab: {fileID: 0}
+  cursedReliquaryPrefab: {fileID: 0}
   dungeonSettings:
     wingCount: 3
     wingHeightOffsets:

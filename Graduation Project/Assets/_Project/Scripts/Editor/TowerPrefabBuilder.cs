@@ -239,6 +239,7 @@ namespace RetroFPS.Editor
                 TowerModule module = root.AddComponent<TowerModule>();
                 Transform visual = Child(root.transform, "Visual");
                 Transform sockets = Child(root.transform, "Sockets");
+                Transform anchors = Child(root.transform, "Anchors");
 
                 BuildShell(visual, w, h, d, mats, new[]
                 {
@@ -294,6 +295,7 @@ namespace RetroFPS.Editor
                 TowerModule module = root.AddComponent<TowerModule>();
                 Transform visual = Child(root.transform, "Visual");
                 Transform sockets = Child(root.transform, "Sockets");
+                Transform anchors = Child(root.transform, "Anchors");
 
                 BuildShell(visual, w, h, d, mats, new[]
                 {
@@ -339,6 +341,7 @@ namespace RetroFPS.Editor
                 TowerModule module = root.AddComponent<TowerModule>();
                 Transform visual = Child(root.transform, "Visual");
                 Transform sockets = Child(root.transform, "Sockets");
+                Transform anchors = Child(root.transform, "Anchors");
 
                 // Base slab + ceiling (yBottom = 9.5m -> 5.5m clearance at +4m exit!) + outer walls.
                 BuildShell(visual, w, h, d, mats, new[]
@@ -393,6 +396,7 @@ namespace RetroFPS.Editor
                 TowerModule module = root.AddComponent<TowerModule>();
                 Transform visual = Child(root.transform, "Visual");
                 Transform sockets = Child(root.transform, "Sockets");
+                Transform anchors = Child(root.transform, "Anchors");
 
                 BuildShell(visual, w, h, d, mats, new[]
                 {
@@ -431,8 +435,11 @@ namespace RetroFPS.Editor
                 AddSocket(sockets, "Socket_MainExit", new Vector3(8f, 4f, 0f), TowerDir.East, TowerSocketRole.MainExit);
                 AddSocket(sockets, "Socket_SideBranch", new Vector3(-8f, 0f, 0f), TowerDir.West, TowerSocketRole.SideBranch);
 
+                Transform secretCache = CreateAnchor(anchors, "SecretCacheAnchor_0", new Vector3(5.4f, 4.5f, -4.8f));
+
                 module.ConfigureMetadata(id, TowerModuleKind.TransitionClimb,
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
+                module.ConfigureRelicAnchors(null, null, new[] { secretCache });
                 module.RefreshSocketsFromChildren();
 
                 return SavePrefab(root, path);
@@ -565,12 +572,16 @@ namespace RetroFPS.Editor
                 Transform checkpoint = Child(anchors, "RetryCheckpoint");
                 checkpoint.localPosition = new Vector3(0f, 0.1f, -10.5f);
 
+                Cube(visual, "SecretPerch_W", new Vector3(-12.4f, 1.2f, 2.8f), new Vector3(2.0f, 2.4f, 2.2f), mats.Plat, true, 2f);
+                Transform secretCache = CreateAnchor(anchors, "SecretCacheAnchor_0", new Vector3(-12.4f, 2.4f, 2.8f));
+
                 ConfigureCombatArena(root, module, "Arena: Crypt Pit", w, h, d,
                     spawns, barriers, checkpoint, cardAltar, "WaveSet_Gauntlet_R1_Crypt");
 
                 module.ConfigureMetadata(id, TowerModuleKind.Arena,
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
                 module.ConfigureAnchors(null, null, null, cardAltar);
+                module.ConfigureRelicAnchors(null, null, new[] { secretCache });
                 module.RefreshSocketsFromChildren();
 
                 return SavePrefab(root, path);
@@ -706,12 +717,21 @@ namespace RetroFPS.Editor
                 Transform checkpoint = Child(anchors, "RetryCheckpoint");
                 checkpoint.localPosition = new Vector3(0f, 0.1f, -12.5f);
 
+                Cube(visual, "SecretPerch_NW", new Vector3(-11.8f, 1.5f, 13.5f), new Vector3(3.2f, 3.0f, 3.2f), mats.Plat, true, 2f);
+                Cube(visual, "SecretPerch_NE", new Vector3(11.8f, 1.5f, 13.5f), new Vector3(3.2f, 3.0f, 3.2f), mats.Plat, true, 2f);
+                Transform[] secretCaches =
+                {
+                    CreateAnchor(anchors, "SecretCacheAnchor_0", new Vector3(-11.8f, 3.0f, 13.5f)),
+                    CreateAnchor(anchors, "SecretCacheAnchor_1", new Vector3(11.8f, 3.0f, 13.5f))
+                };
+
                 ConfigureCombatArena(root, module, "Arena: Bone Balcony", w, h, d,
                     spawns, barriers, checkpoint, cardAltar, "WaveSet_Gauntlet_R2_BoneHall");
 
                 module.ConfigureMetadata(id, TowerModuleKind.Arena,
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
                 module.ConfigureAnchors(null, null, null, cardAltar);
+                module.ConfigureRelicAnchors(null, null, secretCaches);
                 module.RefreshSocketsFromChildren();
 
                 return SavePrefab(root, path);
@@ -848,12 +868,21 @@ namespace RetroFPS.Editor
                 Transform checkpoint = Child(anchors, "RetryCheckpoint");
                 checkpoint.localPosition = new Vector3(0f, 0.1f, -14f);
 
+                Cube(visual, "SecretPerch_W", new Vector3(-13.4f, 2.0f, 5.5f), new Vector3(4.0f, 4.0f, 4.0f), mats.Plat, true, 2f);
+                Cube(visual, "SecretPerch_E", new Vector3(13.4f, 2.0f, 5.5f), new Vector3(4.0f, 4.0f, 4.0f), mats.Plat, true, 2f);
+                Transform[] secretCaches =
+                {
+                    CreateAnchor(anchors, "SecretCacheAnchor_0", new Vector3(-13.4f, 4.0f, 5.5f)),
+                    CreateAnchor(anchors, "SecretCacheAnchor_1", new Vector3(13.4f, 4.0f, 5.5f))
+                };
+
                 ConfigureCombatArena(root, module, "Arena: Ossuary Bridge", w, h, d,
                     spawns, barriers, checkpoint, cardAltar, "WaveSet_Gauntlet_R3_Ossuary");
 
                 module.ConfigureMetadata(id, TowerModuleKind.Arena,
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
                 module.ConfigureAnchors(null, null, null, cardAltar);
+                module.ConfigureRelicAnchors(null, null, secretCaches);
                 module.RefreshSocketsFromChildren();
 
                 return SavePrefab(root, path);
@@ -954,6 +983,10 @@ namespace RetroFPS.Editor
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }
 
+                Cube(visual, "LockedReliquaryDais", new Vector3(0f, 0.12f, 4.15f), new Vector3(2.6f, 0.24f, 1.8f), mats.Plat, true, 2f);
+                Transform pedestalAnchor = CreateAnchor(anchors, "RelicPedestalAnchor", new Vector3(0f, 0f, -1.2f));
+                Transform lockedAnchor = CreateAnchor(anchors, "LockedReliquaryAnchor", new Vector3(0f, 0.24f, 4.0f));
+
                 Transform lighting = Child(visual, "Lighting");
                 AddTorch(lighting, new Vector3(-5.4f, 2.7f, 0f), 90f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(5.4f, 2.7f, 0f), -90f, TorchStyle.Normal, mats);
@@ -964,6 +997,7 @@ namespace RetroFPS.Editor
 
                 module.ConfigureMetadata(id, TowerModuleKind.SideArmory,
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
+                module.ConfigureRelicAnchors(pedestalAnchor, lockedAnchor, null);
                 module.RefreshSocketsFromChildren();
 
                 return SavePrefab(root, path);
@@ -1100,6 +1134,7 @@ namespace RetroFPS.Editor
                 TowerModule module = root.AddComponent<TowerModule>();
                 Transform visual = Child(root.transform, "Visual");
                 Transform sockets = Child(root.transform, "Sockets");
+                Transform anchors = Child(root.transform, "Anchors");
 
                 BuildShell(visual, w, h, d, mats, new[]
                 {
@@ -1283,6 +1318,7 @@ namespace RetroFPS.Editor
                 TowerModule module = root.AddComponent<TowerModule>();
                 Transform visual = Child(root.transform, "Visual");
                 Transform sockets = Child(root.transform, "Sockets");
+                Transform anchors = Child(root.transform, "Anchors");
 
                 Cube(visual, "CapWallBody", new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d), mats.Wall, true, 4f);
                 // Recessed lintel/plinth inside the 6x5x0.6 envelope on the South (-Z) room-facing side.
@@ -1801,6 +1837,13 @@ namespace RetroFPS.Editor
         {
             Transform t = new GameObject(name).transform;
             t.SetParent(parent, false);
+            return t;
+        }
+
+        private static Transform CreateAnchor(Transform parent, string name, Vector3 localPos)
+        {
+            Transform t = Child(parent, name);
+            t.localPosition = localPos;
             return t;
         }
 

@@ -139,9 +139,13 @@ namespace RetroFPS.Editor
             bool hasPixelFonts = UiFontBuilder.EnsureFonts(out TMP_FontAsset titleFont, out TMP_FontAsset uiFont);
             if (hasPixelFonts)
             {
-                if (themeCreated || theme.TitleFont == null || theme.TitleFont == font || theme.TitleFont.name == "LiberationSans SDF")
+                if (themeCreated || theme.TitleFont == null || theme.TitleFont == font
+                    || theme.TitleFont.name == "LiberationSans SDF"
+                    || theme.TitleFont.name.StartsWith("Jacquard12", StringComparison.OrdinalIgnoreCase))
                     Set(theme, "titleFont", titleFont);
-                if (themeCreated || theme.UiFont == null || theme.UiFont == font || theme.UiFont.name == "LiberationSans SDF")
+                if (themeCreated || theme.UiFont == null || theme.UiFont == font
+                    || theme.UiFont.name == "LiberationSans SDF"
+                    || theme.UiFont.name.StartsWith("Jacquard12", StringComparison.OrdinalIgnoreCase))
                     Set(theme, "uiFont", uiFont);
             }
             else

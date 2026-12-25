@@ -535,9 +535,21 @@ MonoBehaviour:
   primaryFireRate: 0.12
   primaryRange: 60
   primarySpread: 0.8
-  altDamagePerPellet: 25
-  altPelletCount: 5
   altCooldown: 0.3
+  altDirectDamage: 28
+  altRange: 60
+  impalerFuseDuration: 2.6
+  autoBlastRadius: 3.5
+  autoBlastDamage: 65
+  autoStunDuration: 0.6
+  superBlastRadius: 5.2
+  superBlastDamage: 120
+  superStunDuration: 1.4
+  superGuardBreakDuration: 2.2
+  superAmmoRefund: 3
+  runeBonusRadius: 1.5
+  runeBonusDamage: 35
+  runeSunderDuration: 4
   boltVisualPrefab: {fileID: 6556063635379250585, guid: 4d46ac3a3d0d2074b9b933951bb38c04, type: 3}
   tracerColor: {r: 0.95, g: 0.72, b: 0.35, a: 0.85}
   primaryMuzzleFlashColor: {r: 1, g: 0.72, b: 0.32, a: 1}
@@ -606,6 +618,7 @@ GameObject:
   - component: {fileID: 2672204519215826301}
   - component: {fileID: 7387142265642954257}
   - component: {fileID: 1055811846194189209}
+  - component: {fileID: 4625987161953551066}
   m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
@@ -1002,6 +1015,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Player.PlayerEnergy
   baseMaxEnergy: 3
   baseRechargeTime: 1.7
+--- !u!114 &4625987161953551066
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4647128150085499101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 231eacae9ef8402b9555c5bda1c62f97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Player.PlayerRelicController
+  bellRadius: 10
+  bellStun: 3
+  chaliceCost: 15
+  chaliceDuration: 4
+  mirrorDuration: 5
+  flaskPrefab: {fileID: 0}
 --- !u!1 &4909038972837805670
 GameObject:
   m_ObjectHideFlags: 0
@@ -1254,8 +1285,8 @@ MonoBehaviour:
   slamGuardBreakHeight: 3.5
   slamGuardBreakDuration: 2
   slamSightHeight: 0.5
-  slamLightTrauma: 0.22
-  slamHeavyTrauma: 0.5
+  slamLightTrauma: 0.58
+  slamHeavyTrauma: 0.88
   slamLightHitstop: 0.05
   slamHeavyHitstop: 0.12
   slamHitstopScale: 0.02

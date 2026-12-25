@@ -1,3 +1,4 @@
+using RetroFPS.Relics;
 using RetroFPS.Run.Cards;
 using RetroFPS.Stats;
 
@@ -24,7 +25,31 @@ namespace RetroFPS.Run
         public const int DefaultRefusesPerRun = 1;
 
         private readonly int _seed;
-        private readonly RunRandom[] _streams = new RunRandom[10];
+        private readonly RunRandom[] _streams = new RunRandom[11];
+
+        /// <summary>Single active slot retained across floors.</summary>
+        public ActiveRelicState ActiveRelic { get; } = new ActiveRelicState();
+        /// <summary>Unspent keys in this run.</summary>
+        public int BoneKeys { get; private set; }
+        /// <summary>Reports the new balance after a key transaction.</summary>
+        public event System.Action<int> OnBoneKeysChanged;
+
+        /// <summary>Credits positive key awards.</summary>
+        public void AddBoneKeys(int amount = 1)
+        {
+            if (amount <= 0 || BoneKeys == int.MaxValue) return;
+            BoneKeys += System.Math.Min(amount, int.MaxValue - BoneKeys);
+            OnBoneKeysChanged?.Invoke(BoneKeys);
+        }
+
+        /// <summary>Spends one key if available.</summary>
+        public bool TryConsumeBoneKey()
+        {
+            if (BoneKeys == 0) return false;
+            BoneKeys--;
+            OnBoneKeysChanged?.Invoke(BoneKeys);
+            return true;
+        }
         private int _floorIndex;
         private int _rerollsRemaining;
         private int _refusesRemaining = DefaultRefusesPerRun;

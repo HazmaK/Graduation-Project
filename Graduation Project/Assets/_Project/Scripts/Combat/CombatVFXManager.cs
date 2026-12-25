@@ -124,6 +124,13 @@ namespace RetroFPS.Combat
         private void OnDestroy()
         {
             if (_instance == this) _instance = null;
+            Release(_stoneDebrisMaterial);
+            Release(_shockwaveMaterial);
+            Release(_shockwaveQuadMesh);
+            Release(_texStoneDebris);
+            Release(_texSparkParticle);
+            Release(_texSmokeParticle);
+            Release(_texShockwaveRing);
             Release(_bloodMaterial);
             Release(_emberMaterial);
             Release(_explosionMaterial);
@@ -185,15 +192,14 @@ namespace RetroFPS.Combat
         private ParticleSystem _deathBloodBurstSystem;
         private ParticleSystem _pixelExplosionSystem;
         private ParticleSystem.EmitParams _explosionEmitParams;
-        private static Texture2D _texSparkParticle;
-        private static Texture2D _texSmokeParticle;
+        private Texture2D _texSparkParticle;
+        private Texture2D _texSmokeParticle;
 
         // Havuzlanmış Parçacık Sistemleri
         private ParticleSystem _bloodParticleSystem;
         private ParticleSystem _sparkParticleSystem;
         private ParticleSystem _dustParticleSystem;
         private ParticleSystem _neckFountainSystem;
-        private ParticleSystem _occultBurstSystem;
         private ParticleSystem _muzzleBurstSystem;
         private ParticleSystem.EmitParams _muzzleEmitParams;
         private ParticleSystem.EmitParams _signalEmitParams;
@@ -222,6 +228,213 @@ namespace RetroFPS.Combat
         private Material _tracerSharedMaterial;
         private int _tracerIndex = 0;
 
+        [Header("Kılıç Slam (Yer Çatlağı & Şok Dalgası)")]
+        [SerializeField] private bool enableSlamVFX = true;
+        [SerializeField] private Texture2D customShockwaveRingTexture;
+        [SerializeField] private Color stoneDebrisLightColor = new Color(0.44f, 0.41f, 0.37f, 0.96f);
+        [SerializeField] private Color stoneDebrisDarkColor = new Color(0.18f, 0.16f, 0.15f, 0.98f);
+        [SerializeField] private Color slamDustColor = new Color(0.56f, 0.52f, 0.46f, 0.88f);
+        [SerializeField] private Color shockwaveLightColor = new Color(0.78f, 0.75f, 0.70f, 0.85f);
+        [SerializeField] private Color shockwaveHeavyColor = new Color(0.92f, 0.89f, 0.84f, 0.95f);
+        [SerializeField, Min(0.05f)] private float shockwaveDuration = 0.22f;
+
+        private Texture2D _texStoneDebris, _texShockwaveRing;
+        private Material _stoneDebrisMaterial, _shockwaveMaterial;
+        private ParticleSystem _stoneDebrisSystem, _slamDustSystem;
+        private ParticleSystem.EmitParams _slamEmitParams;
+        private Mesh _shockwaveQuadMesh;
+        private MaterialPropertyBlock _ringBlock;
+        private const int RingCount = 4;
+        private static readonly int RingColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int RingFallbackColorId = Shader.PropertyToID("_Color");
+        private readonly GameObject[] _rings = new GameObject[RingCount];
+        private readonly Transform[] _ringTransforms = new Transform[RingCount];
+        private readonly Renderer[] _ringRenderers = new Renderer[RingCount];
+        private readonly float[] _ringTimers = new float[RingCount];
+        private readonly float[] _ringDurations = new float[RingCount];
+        private readonly float[] _ringStartScales = new float[RingCount];
+        private readonly float[] _ringEndScales = new float[RingCount];
+        private readonly Color[] _ringColors = new Color[RingCount];
+        private int _nextRing;
+
+        private void InitializeSlamPools()
+        {
+            Shader slamParticleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                                     ?? Shader.Find("Universal Render Pipeline/Unlit")
+                                     ?? Shader.Find("Sprites/Default")
+                                     ?? Shader.Find("Unlit/Transparent");
+            Shader shockwaveShader = Shader.Find("Universal Render Pipeline/Unlit")
+                                  ?? Shader.Find("Sprites/Default")
+                                  ?? Shader.Find("Unlit/Transparent");
+            if (slamParticleShader == null || shockwaveShader == null) return;
+
+            _texStoneDebris = PixelBloodTextureGenerator.CreateStoneDebrisAtlas();
+            _stoneDebrisMaterial = new Material(slamParticleShader) { name = "Mat_SlamStoneDebris_Pixel" };
+            int queue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            PixelBloodTextureGenerator.ApplyPixelBlendedMaterial(_stoneDebrisMaterial, _texStoneDebris, 0f, queue + 17);
+            if (_stoneDebrisMaterial.HasProperty("_ColorMode")) _stoneDebrisMaterial.SetFloat("_ColorMode", 0f);
+            _stoneDebrisSystem = CreateSlamParticles("Slam_Stone", false);
+            _slamDustSystem = CreateSlamParticles("Slam_Dust", true);
+
+            Texture2D ring = customShockwaveRingTexture;
+            if (ring == null)
+            {
+                _texShockwaveRing = PixelBloodTextureGenerator.CreateShockwaveRingTexture();
+                ring = _texShockwaveRing;
+            }
+            _shockwaveMaterial = new Material(shockwaveShader) { name = "Mat_SlamShockwave_Pixel" };
+            PixelBloodTextureGenerator.ApplyPixelBlendedMaterial(_shockwaveMaterial, ring, 0f, queue + 16);
+            _shockwaveQuadMesh = SlamDecalManager.CreateQuadMesh();
+            _ringBlock = new MaterialPropertyBlock();
+            for (int i = 0; i < RingCount; i++)
+            {
+                GameObject go = new GameObject($"Slam_Ring_{i}") { layer = 2 };
+                go.transform.SetParent(transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = _shockwaveQuadMesh;
+                var renderer = go.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = _shockwaveMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                _rings[i] = go;
+                _ringTransforms[i] = go.transform;
+                _ringRenderers[i] = renderer;
+                go.SetActive(false);
+            }
+        }
+
+        private ParticleSystem CreateSlamParticles(string poolName, bool dust)
+        {
+            GameObject go = new GameObject(poolName);
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 160;
+            main.gravityModifier = dust ? 0.15f : 2.3f;
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = 4;
+            sheet.numTilesY = 1;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.frameOverTime = 0f;
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
+            if (dust)
+            {
+                var limit = ps.limitVelocityOverLifetime;
+                limit.enabled = true;
+                limit.drag = 2.5f;
+            }
+            else
+            {
+                var collision = ps.collision;
+                collision.enabled = true;
+                collision.type = ParticleSystemCollisionType.World;
+                collision.collidesWith = GameLayers.GroundMask;
+                collision.bounce = 0.35f;
+                collision.dampen = 0.45f;
+            }
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = _stoneDebrisMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return ps;
+        }
+
+        internal void TickShockwaves(float deltaTime)
+        {
+            if (_ringBlock == null) return;
+            for (int i = 0; i < RingCount; i++)
+            {
+                if (_ringDurations[i] <= 0f) continue;
+                _ringTimers[i] += deltaTime;
+                float u = _ringTimers[i] / _ringDurations[i];
+                if (u >= 1f)
+                {
+                    if (_rings[i] != null) _rings[i].SetActive(false);
+                    _ringDurations[i] = 0f;
+                }
+                else ApplyRing(i, u);
+            }
+        }
+
+        private void ApplyRing(int i, float u)
+        {
+            if (_ringTransforms[i] == null || _ringRenderers[i] == null) return;
+            float remaining = 1f - u;
+            float ease = 1f - remaining * remaining * remaining;
+            _ringTransforms[i].localScale = Vector3.one * Mathf.Lerp(_ringStartScales[i], _ringEndScales[i], ease);
+            Color tint = _ringColors[i];
+            tint.a *= remaining * Mathf.Sqrt(remaining);
+            _ringBlock.SetColor(RingColorId, tint);
+            _ringBlock.SetColor(RingFallbackColorId, tint);
+            _ringRenderers[i].SetPropertyBlock(_ringBlock);
+        }
+
+        /// <summary>Stamps the landing and emits a surface-aligned shockwave, rubble and ash.</summary>
+        public void SpawnSlamImpact(Vector3 position, Vector3 normal, float radius, float intensityT)
+        {
+            if (!enableSlamVFX || _ringBlock == null) return;
+            normal = normal.sqrMagnitude < 0.0001f ? Vector3.up : normal.normalized;
+            float t = Mathf.Clamp01(intensityT);
+            float r = Mathf.Max(1f, radius);
+            SlamDecalManager decals = SlamDecalManager.Instance;
+            if (decals != null && decals.TryStampGroundCrack(position, r, t, out Vector3 groundPoint, out Vector3 groundNormal))
+            {
+                position = groundPoint;
+                normal = groundNormal;
+            }
+
+            int i = _nextRing;
+            _nextRing = (i + 1) % RingCount;
+            Quaternion rotation = Quaternion.FromToRotation(Vector3.up, normal);
+            if (_rings[i] != null && _ringTransforms[i] != null && _ringRenderers[i] != null)
+            {
+                _ringTransforms[i].SetPositionAndRotation(position + normal * 0.03f, rotation);
+                _ringTimers[i] = 0f;
+                _ringDurations[i] = shockwaveDuration;
+                _ringStartScales[i] = 0.7f;
+                _ringEndScales[i] = r * 2.1f;
+                _ringColors[i] = Color.Lerp(shockwaveLightColor, shockwaveHeavyColor, t);
+                ApplyRing(i, 0f);
+                _rings[i].SetActive(true);
+            }
+
+            Vector3 origin = position + normal * 0.1f;
+            EmitSlamParticles(origin, rotation, t, false, Mathf.RoundToInt(Mathf.Lerp(14f, 30f, t)));
+            EmitSlamParticles(origin, rotation, t, true, Mathf.RoundToInt(Mathf.Lerp(12f, 24f, t)));
+        }
+
+        private void EmitSlamParticles(Vector3 origin, Quaternion rotation, float t, bool dust, int count)
+        {
+            ParticleSystem system = dust ? _slamDustSystem : _stoneDebrisSystem;
+            if (system == null) return;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = (i + Random.value) * (2f * Mathf.PI / count);
+                Vector3 radial = Vector3.right * Mathf.Cos(angle) + Vector3.forward * Mathf.Sin(angle);
+                float speed = dust ? Random.Range(4f, 9f) : Random.Range(1.5f, 4f);
+                float lift = dust ? Random.Range(0.25f, 0.5f) : Random.Range(3f, 6f) + t;
+                _slamEmitParams.position = origin + rotation * radial * Random.Range(0.1f, 0.6f);
+                _slamEmitParams.velocity = rotation * (radial * speed + Vector3.up * lift);
+                _slamEmitParams.startColor = dust ? slamDustColor :
+                    Color.Lerp(stoneDebrisDarkColor, stoneDebrisLightColor, Random.value);
+                _slamEmitParams.startLifetime = dust ? Random.Range(0.2f, 0.42f) : Random.Range(0.55f, 0.9f);
+                _slamEmitParams.startSize = dust ? Random.Range(0.08f, 0.23f) : Random.Range(0.15f, 0.38f);
+                _slamEmitParams.rotation = Random.Range(0f, 360f);
+                system.Emit(_slamEmitParams, 1);
+            }
+        }
+
         private void Awake()
         {
             if (_instance != null && _instance != this)
@@ -236,6 +449,7 @@ namespace RetroFPS.Combat
             InitializeAnatomicalGibPool();
             InitializeMuzzleLight();
             InitializeTracerPool();
+            InitializeSlamPools();
         }
 
         private void GenerateVFXTextures()
@@ -371,12 +585,6 @@ namespace RetroFPS.Combat
 
             // 4. Kafa Kopması Boyun Kan Fıskiyesi (Neck Blood Fountain)
             _neckFountainSystem = CreateBloodSystem("VFX_Pool_NeckFountain", 240, 24f, 4.2f, 8.5f, 0.20f, 0.42f, 2.0f);
-
-            // 5. Okült Enerji Patlama Sistemi (Occult Void Energy Burst)
-            GameObject occultObj = new GameObject("VFX_Pool_OccultBurst");
-            occultObj.transform.SetParent(transform);
-            _occultBurstSystem = occultObj.AddComponent<ParticleSystem>();
-            SetupOccultBurstSystem(_occultBurstSystem, _texSparkParticle, particleShader);
 
             GameObject muzzleObj = new GameObject("VFX_Pool_MuzzleBurst");
             muzzleObj.transform.SetParent(transform, false);
@@ -730,50 +938,6 @@ namespace RetroFPS.Combat
             renderer.material = CreateParticleMaterial(tex, shader);
         }
 
-        private void SetupOccultBurstSystem(ParticleSystem ps, Texture2D tex, Shader shader)
-        {
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.playOnAwake = false;
-            main.loop = false;
-            main.duration = 1.0f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.24f, 0.48f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(3.2f, 7.8f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.34f);
-            main.startRotation = 0f;
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.65f, 0.12f, 0.95f, 0.95f), new Color(0.25f, 0.95f, 1.0f, 0.95f));
-            main.gravityModifier = 0.5f;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 200;
-
-            var emission = ps.emission;
-            emission.enabled = false;
-
-            var shape = ps.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.18f;
-
-            var sheet = ps.textureSheetAnimation;
-            sheet.enabled = true;
-            sheet.mode = ParticleSystemAnimationMode.Grid;
-            sheet.numTilesX = 4;
-            sheet.numTilesY = 1;
-            sheet.animation = ParticleSystemAnimationType.WholeSheet;
-            sheet.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
-            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
-            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
-
-            var sizeOverLife = ps.sizeOverLifetime;
-            sizeOverLife.enabled = true;
-            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-                new Keyframe(0f, 1f), new Keyframe(0.7f, 0.8f), new Keyframe(1f, 0f)));
-
-            var renderer = ps.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.sharedMaterial = _emberMaterial != null ? _emberMaterial : CreateParticleMaterial(tex, shader);
-        }
-
         private void InitializeAnatomicalGibPool()
         {
             Shader gibShader = Shader.Find("Universal Render Pipeline/Lit")
@@ -949,6 +1113,7 @@ namespace RetroFPS.Combat
 
         private void Update()
         {
+            TickShockwaves(Time.deltaTime);
             if (_muzzleLightTimer > 0f)
             {
                 _muzzleLightTimer -= Time.deltaTime;
@@ -1016,17 +1181,10 @@ namespace RetroFPS.Combat
         }
 
         /// <summary>
-        /// Kılıç saplama darbesinde ileriye doğru sivri bir aerodinamik şok dalgası fırlatır.
+        /// Kılıç saplama darbesinde ileriye doğru hafif toz akışı üretir (turuncu kıvılcımlar kaldırıldı).
         /// </summary>
         public void SpawnBladeThrustVFX(Vector3 position, Vector3 forward)
         {
-            if (_sparkParticleSystem != null)
-            {
-                _sparkParticleSystem.transform.position = position;
-                _sparkParticleSystem.transform.rotation = Quaternion.LookRotation(forward);
-                _sparkParticleSystem.Emit(14);
-            }
-
             if (_dustParticleSystem != null)
             {
                 _dustParticleSystem.transform.position = position;
@@ -1062,29 +1220,11 @@ namespace RetroFPS.Combat
                 }
             }
 
-            if (isCrit && enableCritSparks && _sparkParticleSystem != null)
+            if (!isFlesh && enableWallSparks && _dustParticleSystem != null)
             {
-                Vector3 sparkOffset = hitNormal.sqrMagnitude > 0.0001f ? hitNormal.normalized * 0.30f : Vector3.zero;
-                _sparkParticleSystem.transform.position = hitPoint + sparkOffset + Vector3.up * 0.15f;
-                _sparkParticleSystem.transform.rotation = Quaternion.identity;
-                _sparkParticleSystem.Emit(critSparkCount);
-            }
-
-            if (!isFlesh && enableWallSparks)
-            {
-                if (_sparkParticleSystem != null)
-                {
-                    _sparkParticleSystem.transform.position = hitPoint;
-                    _sparkParticleSystem.transform.rotation = rot;
-                    _sparkParticleSystem.Emit(12);
-                }
-
-                if (_dustParticleSystem != null)
-                {
-                    _dustParticleSystem.transform.position = hitPoint;
-                    _dustParticleSystem.transform.rotation = rot;
-                    _dustParticleSystem.Emit(6);
-                }
+                _dustParticleSystem.transform.position = hitPoint;
+                _dustParticleSystem.transform.rotation = rot;
+                _dustParticleSystem.Emit(6);
             }
         }
 
@@ -1106,23 +1246,11 @@ namespace RetroFPS.Combat
         }
 
         /// <summary>
-        /// Okült enerji mermisi (Uçan Göz) duvara veya hedefe çarptığında yayılan mor/mavi enerji patlaması.
+        /// Mor/mavi okült enerji patlaması kullanıcı tercihi doğrultusunda tamamen kaldırıldı.
         /// </summary>
         public void SpawnOccultEnergyBurst(Vector3 position, bool isDeflected)
         {
-            if (_occultBurstSystem != null)
-            {
-                _occultBurstSystem.transform.position = position;
-                _occultBurstSystem.transform.rotation = Quaternion.LookRotation(Random.onUnitSphere);
-                _occultBurstSystem.Emit(isDeflected ? 24 : 16);
-            }
-
-            if (_dustParticleSystem != null)
-            {
-                _dustParticleSystem.transform.position = position;
-                _dustParticleSystem.transform.rotation = Quaternion.identity;
-                _dustParticleSystem.Emit(5);
-            }
+            // Kullanıcı tercihi doğrultusunda mor/mavi enerji patlaması devre dışı bırakıldı.
         }
 
         /// <summary>
@@ -1131,12 +1259,6 @@ namespace RetroFPS.Combat
         public void SpawnFleshGibs(Vector3 origin, Vector3 impactDir, int count = -1)
         {
             EmitDeathBlood(origin, deathBloodBurstCount);
-            if (enableCritSparks && _sparkParticleSystem != null)
-            {
-                _sparkParticleSystem.transform.position = origin;
-                _sparkParticleSystem.transform.rotation = Quaternion.identity;
-                _sparkParticleSystem.Emit(Mathf.Max(8, critSparkCount));
-            }
             if (!enableFleshGibs) return;
 
             int spawnCount = count > 0 ? count : gibsPerDeath;

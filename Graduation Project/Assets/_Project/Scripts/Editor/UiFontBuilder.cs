@@ -11,15 +11,13 @@ using Object = UnityEngine.Object;
 
 namespace RetroFPS.Editor
 {
-    /// <summary>Builds and pre-warms Jacquard 12 and Pixelify Sans TMP SDF font assets for PURGATOR UI.</summary>
+    /// <summary>Builds and pre-warms Pixelify Sans TMP SDF font assets for PURGATOR UI.</summary>
     public static class UiFontBuilder
     {
         private const string SourceFolder = "Assets/_Project/Art/Fonts/";
         private const string OutputFolder = "Assets/_Project/Data/UI/Fonts/";
-        private const string JacquardPath = SourceFolder + "Jacquard12-Regular.ttf";
         private const string PixelifyRegularPath = SourceFolder + "PixelifySans-Regular.ttf";
         private const string PixelifyBoldPath = SourceFolder + "PixelifySans-Bold.ttf";
-        private const string TitleFontOutputPath = OutputFolder + "Jacquard12_SDF.asset";
         private const string UiFontOutputPath = OutputFolder + "PixelifySans_Regular_SDF.asset";
         private const string BoldFontOutputPath = OutputFolder + "PixelifySans_Bold_SDF.asset";
         private const string MenuThemePath = "Assets/_Project/Data/UI/MenuTheme_KanVeKemik.asset";
@@ -95,7 +93,7 @@ namespace RetroFPS.Editor
         }
 
         /// <summary>
-        /// Creates or updates Jacquard 12 and Pixelify Sans TMP font assets, pre-warms glyphs,
+        /// Creates or updates Pixelify Sans Regular and Bold TMP font assets, pre-warms glyphs,
         /// attaches fallback fonts, and wires MenuTheme_KanVeKemik if present.
         /// </summary>
         public static bool EnsureFonts(out TMP_FontAsset titleFont, out TMP_FontAsset uiFont)
@@ -103,22 +101,22 @@ namespace RetroFPS.Editor
             titleFont = null;
             uiFont = null;
 
-            Font jacquardSource = LoadSourceFont(JacquardPath);
             Font pixelifyRegularSource = LoadSourceFont(PixelifyRegularPath);
             Font pixelifyBoldSource = LoadSourceFont(PixelifyBoldPath);
-            if (jacquardSource == null || pixelifyRegularSource == null || pixelifyBoldSource == null)
+            if (pixelifyRegularSource == null || pixelifyBoldSource == null)
             {
-                Debug.LogError("[UiFontBuilder] One or more source TTF files are missing under Assets/_Project/Art/Fonts/.");
+                Debug.LogError("[UiFontBuilder] One or more Pixelify Sans TTF files are missing under Assets/_Project/Art/Fonts/.");
                 return false;
             }
 
             EnsureFolder(OutputFolder.TrimEnd('/'));
 
-            titleFont = CreateOrUpdateFontAsset(jacquardSource, TitleFontOutputPath);
             uiFont = CreateOrUpdateFontAsset(pixelifyRegularSource, UiFontOutputPath);
             TMP_FontAsset boldFont = CreateOrUpdateFontAsset(pixelifyBoldSource, BoldFontOutputPath);
-            if (titleFont == null || uiFont == null || boldFont == null)
+            if (uiFont == null || boldFont == null)
                 return false;
+
+            titleFont = boldFont;
 
             if (uiFont.fontWeightTable != null && uiFont.fontWeightTable.Length > BoldWeightIndex)
             {
@@ -132,14 +130,12 @@ namespace RetroFPS.Editor
             }
 
             string warmChars = BuildPrewarmCharacterSet();
-            PrewarmFont(titleFont, TitleFontOutputPath, warmChars);
             PrewarmFont(uiFont, UiFontOutputPath, warmChars);
             PrewarmFont(boldFont, BoldFontOutputPath, warmChars);
 
             TMP_FontAsset fallback = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FallbackFontPath);
             if (fallback != null)
             {
-                EnsureFallback(titleFont, fallback);
                 EnsureFallback(uiFont, fallback);
                 EnsureFallback(boldFont, fallback);
             }
@@ -149,7 +145,7 @@ namespace RetroFPS.Editor
         }
 
         /// <summary>
-        /// Replaces any null or legacy LiberationSans TMP font references under <paramref name="root"/>
+        /// Replaces any null, legacy LiberationSans, or retired Jacquard12 TMP font references under <paramref name="root"/>
         /// with <paramref name="uiFont"/> (or forces all TMP_Text nodes when <paramref name="forceAllToUiFont"/> is true).
         /// </summary>
         public static bool SyncStaleFonts(GameObject root, TMP_FontAsset uiFont, bool forceAllToUiFont = false)
@@ -162,7 +158,8 @@ namespace RetroFPS.Editor
                 TMP_Text label = labels[i];
                 if (label == null) continue;
                 bool isStale = label.font == null
-                    || label.font.name.StartsWith("LiberationSans", StringComparison.OrdinalIgnoreCase);
+                    || label.font.name.StartsWith("LiberationSans", StringComparison.OrdinalIgnoreCase)
+                    || label.font.name.StartsWith("Jacquard12", StringComparison.OrdinalIgnoreCase);
                 if (!forceAllToUiFont && !isStale) continue;
 
                 bool labelChanged = false;

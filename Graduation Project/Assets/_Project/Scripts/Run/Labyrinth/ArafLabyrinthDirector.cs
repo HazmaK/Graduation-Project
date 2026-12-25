@@ -12,6 +12,8 @@ namespace RetroFPS.Run.Labyrinth
     public class ArafLabyrinthDirector : MonoBehaviour
     {
         [SerializeField] private ArafModuleCatalog moduleCatalog;
+        [SerializeField] private GameObject boneKeyPrefab;
+        [SerializeField] private GameObject cursedReliquaryPrefab;
         [SerializeField] private ArafDungeonSettings dungeonSettings = new ArafDungeonSettings();
         [SerializeField] private ArafWorldSettings world = new ArafWorldSettings();
         [SerializeField, HideInInspector] private LabyrinthSettings settings = new LabyrinthSettings();
@@ -428,10 +430,26 @@ namespace RetroFPS.Run.Labyrinth
             Place(cliff, exteriorRoot, exteriorRoot, position + rotation * center, rotation, scale);
         }
 
+        private void PlaceOssuaryLoot(Transform room, int index)
+        {
+            RunState run = RunEvents.CurrentRun;
+            int seed = run == null ? 0 : unchecked(run.Seed ^ (run.FloorIndex * 7919));
+            RunRandom rng = RunRandom.Derive(seed ^ index ^ 0x4F5353, RunStream.RelicLoot);
+            GameObject reward = rng.Chance(0.5f) ? boneKeyPrefab : cursedReliquaryPrefab;
+            if (reward == null) reward = boneKeyPrefab != null ? boneKeyPrefab : cursedReliquaryPrefab;
+            if (reward == null) return;
+            Transform anchor = room.Find("Anchors/LootAnchor");
+            if (anchor == null) anchor = room.Find("LootAnchor");
+            if (anchor == null) anchor = room;
+            Instantiate(reward, anchor.position - anchor.forward * 1.8f, anchor.rotation, room);
+        }
+
         private void BuildDungeonRoom(ArafDungeonModule module, PlacedModule placed, Transform root, int index)
         {
             ArafRoomRole role = _isSealSlot[index] ? ArafRoomRole.SealArena :
                 module.Kind == DungeonModuleKind.OptionalArena ? ArafRoomRole.OptionalArena : ArafRoomRole.Calm;
+            if (role == ArafRoomRole.Calm && module.ModuleId == "Dungeon_Room_Ossuary")
+                PlaceOssuaryLoot(module.transform, index);
             if (!module.TryGetComponent(out ArafRoomSlot slot)) slot = module.gameObject.AddComponent<ArafRoomSlot>();
             _slots[index] = slot;
             int connected = 0;
@@ -773,6 +791,7 @@ namespace RetroFPS.Run.Labyrinth
             {
                 GameObject instance = Instantiate(definition.Prefab, slot.transform.position, slot.transform.rotation, slot.transform);
                 room = instance.GetComponent<ArafRoom>();
+                if (definition.Kind == ArafRoomKind.Ossuary) PlaceOssuaryLoot(instance.transform, slot.SlotIndex);
                 if (role != ArafRoomRole.Calm)
                 {
                     arena = instance.GetComponent<ArafArena>();

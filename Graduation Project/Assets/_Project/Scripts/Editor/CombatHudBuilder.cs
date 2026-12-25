@@ -456,7 +456,24 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("hud.floor_summary.araf_ready", "Hazır", "Ready"),
                 new StringTable.Translation("hud.floor_summary.cards", "Alınan kartlar", "Cards acquired"),
                 new StringTable.Translation("hud.floor_summary.cards_none", "\u2014", "\u2014"),
-                new StringTable.Translation("hud.altar.prompt", "[E] KEFARET SUNA\u011eI", "[E] PENANCE ALTAR")
+                new StringTable.Translation("hud.altar.prompt", "[E] KEFARET SUNA\u011eI", "[E] PENANCE ALTAR"),
+                new StringTable.Translation("hud.relic.bell_of_penance.name", "KEFARET \u00c7ANI", "BELL OF PENANCE"),
+                new StringTable.Translation("hud.relic.bell_of_penance.desc", "Yak\u0131ndaki d\u00fc\u015fmanlar\u0131 sersemletir ve gard k\u0131rar", "Stuns nearby foes and shatters guards"),
+                new StringTable.Translation("hud.relic.blood_chalice.name", "KAN KADEH\u0130", "BLOOD CHALICE"),
+                new StringTable.Translation("hud.relic.blood_chalice.desc", "Can/fazla can yakar, 4 sn s\u0131n\u0131rs\u0131z \u0130rade verir", "Burns health/overheal for 4s infinite Will"),
+                new StringTable.Translation("hud.relic.cinder_flask.name", "KOR \u015e\u0130\u015eES\u0130", "CINDER FLASK"),
+                new StringTable.Translation("hud.relic.cinder_flask.desc", "Vurulunca s\u00fcper patlayan kor \u00e7ekirde\u011fi atar", "Hurls an ember core you can shoot to super-detonate"),
+                new StringTable.Translation("hud.relic.purgatory_mirror.name", "ARAF AYNASI", "PURGATORY MIRROR"),
+                new StringTable.Translation("hud.relic.purgatory_mirror.desc", "\u0130lk darbeyi 3x yans\u0131t\u0131r ve +1 \u0130rade verir", "Reflects the next hit for 3x damage and +1 Will"),
+                new StringTable.Translation("hud.relic.bone_magnet.name", "KEM\u0130K MIKNATISI", "BONE MAGNET"),
+                new StringTable.Translation("hud.relic.bone_magnet.desc", "T\u00fcm k\u00fcre ve cephaneyi \u00e7eker, +35 fazla can verir", "Vacuums all orbs & ammo and grants +35 overheal"),
+                new StringTable.Translation("hud.relic.ready", "[F] HAZIR", "[F] READY"),
+                new StringTable.Translation("hud.relic.key_label", "ANAHTAR", "KEYS"),
+                new StringTable.Translation("hud.prompt.relic_take", "[E] YAD\u0130G\u00c2RI AL: {0}", "[E] TAKE RELIC: {0}"),
+                new StringTable.Translation("hud.prompt.relic_swap", "[E] TAKAS ET: {0}", "[E] SWAP RELIC: {0}"),
+                new StringTable.Translation("hud.prompt.locked_open", "[E] K\u0130L\u0130TL\u0130 KASAYI A\u00c7 (1 ANAHTAR)", "[E] OPEN LOCKED VAULT (1 KEY)"),
+                new StringTable.Translation("hud.prompt.locked_need_key", "K\u0130L\u0130TL\u0130 KASA \u2014 KEM\u0130K ANAHTAR GEREKL\u0130", "LOCKED VAULT \u2014 BONE KEY REQUIRED"),
+                new StringTable.Translation("hud.prompt.cursed_open", "[E] LANETL\u0130 SANDI\u011eI A\u00c7 (PUSU R\u0130SK\u0130!)", "[E] OPEN CURSED CHEST (AMBUSH RISK!)")
             };
             if (strings.UpsertEntries(defaults)) EditorUtility.SetDirty(strings);
             ApplyEnglishCopyV1();
@@ -697,7 +714,7 @@ namespace RetroFPS.Editor
             RectTransform announcements = Rect("Announcements", safe);
             announcements.anchorMin = announcements.anchorMax = announcements.pivot = new Vector2(0.5f, 1f);
             announcements.anchoredPosition = new Vector2(0f, -76f); announcements.sizeDelta = theme.MergedBannerSize;
-            BuildHealth(bl); BuildAbilities(bl); BuildAmmo(br); BuildEncounter(tr); BuildBanner(announcements); BuildBoss(safe);
+            BuildHealth(bl); BuildAbilities(bl); BuildActiveRelic(bl, safe); BuildAmmo(br); BuildEncounter(tr); BuildBanner(announcements); BuildBoss(safe);
             BuildActiveCards(tr, safe);
             BuildBountyToast(safe);
             BuildTowerBanner(safe);
@@ -1350,6 +1367,63 @@ namespace RetroFPS.Editor
             pill.gameObject.SetActive(false);
         }
 
+        private static void BuildActiveRelic(RectTransform bottomLeft, RectTransform safe)
+        {
+            RectTransform panelRoot = Rect("ActiveRelicPanel", bottomLeft);
+            panelRoot.anchorMin = panelRoot.anchorMax = panelRoot.pivot = Vector2.zero;
+            panelRoot.anchoredPosition = new Vector2(0f, 160f);
+            panelRoot.sizeDelta = new Vector2(340f, 56f);
+
+            RectTransform relicPlate = Plate("RelicPlate", panelRoot, new Vector2(340f, 56f));
+            relicPlate.anchorMin = relicPlate.anchorMax = relicPlate.pivot = Vector2.zero;
+            relicPlate.anchoredPosition = Vector2.zero;
+            var accentStrip = Image("AccentStrip", relicPlate, null, Palette.Accent, 3f, 3f, 6f, 50f);
+            TMP_Text relicName = Label("RelicName", relicPlate, null, 20f, 16f, 4f, 208f, 26f);
+            relicName.characterSpacing = 0f;
+            TMP_Text chargeText = Label("ChargeText", relicPlate, null, 18f, 224f, 4f, 104f, 24f);
+            chargeText.characterSpacing = 0f;
+            chargeText.alignment = TextAlignmentOptions.MidlineRight;
+            chargeText.enableAutoSizing = true;
+            chargeText.fontSizeMin = 14f;
+            chargeText.fontSizeMax = 18f;
+            var chargeFill = Bar("ChargeBar", relicPlate, 16f, 34f, 312f, 12f, Palette.Focus);
+            relicPlate.gameObject.SetActive(false);
+
+            RectTransform keyBadge = Plate("BoneKeyBadge", panelRoot, new Vector2(180f, 34f));
+            keyBadge.anchorMin = keyBadge.anchorMax = keyBadge.pivot = Vector2.zero;
+            keyBadge.anchoredPosition = new Vector2(0f, 64f);
+            var keyIcon = Image("KeyIcon", keyBadge, theme.Diamond, new Color(0.95f, 0.82f, 0.42f, 1f), 10f, 7f, 20f, 20f);
+            TMP_Text keyLabel = Label("KeyLabel", keyBadge, null, 18f, 36f, 5f, 134f, 24f);
+            keyLabel.characterSpacing = 0f;
+            keyLabel.color = new Color(0.95f, 0.86f, 0.56f, 1f);
+            keyBadge.gameObject.SetActive(false);
+
+            RectTransform worldPrompt = Plate("WorldPrompt", safe, new Vector2(560f, 52f));
+            worldPrompt.anchorMin = worldPrompt.anchorMax = worldPrompt.pivot = new Vector2(0.5f, 0f);
+            worldPrompt.anchoredPosition = new Vector2(0f, 195f);
+            TMP_Text promptLabel = Label("Label", worldPrompt, null, 20f, 14f, 6f, 532f, 40f);
+            promptLabel.alignment = TextAlignmentOptions.Center;
+            promptLabel.color = Palette.Focus;
+            promptLabel.enableAutoSizing = true;
+            promptLabel.fontSizeMin = 14f;
+            promptLabel.fontSizeMax = 20f;
+            worldPrompt.gameObject.SetActive(false);
+
+            var view = Component<ActiveRelicHudView>(panelRoot.gameObject);
+            Style(view);
+            Set(view, "strings", strings);
+            Set(view, "relicPlateRoot", relicPlate.gameObject);
+            Set(view, "accentStrip", accentStrip);
+            Set(view, "relicNameText", relicName);
+            Set(view, "chargeFill", chargeFill);
+            Set(view, "chargeText", chargeText);
+            Set(view, "keyBadgeRoot", keyBadge.gameObject);
+            Set(view, "keyIcon", keyIcon);
+            Set(view, "keyLabelText", keyLabel);
+            Set(view, "worldPromptRoot", worldPrompt.gameObject);
+            Set(view, "worldPromptLabel", promptLabel);
+        }
+
         private static void BuildPurificationShrineModal(RectTransform layer, RectTransform canvas,
             GameObject promptRoot, TMP_Text promptLabel, HudEventSystemGuard guard)
         {
@@ -1710,6 +1784,7 @@ namespace RetroFPS.Editor
             if (config == null) throw new InvalidOperationException("Build Combat HUD before wiring Player.");
             HudBindings bindings = SinglePlayerComponent<HudBindings>(player);
             SinglePlayerComponent<RetroFPS.Player.PlayerEnergy>(player);
+            SinglePlayerComponent<RetroFPS.Player.PlayerRelicController>(player);
             GameObject hud = SingleNestedPrefab(player, AssetDatabase.LoadAssetAtPath<GameObject>(HudPath));
             hud.name = "CombatHud"; hud.transform.localPosition = Vector3.zero; hud.transform.localRotation = Quaternion.identity; hud.transform.localScale = Vector3.one;
             Set(bindings, "health", player.GetComponent<PlayerHealth>()); Set(bindings, "movement", player.GetComponent<PlayerMovement>());

@@ -24,6 +24,89 @@ namespace RetroFPS.Combat
         public static Texture2D CreateDecalTexture(BloodDecalType type, int variant, int seed) =>
             CreateTexture($"Blood_{type}_{variant}", 32, 32, BuildDecalPixels(type, variant, seed));
 
+        /// <summary>Creates four shaded stone silhouettes in one row.</summary>
+        public static Texture2D CreateStoneDebrisAtlas() =>
+            CreateTexture("Slam_Stone", 32, 8, BuildStoneDebrisAtlasPixels());
+
+        /// <summary>Builds a chunk, shard, notched cobble and gravel fleck.</summary>
+        public static Color32[] BuildStoneDebrisAtlasPixels()
+        {
+            byte[] rows =
+            {
+                0x00, 0x3c, 0x7e, 0xfe, 0x7f, 0x3e, 0x38, 0x00,
+                0x00, 0x18, 0x3c, 0x3c, 0x1e, 0x0e, 0x06, 0x02,
+                0x00, 0x3c, 0x7e, 0x7e, 0x78, 0x7c, 0x30, 0x00,
+                0x00, 0x00, 0x18, 0x3c, 0x1c, 0x08, 0x00, 0x00
+            };
+            var pixels = new Color32[32 * 8];
+            for (int tile = 0; tile < 4; tile++)
+            for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++)
+            {
+                int row = tile * 8 + y;
+                int bit = 1 << x;
+                if ((rows[row] & bit) == 0) continue;
+                bool lit = y == 7 || (rows[row + 1] & bit) == 0 || (rows[row] & (bit >> 1)) == 0;
+                pixels[y * 32 + tile * 8 + x] = lit ? Edge : Core;
+            }
+            return pixels;
+        }
+
+        /// <summary>Creates the expanding pixel shockwave mask.</summary>
+        public static Texture2D CreateShockwaveRingTexture() =>
+            CreateTexture("Slam_Ring", 64, 64, BuildShockwaveRingPixels());
+
+        /// <summary>Builds a hollow stepped band with a bright inner rim.</summary>
+        public static Color32[] BuildShockwaveRingPixels(int size = 64)
+        {
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x + 0.5f) * 64f / size - 32f;
+                float dy = (y + 0.5f) * 64f / size - 32f;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (d >= 21f && d <= 29f) pixels[y * size + x] = d < 24f ? Edge : Core;
+            }
+            return pixels;
+        }
+
+        /// <summary>Creates a crack mask when the authored texture is unavailable.</summary>
+        public static Texture2D CreateSlamCrackFallbackTexture() =>
+            CreateTexture("Slam_Crack", 64, 64, BuildSlamCrackFallbackPixels());
+
+        /// <summary>Draws deterministic jagged radial fractures with tapering branches.</summary>
+        public static Color32[] BuildSlamCrackFallbackPixels(int size = 64)
+        {
+            var pixels = new Color32[size * size];
+            var random = new System.Random(731);
+            for (int ray = 0; ray < 11; ray++)
+            {
+                float angle = ray * 2f * Mathf.PI / 11f;
+                Vector2 point = Vector2.one * (size * 0.5f);
+                int length = random.Next(size / 3, size / 2 + 1);
+                for (int i = 0; i < length; i++)
+                {
+                    if (i % 4 == 0) angle = ray * 2f * Mathf.PI / 11f + (float)random.NextDouble() - 0.5f;
+                    Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    Plot(point);
+                    if (i < length / 3) Plot(point + Vector2.right);
+                    if (i == length / 2)
+                        for (int j = 1; j <= length / 4; j++)
+                            Plot(point + Vector2.Perpendicular(dir) * j);
+                    point += dir;
+                }
+            }
+            return pixels;
+
+            void Plot(Vector2 p)
+            {
+                int x = Mathf.RoundToInt(p.x);
+                int y = Mathf.RoundToInt(p.y);
+                if ((uint)x < size && (uint)y < size) pixels[y * size + x] = new Color32(47, 39, 35, 255);
+            }
+        }
+
         private static Texture2D CreateTexture(string name, int width, int height, Color32[] pixels)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)

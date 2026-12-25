@@ -16,6 +16,24 @@ namespace RetroFPS.Run.Tower
         [SerializeField] private Transform kefaretAltarAnchor;
         [SerializeField] private Transform purificationShrineAnchor;
         [SerializeField] private Transform cardAltarAnchor;
+        [SerializeField] private Transform relicPedestalAnchor;
+        [SerializeField] private Transform lockedReliquaryAnchor;
+        [SerializeField] private Transform[] secretCacheAnchors;
+
+        /// <summary>Armory relic placement.</summary>
+        public Transform RelicPedestalAnchor => relicPedestalAnchor;
+        /// <summary>Armory chest placement.</summary>
+        public Transform LockedReliquaryAnchor => lockedReliquaryAnchor;
+        /// <summary>Optional hidden loot positions.</summary>
+        public Transform[] SecretCacheAnchors => secretCacheAnchors ?? Array.Empty<Transform>();
+
+        /// <summary>Assigns armory and hidden reward placements.</summary>
+        public void ConfigureRelicAnchors(Transform relicPedestal, Transform lockedReliquary, Transform[] secretCaches)
+        {
+            relicPedestalAnchor = relicPedestal;
+            lockedReliquaryAnchor = lockedReliquary;
+            secretCacheAnchors = secretCaches;
+        }
 
         /// <summary>Authored module identifier.</summary>
         public string ModuleId => moduleId;

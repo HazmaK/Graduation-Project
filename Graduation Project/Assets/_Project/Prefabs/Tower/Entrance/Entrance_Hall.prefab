@@ -343,6 +343,9 @@ MonoBehaviour:
   kefaretAltarAnchor: {fileID: 4803731265379944173}
   purificationShrineAnchor: {fileID: 0}
   cardAltarAnchor: {fileID: 0}
+  relicPedestalAnchor: {fileID: 0}
+  lockedReliquaryAnchor: {fileID: 0}
+  secretCacheAnchors: []
 --- !u!1 &1000478012325297632
 GameObject:
   m_ObjectHideFlags: 0

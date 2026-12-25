@@ -22,6 +22,17 @@ namespace RetroFPS.Player
         public float RechargeNormalized => _pool.GetRechargeNormalized(RechargeTime);
         public event Action<int, int> OnEnergyChanged;
 
+        private float _infiniteRemaining;
+
+        /// <summary>Whether Will costs are currently waived.</summary>
+        public bool IsInfiniteEnergyActive => _infiniteRemaining > 0f;
+
+        /// <summary>Extends unlimited Will without shortening a longer grant.</summary>
+        public void GrantInfiniteEnergy(float duration)
+        {
+            if (duration > _infiniteRemaining) _infiniteRemaining = duration;
+        }
+
         private void Awake() => ConfigureBase(baseMaxEnergy, baseRechargeTime);
 
         public void ConfigureBase(int max, float recharge)
@@ -41,6 +52,7 @@ namespace RetroFPS.Player
 
         public bool HasEnergy(int cost = 1)
         {
+            if (IsInfiniteEnergyActive) return true;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Dev.DevCheatsState.InstantDash) return true;
 #endif
@@ -49,6 +61,7 @@ namespace RetroFPS.Player
 
         public bool TryConsume(int cost = 1)
         {
+            if (IsInfiniteEnergyActive) return true;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Dev.DevCheatsState.InstantDash) return true;
 #endif
@@ -73,6 +86,8 @@ namespace RetroFPS.Player
 
         private void Update()
         {
+            if (IsInfiniteEnergyActive && !Pause.GamePause.IsSimulationBlocked && !Pause.GamePause.IsGameplayInputBlocked)
+                _infiniteRemaining = Mathf.Max(0f, _infiniteRemaining - Time.deltaTime);
             SyncStats();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Dev.DevCheatsState.InstantDash)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using RetroFPS.Weapons;
 using RetroFPS.Stats;
@@ -36,7 +37,34 @@ namespace RetroFPS.Combat
         [SerializeField] private float maxFallSpeed = 30f;
         [SerializeField] private float groundProbeDistance = 200f;
 
+        private static readonly List<AmmoPickup> Active = new List<AmmoPickup>();
         private Transform _playerTransform;
+
+        private void OnEnable() => Active.Add(this);
+        private void OnDisable() => Active.Remove(this);
+
+        /// <summary>Starts attraction without waiting for proximity.</summary>
+        public void ForceVacuumToPlayer()
+        {
+            _isFalling = false;
+            _isVacuuming = true;
+            _currentVacuumSpeed = Mathf.Max(vacuumSpeed, _currentVacuumSpeed);
+        }
+
+        /// <summary>Attracts enabled ammo pickups to the supplied player.</summary>
+        public static int PullAllActiveToPlayer(Transform player)
+        {
+            if (player == null) return 0;
+            int count = 0;
+            foreach (AmmoPickup pickup in Active)
+            {
+                if (pickup == null || !pickup.isActiveAndEnabled) continue;
+                pickup._playerTransform = player;
+                pickup.ForceVacuumToPlayer();
+                count++;
+            }
+            return count;
+        }
         private bool _isFalling;
         private float _fallSpeed;
         private PlayerAmmoInventory _playerInventory;
@@ -144,6 +172,13 @@ namespace RetroFPS.Combat
 
                 if (distSq <= pickupRadius * pickupRadius)
                 {
+                    if (!needsAmmo)
+                    {
+                        _isVacuuming = false;
+                        _baseY = transform.position.y;
+                        _currentVacuumSpeed = vacuumSpeed;
+                        return;
+                    }
                     Collect();
                 }
             }

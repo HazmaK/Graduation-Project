@@ -49,6 +49,10 @@ namespace RetroFPS
         [SerializeField] private float maxShakeOffset = 0.045f;
 
         private float _trauma = 0f;
+        private float _impactShakeIntensity = 0f;
+        private float _impactShakeTimer = 0f;
+        private float _impactShakeDuration = 0.28f;
+        private float _impactShakeSeed = 0f;
         private Vector3 _directionalFlinch = Vector3.zero;
         private float _flinchRecoverySpeed = 14f;
 
@@ -115,6 +119,8 @@ namespace RetroFPS
             _pitch = 0f;
             _currentTilt = 0f;
             _trauma = 0f;
+            _impactShakeIntensity = 0f;
+            _impactShakeTimer = 0f;
             _shakePitch = 0f;
             _shakeYaw = 0f;
             _shakeRoll = 0f;
@@ -245,6 +251,20 @@ namespace RetroFPS
                 shakePosition.y = (Mathf.PerlinNoise(73.1f, time) * 2f - 1f) * maxShakeOffset * shake;
             }
 
+            if (_impactShakeTimer > 0f && _impactShakeDuration > 0.001f)
+            {
+                _impactShakeTimer = Mathf.Max(0f, _impactShakeTimer - GamePause.UnscaledDeltaTime);
+                float u = 1f - (_impactShakeTimer / _impactShakeDuration);
+                float decay = (1f - u) * (1f - u);
+                float amp = _impactShakeIntensity * decay;
+                float elapsed = (_impactShakeDuration - _impactShakeTimer) + _impactShakeSeed;
+                shakePitch += Mathf.Sin(elapsed * 52f) * 2.4f * amp;
+                shakeYaw += Mathf.Cos(elapsed * 41f) * 1.4f * amp;
+                shakeRoll += Mathf.Sin(elapsed * 37f + 1.1f) * 2.2f * amp;
+                shakePosition.x += Mathf.Cos(elapsed * 47f) * 0.045f * amp;
+                shakePosition.y += Mathf.Sin(elapsed * 60f) * 0.085f * amp;
+            }
+
             // Hasar yönü yaylanması (Directional Flinch Recovery)
             if (_directionalFlinch.sqrMagnitude > 0.001f)
             {
@@ -347,6 +367,21 @@ namespace RetroFPS
         public void AddTrauma(float amount)
         {
             _trauma = Mathf.Clamp01(_trauma + amount);
+        }
+
+        /// <summary>
+        /// Yere sert çarpma (Meteor Slam vb.) anında net, sönümlü dikey/dönel kamera sarsıntısı tetikler.
+        /// </summary>
+        public void AddImpactShake(float intensity, float duration = 0.28f)
+        {
+            float clampedIntensity = Mathf.Clamp(intensity, 0f, 2f);
+            if (clampedIntensity <= 0.001f) return;
+            _impactShakeIntensity = _impactShakeTimer > 0f
+                ? Mathf.Max(_impactShakeIntensity, clampedIntensity)
+                : clampedIntensity;
+            _impactShakeDuration = Mathf.Max(0.08f, duration);
+            _impactShakeTimer = _impactShakeDuration;
+            _impactShakeSeed = Random.Range(0f, 1.5f);
         }
 
         private void HandleDynamicFOV()

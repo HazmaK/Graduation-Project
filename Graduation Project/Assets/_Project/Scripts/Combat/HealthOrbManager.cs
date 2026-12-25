@@ -104,6 +104,19 @@ namespace RetroFPS.Combat
         private PlayerHealth _playerHealth;
         private int _consecutiveNonDrops = 0;
 
+        /// <summary>Attracts all live pooled orbs and returns their count.</summary>
+        public int PullAllActiveOrbsToPlayer()
+        {
+            int count = 0;
+            foreach (HealthOrb orb in _allOrbs)
+            {
+                if (orb == null || !orb.IsActive || !orb.isActiveAndEnabled) continue;
+                orb.ForceVacuumToPlayer();
+                count++;
+            }
+            return count;
+        }
+
         private void Awake()
         {
             if (_instance != null && _instance != this)

@@ -17,12 +17,12 @@ namespace RetroFPS.Tests
             var state = new ArenaClearOfferSequenceState();
             Assert.That(state.TryBegin(0.8f, 0.016f, false), Is.True);
             Assert.That(state.TryBegin(1f, 0.02f, true), Is.False);
-            var step = state.Tick(0.70f);
+            var step = state.Tick(1.075f);
             Assert.That(state.PhaseNormalizedProgress, Is.EqualTo(0.5f).Within(1e-6f));
             Assert.That(step.ApplyTimeScale, Is.True);
-            // Midpoint of smoothstep(0.5) = 0.5 -> ratio = 1 - (1 - 0.05) * 0.5 = 0.525 -> 0.8 * 0.525 = 0.42.
-            Assert.That(step.TimeScale, Is.EqualTo(0.42f).Within(1e-6f));
-            Assert.That(step.FixedDeltaTime, Is.EqualTo(0.0084f).Within(1e-7f));
+            // Midpoint of smoothstep(0.5) = 0.5 -> ratio = 1 - (1 - 0.03) * 0.5 = 0.515 -> 0.8 * 0.515 = 0.412.
+            Assert.That(step.TimeScale, Is.EqualTo(0.412f).Within(1e-6f));
+            Assert.That(step.FixedDeltaTime, Is.EqualTo(0.00824f).Within(1e-7f));
             Assert.That(state.CurrentTimeScale, Is.EqualTo(step.TimeScale));
         }
 
@@ -32,14 +32,14 @@ namespace RetroFPS.Tests
         {
             var state = new ArenaClearOfferSequenceState();
             state.TryBegin(0.75f, 0.015f, false);
-            var freeze = state.Tick(1.40f);
+            var freeze = state.Tick(2.15f);
             Assert.That(freeze.EnteredFreezeBeat, Is.True);
             Assert.That(freeze.TimeScale, Is.Zero);
             Assert.That(freeze.FixedDeltaTime, Is.EqualTo(0.015f));
-            var hold = state.Tick(0.12f);
+            var hold = state.Tick(0.17f);
             Assert.That(hold.EnteredFreezeBeat || hold.ReadyToOpenOffer, Is.False);
             Assert.That(hold.TimeScale, Is.Zero);
-            var open = state.Tick(0.12f);
+            var open = state.Tick(0.17f);
             Assert.That(open.ReadyToOpenOffer && open.ApplyTimeScale, Is.True);
             Assert.That(open.TimeScale, Is.EqualTo(0.75f));
             Assert.That(open.FixedDeltaTime, Is.EqualTo(0.015f));
@@ -56,14 +56,14 @@ namespace RetroFPS.Tests
         {
             var state = new ArenaClearOfferSequenceState();
             state.TryBegin(0.8f, 0.016f, false);
-            state.Tick(1.40f);
-            state.Tick(0.24f);
+            state.Tick(2.15f);
+            state.Tick(0.34f);
             var start = state.NotifyOfferClosed(true);
             Assert.That(start.EnteredResumeRamp && start.ApplyTimeScale, Is.True);
-            Assert.That(start.TimeScale, Is.EqualTo(0.04f).Within(1e-6f));
-            Assert.That(start.FixedDeltaTime, Is.EqualTo(0.0008f).Within(1e-7f));
-            Assert.That(state.Tick(0.70f).TimeScale, Is.EqualTo(0.42f).Within(1e-6f));
-            var end = state.Tick(0.70f);
+            Assert.That(start.TimeScale, Is.EqualTo(0.024f).Within(1e-6f));
+            Assert.That(start.FixedDeltaTime, Is.EqualTo(0.00048f).Within(1e-7f));
+            Assert.That(state.Tick(1.075f).TimeScale, Is.EqualTo(0.412f).Within(1e-6f));
+            var end = state.Tick(1.075f);
             Assert.That(end.Completed && end.ApplyTimeScale, Is.True);
             Assert.That(end.TimeScale, Is.EqualTo(0.8f));
             Assert.That(end.FixedDeltaTime, Is.EqualTo(0.016f));

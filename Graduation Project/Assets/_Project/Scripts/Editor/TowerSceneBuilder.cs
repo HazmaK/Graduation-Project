@@ -25,6 +25,10 @@ namespace RetroFPS.Editor
         private const string CardAltarPrefabPath = "Assets/_Project/Prefabs/Araf/CardAltar.prefab";
         private const string KefaretAltarPrefabPath = "Assets/_Project/Prefabs/Systems/KefaretAltar.prefab";
         private const string PurificationShrinePrefabPath = "Assets/_Project/Prefabs/Araf/PurificationShrine.prefab";
+        private const string RelicPedestalPrefabPath = "Assets/_Project/Prefabs/Relics/Relic_Pedestal.prefab";
+        private const string LockedReliquaryPrefabPath = "Assets/_Project/Prefabs/Relics/Relic_LockedReliquary.prefab";
+        private const string CursedReliquaryPrefabPath = "Assets/_Project/Prefabs/Relics/Relic_CursedReliquary.prefab";
+        private const string BoneKeyPrefabPath = "Assets/_Project/Prefabs/Relics/Pickup_BoneKey.prefab";
 
         [MenuItem("RetroFPS/Tower/Build Procedural Tower Scene", false, 42)]
         private static void BuildSceneMenu()
@@ -46,6 +50,7 @@ namespace RetroFPS.Editor
                 throw new InvalidOperationException("TowerSceneBuilder must run outside Play Mode.");
 
             TowerPrefabBuilder.BuildAll(overwriteExisting: false);
+            RelicPrefabBuilder.BuildAll(overwriteExisting: false);
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -67,6 +72,10 @@ namespace RetroFPS.Editor
             ArafCardAltar cardAltarPrefab = cardAltarGo != null ? cardAltarGo.GetComponentInChildren<ArafCardAltar>(true) : null;
             GameObject kefaretAltarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KefaretAltarPrefabPath);
             GameObject purificationShrinePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PurificationShrinePrefabPath);
+            GameObject relicPedestalPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RelicPedestalPrefabPath);
+            GameObject lockedReliquaryPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(LockedReliquaryPrefabPath);
+            GameObject cursedReliquaryPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CursedReliquaryPrefabPath);
+            GameObject boneKeyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoneKeyPrefabPath);
 
             ApplyAtmosphere();
 
@@ -99,7 +108,11 @@ namespace RetroFPS.Editor
                 spawnKefaretAltarEveryFloor: false,
                 buildOnStart: true,
                 regenerateOnFloorContinue: true,
-                logGeneration: true);
+                logGeneration: true,
+                relicPedestalPrefab: relicPedestalPrefab,
+                lockedReliquaryPrefab: lockedReliquaryPrefab,
+                cursedReliquaryPrefab: cursedReliquaryPrefab,
+                boneKeyPrefab: boneKeyPrefab);
 
             EditorUtility.SetDirty(navMeshBaker);
             EditorUtility.SetDirty(towerDirector);

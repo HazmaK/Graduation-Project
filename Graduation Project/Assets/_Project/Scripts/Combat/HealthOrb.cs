@@ -294,6 +294,14 @@ namespace RetroFPS.Combat
             }
         }
 
+        /// <summary>Bypasses the normal proximity check for an active orb.</summary>
+        public void ForceVacuumToPlayer()
+        {
+            if (!IsActive || _playerTransform == null) return;
+            _state = OrbState.Vacuuming;
+            _currentVacuumSpeed = Mathf.Max(initialVacuumSpeed, _currentVacuumSpeed);
+        }
+
         private void UpdateVacuuming(float dt)
         {
             if (_playerTransform == null || _playerHealth == null || _playerHealth.IsDead)

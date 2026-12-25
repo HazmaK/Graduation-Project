@@ -30,6 +30,52 @@ namespace RetroFPS
         private float _timeSinceLastDamage;
         private bool _isDead = false;
         private PlayerMovement _movement;
+        private Player.PlayerEnergy _energy;
+        private float _shieldRemaining;
+        private float _reflectMultiplier;
+        private int _willRefund;
+
+        /// <summary>Whether the next eligible hit will be reflected.</summary>
+        public bool IsReflectShieldActive => _shieldRemaining > 0f;
+
+        /// <summary>Arms a single timed block.</summary>
+        public void GrantReflectShield(float duration, float reflectMultiplier = 3f, int willRefundOnBlock = 1)
+        {
+            if (duration <= 0f || _isDead) return;
+            _shieldRemaining = duration;
+            _reflectMultiplier = Mathf.Max(0f, reflectMultiplier);
+            _willRefund = Mathf.Max(0, willRefundOnBlock);
+        }
+
+        /// <summary>Spends overheal first and returns the health actually paid.</summary>
+        public float ConsumeHealthOrOverheal(float amount, float minRemainingHealth = 1f)
+        {
+            if (_isDead || !(amount > 0f)) return 0f;
+            float floor = Mathf.Max(1f, minRemainingHealth);
+            if (_currentHealth <= floor) return 0f;
+            float before = _currentHealth;
+            _currentHealth = Mathf.Max(floor, before - amount);
+            OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
+            return before - _currentHealth;
+        }
+
+        private void ReflectHit(GameObject attacker, float amount)
+        {
+            _shieldRemaining = 0f;
+            if (attacker != null && attacker != gameObject)
+            {
+                IDamageable target = attacker.TryGetComponent(out Collider hit)
+                    ? Combat.CombatTargetLookup.Get(hit).Entity : null;
+                if (target == null) target = attacker.GetComponentInParent<IDamageable>();
+                if (target != null && !ReferenceEquals(target, this))
+                    target.TakeDamage(amount * _reflectMultiplier, attacker.transform.position,
+                        (transform.position - attacker.transform.position).normalized);
+            }
+            if (_energy != null) _energy.Restore(_willRefund);
+            if (!Application.isPlaying) return;
+            Combat.CombatVFXManager vfx = Combat.CombatVFXManager.Instance;
+            if (vfx != null) vfx.SpawnOccultEnergyBurst(transform.position + Vector3.up, true);
+        }
         private PlayerLook _look;
         private PlayerParryController _parry;
         private PlayerDamageFeedback _damageFeedback;
@@ -87,6 +133,7 @@ namespace RetroFPS
             _isDead = false;
             _movement = GetComponent<PlayerMovement>();
             _look = GetComponent<PlayerLook>();
+            _energy = GetComponent<Player.PlayerEnergy>();
             _parry = GetComponent<PlayerParryController>();
             _weapons = GetComponent<WeaponController>();
             _damageFeedback = GetComponent<PlayerDamageFeedback>();
@@ -170,6 +217,12 @@ namespace RetroFPS
             if (_parry != null && _parry.enabled && _parry.TryParryMelee(hitPoint, hitNormal, amount, attacker))
             {
                 _timeSinceLastDamage = 0f;
+                return;
+            }
+
+            if (IsReflectShieldActive && amount > 0f)
+            {
+                ReflectHit(attacker, amount);
                 return;
             }
 
@@ -380,6 +433,8 @@ namespace RetroFPS
 
         private void Update()
         {
+            if (IsReflectShieldActive && !Pause.GamePause.IsSimulationBlocked && !Pause.GamePause.IsGameplayInputBlocked)
+                _shieldRemaining = Mathf.Max(0f, _shieldRemaining - Time.deltaTime);
             if (Pause.GamePause.IsGameplayInputBlocked) return;
             if (_isDead)
             {
