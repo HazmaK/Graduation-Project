@@ -154,10 +154,10 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("hud.card.bone_wings.boon", "\u0130rade dolumu -%18, h\u0131z +%10", "Will recharge -18%, speed +10%"),
                 new StringTable.Translation("hud.card.bone_wings.curse", "Al\u0131nan hasar +%14", "Damage taken +14%"),
                 new StringTable.Translation("hud.card.bone_wings.flavor", "Hafif kemik \u00e7abuk k\u0131r\u0131l\u0131r.", "Light bones break fast."),
-                new StringTable.Translation("hud.card.brimming_chalice.name", "Dolu Kadeh", "Brimming Chalice"),
+                new StringTable.Translation("hud.card.brimming_chalice.name", "Ta\u015fan Y\u00fcrek", "Brimming Heart"),
                 new StringTable.Translation("hud.card.brimming_chalice.boon", "Fazla can s\u0131n\u0131r\u0131 +40; fazla can varken at\u0131\u015f h\u0131z\u0131 +%25", "Overheal cap +40; while overhealed, fire rate +25%"),
                 new StringTable.Translation("hud.card.brimming_chalice.curse", "Can yar\u0131n\u0131n alt\u0131ndayken iyile\u015fmeler -%15", "Below half health: healing -15%"),
-                new StringTable.Translation("hud.card.brimming_chalice.flavor", "Kadeh doluyken herkes cesurdur.", "Everyone is brave while the cup is full."),
+                new StringTable.Translation("hud.card.brimming_chalice.flavor", "Y\u00fcrek kanla ta\u015ft\u0131k\u00e7a elin h\u0131zlan\u0131r.", "While the heart brims with blood, your hand strikes faster."),
                 new StringTable.Translation("hud.card.glutton_barrel.name", "Obur Namlu", "Glutton's Barrel"),
                 new StringTable.Translation("hud.card.glutton_barrel.boon", "At\u0131\u015f h\u0131z\u0131 +%30", "Fire rate +30%"),
                 new StringTable.Translation("hud.card.glutton_barrel.curse", "Toplanan cephane -%30", "Ammo pickups -30%"),
@@ -234,7 +234,7 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("hud.card.mercury_step.boon", "+1 Maks. \u0130rade, h\u0131z +%15", "+1 Max Will, speed +15%"),
                 new StringTable.Translation("hud.card.mercury_step.curse", "T\u00fcm iyile\u015fmeler -%25", "All healing -25%"),
                 new StringTable.Translation("hud.card.mercury_step.flavor", "C\u0131va gibi kayan bedene merhem tutunmaz.", "No salve clings to flesh swift as quicksilver."),
-                new StringTable.Translation("hud.card.ashen_chalice.name", "K\u00fcl Kadehi", "Ashen Chalice"),
+                new StringTable.Translation("hud.card.ashen_chalice.name", "K\u00fcl Y\u00fcrek", "Ashen Heart"),
                 new StringTable.Translation("hud.card.ashen_chalice.boon", "Fazla can s\u0131n\u0131r\u0131 +30, iyile\u015fmeler +%20", "Overheal cap +30, healing +20%"),
                 new StringTable.Translation("hud.card.ashen_chalice.curse", "Al\u0131nan hasar +%12", "Damage taken +12%"),
                 new StringTable.Translation("hud.card.ashen_chalice.flavor", "K\u00fclle kar\u0131\u015fan kan ta\u015far ama deriyi inceltir.", "Ash-mixed blood brims high, yet softens the skin."),
@@ -312,7 +312,7 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("hud.banner.waveCleared", "DALGA {0} TEMİZLENDİ", "WAVE {0} CLEARED"),
                 new StringTable.Translation("hud.banner.arenaCleared", "ARENA TEMİZLENDİ", "ARENA CLEARED"),
                 new StringTable.Translation("hud.truedeath.title", "GERÇEK ÖLÜM", "TRUE DEATH"),
-                new StringTable.Translation("hud.truedeath.restart", "TEKRAR DENE", "TRY AGAIN"),
+                new StringTable.Translation("hud.truedeath.restart", "YEN\u0130 KO\u015eU", "NEW RUN"),
                 new StringTable.Translation("hud.truedeath.shards", "RUH CEVHER\u0130: +{0}  (TOPLAM: {1})", "SOUL SHARDS: +{0}  (TOTAL: {1})"),
                 new StringTable.Translation("hud.truedeath.altar", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
                 new StringTable.Translation("meta.altar.title", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
@@ -473,9 +473,12 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("hud.relic.key_label", "ANAHTAR", "KEYS"),
                 new StringTable.Translation("hud.prompt.relic_take", "[E] YAD\u0130G\u00c2RI AL: {0}", "[E] TAKE RELIC: {0}"),
                 new StringTable.Translation("hud.prompt.relic_swap", "[E] TAKAS ET: {0}", "[E] SWAP RELIC: {0}"),
-                new StringTable.Translation("hud.prompt.locked_open", "[E] K\u0130L\u0130TL\u0130 KASAYI A\u00c7 (1 ANAHTAR)", "[E] OPEN LOCKED VAULT (1 KEY)"),
-                new StringTable.Translation("hud.prompt.locked_need_key", "K\u0130L\u0130TL\u0130 KASA \u2014 KEM\u0130K ANAHTAR GEREKL\u0130", "LOCKED VAULT \u2014 BONE KEY REQUIRED"),
-                new StringTable.Translation("hud.prompt.cursed_open", "[E] LANETL\u0130 SANDI\u011eI A\u00c7 (PUSU R\u0130SK\u0130!)", "[E] OPEN CURSED CHEST (AMBUSH RISK!)")
+                new StringTable.Translation("hud.prompt.locked_open", "[E] YADİGÂR VE 8 RUH CEVHERİ (1 ANAHTAR)", "[E] RELIC AND 8 SOUL SHARDS (1 KEY)"),
+                new StringTable.Translation("hud.prompt.locked_need_key", "YADİGÂR SANDIĞI — KEMİK ANAHTAR GEREKLİ", "RELIC VAULT — BONE KEY REQUIRED"),
+                new StringTable.Translation("hud.prompt.supplies_open", "[E] CAN, CEPHANE VE 6 RUH CEVHERİ (1 ANAHTAR)", "[E] HEALTH, AMMO AND 6 SOUL SHARDS (1 KEY)"),
+                new StringTable.Translation("hud.prompt.supplies_need_key", "İKMAL SANDIĞI — KEMİK ANAHTAR GEREKLİ", "SUPPLY CACHE — BONE KEY REQUIRED"),
+                new StringTable.Translation("hud.prompt.secret_open", "[E] GİZLİ ERZAĞI AL (+5 RUH CEVHERİ)", "[E] TAKE HIDDEN SUPPLIES (+5 SOUL SHARDS)"),
+                new StringTable.Translation("hud.prompt.cursed_open", "[E] 3 ELİTİ YEN (+14 RUH CEVHERİ VE YADİGÂR)", "[E] DEFEAT 3 ELITES (+14 SOUL SHARDS AND RELIC)")
             };
             if (strings.UpsertEntries(defaults)) EditorUtility.SetDirty(strings);
             ApplyEnglishCopyV1();
@@ -483,6 +486,7 @@ namespace RetroFPS.Editor
             ApplyCounterVerdictCopy();
             ApplyCardBalanceV2Copy();
             ApplyWillEnergyCopy();
+            ApplyTrueDeathCopy();
             strings.ValidateEntries();
             for (int i = 0; i < defaults.Length; i++)
             {
@@ -572,6 +576,28 @@ namespace RetroFPS.Editor
                     if (english.stringValue != updates[u].en) { english.stringValue = updates[u].en; changed = true; }
                     break;
                 }
+            }
+            if (!changed) return;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            strings.RebuildCache();
+            EditorUtility.SetDirty(strings);
+        }
+
+        // Migrate legacy "TRY AGAIN" / "TEKRAR DENE" true-death button copy to "NEW RUN" / "YENİ KOŞU".
+        private static void ApplyTrueDeathCopy()
+        {
+            var serialized = new SerializedObject(strings);
+            SerializedProperty entries = serialized.FindProperty("entries");
+            bool changed = false;
+            for (int i = 0; i < entries.arraySize; i++)
+            {
+                SerializedProperty entry = entries.GetArrayElementAtIndex(i);
+                if (entry.FindPropertyRelative("key").stringValue != "hud.truedeath.restart") continue;
+                SerializedProperty turkish = entry.FindPropertyRelative("value");
+                SerializedProperty english = entry.FindPropertyRelative("en");
+                if (turkish.stringValue == "TEKRAR DENE") { turkish.stringValue = "YEN\u0130 KO\u015eU"; changed = true; }
+                if (english.stringValue == "TRY AGAIN") { english.stringValue = "NEW RUN"; changed = true; }
+                break;
             }
             if (!changed) return;
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -701,7 +727,7 @@ namespace RetroFPS.Editor
         {
             RectTransform canvasRect = Rect("Canvas", root.transform); Stretch(canvasRect);
             Canvas canvas = Component<Canvas>(canvasRect.gameObject); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 100; canvas.pixelPerfect = true;
+            canvas.sortingOrder = 100; canvas.pixelPerfect = false;
             var scaler = Component<UnityEngine.UI.CanvasScaler>(canvasRect.gameObject);
             scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080); scaler.matchWidthOrHeight = 1f;
@@ -747,29 +773,60 @@ namespace RetroFPS.Editor
 
         private static void BuildHealth(RectTransform parent)
         {
-            RectTransform plate = Plate("HealthPlate", parent, theme.HealthPlateSize);
+            RectTransform plate = FramelessPlate("HealthPlate", parent, theme.HealthPlateSize);
             var view = Component<HealthHudView>(plate.gameObject); Style(view);
             var low = Image("LowBorder", plate, theme.Chip, Palette.Danger, 0, 0, 400, 150);
             Stretch(low.rectTransform); low.type = UnityEngine.UI.Image.Type.Sliced; low.fillCenter = false;
             low.pixelsPerUnitMultiplier = 1f / theme.LowHealthBorderWidth; low.enabled = false;
+
+            bool useDynamicBar = Skin != null && Skin.HealthBarFrame != null;
             bool useSkinCross = Skin != null && Skin.GemDiamondRed != null;
             var cross = Image("Cross", plate, useSkinCross ? Skin.GemDiamondRed : theme.Cross, useSkinCross ? Color.white : Palette.Text,
                 12, 14, useSkinCross ? 28 : 27, useSkinCross ? 28 : 27);
             cross.preserveAspect = true;
-            TMP_Text number = Label("Current", plate, null, theme.HealthNumberSize, 96, 3, 156, 52);
+            cross.enabled = !useDynamicBar;
+
+            TMP_Text number = Label("Current", plate, null, theme.HealthNumberSize, useDynamicBar ? 132 : 96, useDynamicBar ? -16 : 3, 160, 44);
             number.fontStyle = FontStyles.Bold;
             number.color = Palette.Focus;
             // Ellipsis hides the whole line when the large number's line height exceeds the rect,
             // which left the health value blank. Digits are bounded, so let it overflow instead.
             number.overflowMode = TextOverflowModes.Overflow;
+            HudShadow(number);
             RetireLabels(plate, "Maximum", "Slash");
-            RectTransform overflow = At("Overflow", plate, 258, 11, 106, 36);
+            RectTransform overflow = At("Overflow", plate, useDynamicBar ? 294 : 258, useDynamicBar ? -4 : 11, 100, 36);
             RetireLabels(overflow, "Plus");
-            TMP_Text extra = Label("Amount", overflow, null, theme.OverhealNumberSize, 0, 0, 106, 36); extra.color = Palette.Focus;
+            TMP_Text extra = Label("Amount", overflow, null, theme.OverhealNumberSize, 0, 0, 100, 36);
+            extra.color = Palette.GoldAccent;
+            HudShadow(extra);
             overflow.gameObject.SetActive(false);
-            RectTransform warning = Chip("Warning", plate, 49, 10, 36, 36, "hud.symbol.warning", 28); warning.gameObject.SetActive(false);
-            float healthBarH = Mathf.Max(18f, theme.HealthBarSize.y);
-            UnityEngine.UI.Image fill = Bar("HealthBar", plate, 12, 54, theme.HealthBarSize.x, healthBarH, Palette.Accent, Skin?.BarFillRed);
+            RectTransform warning = Chip("Warning", plate, useDynamicBar ? 90 : 49, useDynamicBar ? -4 : 10, 36, 36, "hud.symbol.warning", 28);
+            warning.gameObject.SetActive(false);
+
+            UnityEngine.UI.Image fill;
+            float tickH;
+            if (useDynamicBar)
+            {
+                // Sculpted F-UI_DynamicBar_G3 (141x26) scaled cleanly at exact aspect to 380x70 (trough at x=121, y=30, 216x11).
+                var dynFrame = Image("HealthBar", plate, Skin.HealthBarFrame, Color.white, 0f, 22f, 380f, 70f);
+                dynFrame.type = UnityEngine.UI.Image.Type.Simple;
+                dynFrame.preserveAspect = false;
+                var track = Image("Track", dynFrame.transform, null, new Color(0.14f, 0.10f, 0.13f, 0.95f), 121f, 30f, 216f, 11f);
+                Sprite fillSprite = FirstSprite(Skin.BarFillRed, theme.BarFill);
+                bool usingSkinFill = Skin.BarFillRed != null;
+                fill = Image("Fill", track.transform, fillSprite, usingSkinFill ? Color.white : Palette.Accent, 0, 0, 216f, 11f);
+                Stretch(fill.rectTransform);
+                fill.type = UnityEngine.UI.Image.Type.Filled;
+                fill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+                tickH = 11f;
+            }
+            else
+            {
+                float healthBarH = Mathf.Max(18f, theme.HealthBarSize.y);
+                fill = Bar("HealthBar", plate, 12, 54, theme.HealthBarSize.x, healthBarH, Palette.Accent, Skin?.BarFillRed);
+                tickH = healthBarH;
+            }
+
             Sprite bufferSprite = Skin?.BarFillRedBuffer != null ? Skin.BarFillRedBuffer : theme.BarFill;
             Color bufferColor = Skin?.BarFillRedBuffer != null ? Color.white : theme.DamageBuffer;
             var damageBuffer = Image("DamageBuffer", fill.transform.parent, bufferSprite, bufferColor, 0, 0, 0, 0);
@@ -787,7 +844,7 @@ namespace RetroFPS.Editor
             overhealFill.type = UnityEngine.UI.Image.Type.Filled;
             overhealFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
             overhealFill.enabled = false;
-            var tick = Image("LeadingTick", fill.transform.parent, null, Palette.Text, 0, 0, 3, healthBarH);
+            var tick = Image("LeadingTick", fill.transform.parent, null, Palette.Text, 0, 0, 3, tickH);
             tick.rectTransform.anchorMin = tick.rectTransform.anchorMax = new Vector2(1f, 0.5f);
             tick.rectTransform.pivot = new Vector2(1f, 0.5f); tick.rectTransform.anchoredPosition = Vector2.zero;
             var edge = Image("DamageEdge", fill.transform.parent, null, Palette.Focus, 0, 0, 0, 0); Stretch(edge.rectTransform); edge.enabled = false;
@@ -796,6 +853,10 @@ namespace RetroFPS.Editor
             overhealFill.transform.SetSiblingIndex(2);
             tick.transform.SetSiblingIndex(3);
             edge.transform.SetSiblingIndex(4);
+            // Keep health digits, overheal badge and warning chip above the bar frame so they never clip behind it.
+            number.transform.SetAsLastSibling();
+            overflow.SetAsLastSibling();
+            warning.SetAsLastSibling();
             Set(view, "currentText", number); Set(view, "overflowText", extra);
             Set(view, "overflowGroup", overflow.gameObject); Set(view, "warningChip", warning.gameObject);
             Set(view, "fill", fill); Set(view, "leadingTick", tick); Set(view, "lowBorder", low); Set(view, "damageEdge", edge);
@@ -804,17 +865,17 @@ namespace RetroFPS.Editor
 
         private static void BuildActiveCards(RectTransform zone, RectTransform safe)
         {
-            // Encounter/Araf plate reaches 150px; leave 18px before the compact card list.
-            RectTransform container = At("ActiveCards", zone, 0, 168, 340, 180);
+            // Floating frameless card list below the top-right Araf sigil.
+            RectTransform container = At("ActiveCards", zone, 0, 148, 340, 180);
             container.anchorMin = container.anchorMax = container.pivot = Vector2.one;
-            container.anchoredPosition = new Vector2(0, -168);
-            RectTransform plate = Plate("List", container, new Vector2(340, 180));
+            container.anchoredPosition = new Vector2(0, -148);
+            RectTransform plate = FramelessPlate("List", container, new Vector2(340, 180));
             var view = Component<ActiveCardsHudView>(container.gameObject);
             Set(view, "strings", strings); Set(view, "theme", theme); Set(view, "list", plate.gameObject);
             Set(view, "plate", plate);
-            // Plate height is driven at runtime from the visible row count (8 pad + 32 header + 28 per row + 8 pad).
             TMP_Text header = Label("Header", plate, "hud.card.strip.title", 20, 12, 8, 316, 28);
-            header.color = Palette.Focus; header.fontStyle = FontStyles.Bold | FontStyles.SmallCaps;
+            header.color = Palette.GoldAccent; header.fontStyle = FontStyles.Bold | FontStyles.SmallCaps;
+            HudShadow(header);
             var serialized = new SerializedObject(view);
             SerializedProperty rows = serialized.FindProperty("rows"); rows.arraySize = 6;
             SerializedProperty markers = serialized.FindProperty("markers"); markers.arraySize = 6;
@@ -824,17 +885,19 @@ namespace RetroFPS.Editor
                 var marker = Image("Marker" + i, plate, null, Palette.Text, 10, y + 5, 18, 18);
                 marker.preserveAspect = true;
                 TMP_Text row = Label("Card" + i, plate, null, 20, 34, y, 294, 28);
-                row.fontStyle = FontStyles.Bold | FontStyles.SmallCaps; row.color = Palette.Text;
+                row.fontStyle = FontStyles.SmallCaps; row.color = Palette.Focus;
+                HudShadow(row);
                 rows.GetArrayElementAtIndex(i).objectReferenceValue = row;
                 markers.GetArrayElementAtIndex(i).objectReferenceValue = marker;
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
             TMP_Text setBonus = Label("SetBonusText", plate, null, 15, 12, 40, 316, 24);
             setBonus.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
-            setBonus.color = new Color(1f, 0.78f, 0.28f, 1f);
+            setBonus.color = new Color(1f, 0.80f, 0.30f, 1f);
             setBonus.enableAutoSizing = true;
             setBonus.fontSizeMin = 12f;
             setBonus.fontSizeMax = 15f;
+            HudShadow(setBonus);
             setBonus.gameObject.SetActive(false);
             Set(view, "setBonusText", setBonus);
             plate.gameObject.SetActive(false);
@@ -865,7 +928,7 @@ namespace RetroFPS.Editor
             Stretch(backdrop.rectTransform); backdrop.raycastTarget = true;
             RectTransform content = Rect("Content", layer);
             content.anchorMin = content.anchorMax = content.pivot = Vector2.one * 0.5f;
-            content.anchoredPosition = new Vector2(-210f, 0f); content.sizeDelta = new Vector2(1440f, 970f);
+            content.anchoredPosition = Vector2.zero; content.sizeDelta = new Vector2(1440f, 970f);
             RectTransform titleBar = StripPlate("TitleBar", content, new Vector2(680f, 54f), FirstSprite(Skin?.TitleBarDark, Skin?.PanelHudPlate));
             titleBar.anchoredPosition = new Vector2(380f, -8f);
             titleBar.SetAsFirstSibling();
@@ -1077,7 +1140,7 @@ namespace RetroFPS.Editor
 
         private static void BuildAbilities(RectTransform parent)
         {
-            RectTransform row = At("Abilities", parent, 12, 78, 376, 60);
+            RectTransform row = At("Abilities", parent, 18, 104, 376, 60);
             var view = Component<AbilityHudView>(row.gameObject); Style(view); Set(view, "strings", strings);
             RectTransform dash = At("Dash", row, 0, 0, 128, 60);
             bool useSkinPip = Skin != null && Skin.GemDiamondEmpty != null && Skin.GemDiamondRed != null;
@@ -1090,9 +1153,11 @@ namespace RetroFPS.Editor
             RetireLabels(dash, "Label", "Slash", "Maximum");
             TMP_Text count = Label("Current", dash, null, 20, 0, 31, 128, 27);
             count.characterSpacing = 0f;
-            RectTransform parry = At("Parry", row, 136, 0, 128, 60);
+            count.color = Palette.Focus;
+            HudShadow(count);
+            RectTransform parry = At("Parry", row, 146, 0, 134, 60);
             CanvasGroup parryGroup = Component<CanvasGroup>(parry.gameObject);
-            var parrySlotBg = Image("ParrySlotBg", parry, Skin?.SlotIronRiveted, Color.white, -3f, -3f, 24f, 24f);
+            var parrySlotBg = Image("ParrySlotBg", parry, Skin?.SlotIronRiveted, Color.white, -4f, -4f, 26f, 26f);
             if (Skin != null && Skin.SlotIronRiveted != null)
             {
                 parrySlotBg.type = UnityEngine.UI.Image.Type.Simple;
@@ -1107,11 +1172,16 @@ namespace RetroFPS.Editor
             // Retain the Parry hierarchy and serialized bindings; this cell now presents Counter-Verdict.
             var parryFill = AbilityGlyph(parry, theme.CounterVerdict, 18f);
             // KARŞI HÜKÜM exceeds this single-line cell; HÜKÜM keeps the 20px text floor.
-            Label("Label", parry, "hud.parry.label", 20, 26, 0, 102, 27).characterSpacing = 0f;
+            TMP_Text parryLabel = Label("Label", parry, "hud.parry.label", 20, 28, 0, 102, 27);
+            parryLabel.characterSpacing = 0f;
+            parryLabel.color = Palette.Focus;
+            HudShadow(parryLabel);
 
             var activeChip = Image("ActiveChip", parry, theme.Chip, Palette.Focus, 0, 30, 128, 28);
             activeChip.type = UnityEngine.UI.Image.Type.Sliced; activeChip.enabled = false;
             TMP_Text parryState = Label("State", parry, null, 20, 0, 30, 128, 28);
+            parryState.color = Palette.GoldAccent;
+            HudShadow(parryState);
             RectTransform hook = At("Hook", row, 270, 0, 106, 60);
             CanvasGroup hookGroup = Component<CanvasGroup>(hook.gameObject);
             var hookFill = AbilityGlyph(hook, theme.Hook);
@@ -1137,9 +1207,9 @@ namespace RetroFPS.Editor
 
         private static void BuildAmmo(RectTransform parent)
         {
-            RectTransform plate = Plate("WeaponPlate", parent, theme.AmmoPlateSize);
+            RectTransform plate = FramelessPlate("WeaponPlate", parent, theme.AmmoPlateSize);
             var view = Component<WeaponAmmoHudView>(plate.gameObject); Style(view); Set(view, "strings", strings);
-            var slotFrame = Image("WeaponSlotFrame", plate, Skin?.SlotBronze, Color.white, 8f, 6f, 44f, 44f);
+            var slotFrame = Image("WeaponSlotFrame", plate, Skin?.SlotBronze, Color.white, 4f, 2f, 52f, 52f);
             if (Skin != null && Skin.SlotBronze != null)
             {
                 slotFrame.type = UnityEngine.UI.Image.Type.Simple;
@@ -1151,26 +1221,33 @@ namespace RetroFPS.Editor
                 slotFrame.enabled = false;
             }
             slotFrame.transform.SetSiblingIndex(1);
-            var glyphOutline = Image("WeaponOutline", plate, theme.WeaponBolt, Palette.Text, 14, 11, 36, 32);
+            var glyphOutline = Image("WeaponOutline", plate, theme.WeaponBolt, Palette.Text, 12, 10, 36, 36);
             glyphOutline.preserveAspect = true;
-            var glyph = Image("WeaponGlyph", plate, theme.WeaponBolt, theme.TypeBolts, 14, 11, 36, 32);
+            var glyph = Image("WeaponGlyph", plate, theme.WeaponBolt, theme.TypeBolts, 12, 10, 36, 36);
             glyph.preserveAspect = true;
-            TMP_Text name = Label("WeaponName", plate, null, 20, 62, 12, 198, 27);
+            TMP_Text name = Label("WeaponName", plate, null, 20, 62, 10, 198, 27);
             name.characterSpacing = 0f;
+            name.fontStyle = FontStyles.Bold;
             name.color = Palette.Focus;
+            HudShadow(name);
             RetireLabels(plate, "SlotOpen", "SlotClose");
-            TMP_Text slot = Label("Slot", plate, null, 20, 270, 12, 38, 27);
+            TMP_Text slot = Label("Slot", plate, null, 20, 270, 10, 38, 27);
             slot.characterSpacing = 0f; slot.alignment = TextAlignmentOptions.MidlineRight;
+            slot.color = Palette.GoldAccent;
+            HudShadow(slot);
             var slotBadges = new UnityEngine.UI.Image[3];
             for (int i = 0; i < 3; i++)
             {
-                slotBadges[i] = Image("SlotBadge" + i, plate, null, new Color(0.32f, 0.28f, 0.27f, 0.75f), 244f + i * 22f, 42f, 18f, 5f);
+                slotBadges[i] = Image("SlotBadge" + i, plate, null, new Color(0.32f, 0.28f, 0.27f, 0.75f), 244f + i * 22f, 40f, 18f, 5f);
             }
-            RectTransform ammo = At("Ammo", plate, 0, 43, 320, 65);
+            RectTransform ammo = At("Ammo", plate, 0, 48, 320, 68);
             TMP_Text current = Label("Current", ammo, null, 48, 12, 0, 216, 54);
+            current.fontStyle = FontStyles.Bold;
+            current.color = Palette.Focus;
             current.overflowMode = TextOverflowModes.Overflow; // bounded digits; Ellipsis would blank the 48px line
+            HudShadow(current);
             RetireLabels(ammo, "Slash", "Maximum");
-            var fill = Bar("AmmoBar", ammo, 12, 53, theme.AmmoBarSize.x, theme.AmmoBarSize.y, theme.TypeBolts);
+            var fill = Bar("AmmoBar", ammo, 12, 54, theme.AmmoBarSize.x, Mathf.Max(14f, theme.AmmoBarSize.y), theme.TypeBolts);
             // 88px fits "EMPTY"/"BOŞ" at 20px; ends at 308 inside the 320px plate.
             // WeaponAmmoHudView owns this text (BOŞ/EMPTY); a LocalizedText on it overwrote the word with "!"
             // on every language change, so the chip gets no key and any previously generated one is removed.
@@ -1180,7 +1257,9 @@ namespace RetroFPS.Editor
             var highlight = Image("Highlight", warning, theme.Chip, Palette.Text, 0, 0, 88, 36);
             Stretch(highlight.rectTransform); highlight.type = UnityEngine.UI.Image.Type.Sliced; highlight.fillCenter = false; highlight.pixelsPerUnitMultiplier = 1f / 3f;
             TMP_Text warningText = warning.Find("Text").GetComponent<TMP_Text>(); warningText.transform.SetAsLastSibling();
-            TMP_Text melee = Label("Melee", plate, "hud.weapon.melee", 20, 12, 56, 296, 35);
+            TMP_Text melee = Label("Melee", plate, "hud.weapon.melee", 20, 62, 34, 180, 28);
+            melee.color = Palette.GoldAccent;
+            HudShadow(melee);
             warning.gameObject.SetActive(false); melee.gameObject.SetActive(false);
             Set(view, "weaponName", name); Set(view, "slotText", slot); Set(view, "currentText", current);
             Set(view, "warningText", warningText); Set(view, "meleeText", melee); Set(view, "ammoGroup", ammo.gameObject);
@@ -1192,32 +1271,36 @@ namespace RetroFPS.Editor
 
         private static void BuildEncounter(RectTransform zone)
         {
-            RectTransform plate = Plate("EncounterPlate", zone, new Vector2(theme.EncounterPlateWidth, theme.ExplorationPlateHeight));
+            RectTransform plate = FramelessPlate("EncounterPlate", zone, new Vector2(theme.EncounterPlateWidth, theme.ExplorationPlateHeight));
             plate.anchorMin = plate.anchorMax = plate.pivot = Vector2.one; plate.anchoredPosition = Vector2.zero;
             var view = Component<EncounterRunHudView>(zone.gameObject); Style(view); Set(view, "strings", strings); Set(view, "plate", plate);
             RectTransform run = At("Run", plate, 12, 7, 316, 27);
             bool useSkinSigil = Skin != null && Skin.GemDiamondRed != null;
             Sprite sigilTrackSprite = useSkinSigil && Skin.GemDiamondEmpty != null ? Skin.GemDiamondEmpty : theme.SigilAraf;
-            var sigil = Image("SigilOutline", run, sigilTrackSprite, useSkinSigil && Skin.GemDiamondEmpty != null ? Color.white : Palette.Text, 0, 3, 18, 21);
+            var sigil = Image("SigilOutline", run, sigilTrackSprite, useSkinSigil && Skin.GemDiamondEmpty != null ? Color.white : Palette.Text, 0, 3, 20, 21);
             sigil.preserveAspect = true;
             var sigilInner = Image("Inner", sigil.transform, theme.SigilAraf, theme.Track, 3, 3, 12, 15);
             sigilInner.gameObject.SetActive(!(useSkinSigil && Skin.GemDiamondEmpty != null));
             var sigilFill = Image("SigilFill", sigil.transform, useSkinSigil ? Skin.GemDiamondRed : theme.SigilAraf, useSkinSigil ? Color.white : Palette.Accent,
-                useSkinSigil ? 0 : 3, useSkinSigil ? 0 : 3, useSkinSigil ? 18 : 12, useSkinSigil ? 21 : 15);
+                useSkinSigil ? 0 : 3, useSkinSigil ? 0 : 3, useSkinSigil ? 20 : 12, useSkinSigil ? 21 : 15);
             sigilFill.preserveAspect = true;
-            TMP_Text charge = Label("Charge", run, null, 20, 24, 0, 292, 27);
+            TMP_Text charge = Label("Charge", run, null, 20, 26, 0, 290, 27);
+            charge.color = Palette.Focus;
+            HudShadow(charge);
             RectTransform wave = At("Wave", plate, 12, 40, 316, 68);
             var opacity = Component<CanvasGroup>(wave.gameObject);
             RetireLabels(wave, "CounterLabel", "WaveSlash", "WaveMaximum", "RemainingLabel");
             TMP_Text counter = Label("Counter", wave, null, 28, 0, 0, 316, 34);
+            HudShadow(counter);
             TMP_Text remaining = Label("Remaining", wave, null, 24, 0, 33, 316, 29);
+            HudShadow(remaining);
             var remainingFill = Bar("RemainingBar", wave, 0, 62, 316, theme.RemainingBarHeight, Palette.Text, Skin?.BarFillSilver);
             var underline = Image("RemainingUnderline", remaining.transform, null, Palette.Text, 0, 27, 120, 3); underline.enabled = false;
             // Two 20px lines need ~52px; at 44px the second line was cut to "ÇIKIŞ OD…". Araf plate is 150 high: 40 + 110 fits.
             RectTransform araf = At("Araf", plate, 12, 40, 316, 110);
             RectTransform warning = Chip("Warning", araf, 0, 0, 316, 52, "hud.araf.warning", 20);
             var warningBg = warning.GetComponent<UnityEngine.UI.Image>();
-            if (warningBg != null) warningBg.color = new Color(0.46f, 0.08f, 0.12f, 0.96f);
+            if (warningBg != null) warningBg.color = new Color(0.46f, 0.08f, 0.12f, 0.90f);
             TMP_Text warningText = warning.Find("Text").GetComponent<TMP_Text>(); warningText.textWrappingMode = TextWrappingModes.Normal;
             warningText.color = Palette.Focus;
             warningText.lineSpacing = -4f;
@@ -1227,9 +1310,13 @@ namespace RetroFPS.Editor
             warningText.rectTransform.offsetMin = new Vector2(22, warningText.rectTransform.offsetMin.y);
             RetireLabels(araf, "RoomsLabel", "RoomsSlash", "RoomsMaximum");
             TMP_Text rooms = Label("Rooms", araf, null, 24, 0, 54, 316, 30);
+            rooms.color = Palette.Focus;
+            HudShadow(rooms);
             RectTransform exit = At("Exit", araf, 0, 85, 316, 25);
-            Image("Arrow", exit, theme.Arrow, Palette.Text, 0, 4, 15, 15);
-            Label("Text", exit, "hud.araf.portalOpen", 20, 24, 0, 292, 25);
+            Image("Arrow", exit, theme.Arrow, Palette.GoldAccent, 0, 4, 15, 15);
+            TMP_Text exitLabel = Label("Text", exit, "hud.araf.portalOpen", 20, 24, 0, 292, 25);
+            exitLabel.color = Palette.GoldAccent;
+            HudShadow(exitLabel);
             wave.gameObject.SetActive(false); araf.gameObject.SetActive(false); exit.gameObject.SetActive(false);
             Set(view, "runGroup", run.gameObject); Set(view, "waveGroup", wave.gameObject); Set(view, "arafGroup", araf.gameObject);
             Set(view, "exitGroup", exit.gameObject); Set(view, "waveOpacity", opacity); Set(view, "waveText", counter);
@@ -1241,13 +1328,15 @@ namespace RetroFPS.Editor
         {
             RectTransform container = Corner("BossBar", parent, new Vector2(0.5f, 1f), new Vector2(520f, 44f));
             container.anchoredPosition = new Vector2(0f, -16f);
-            RectTransform plate = OrnatePlate("BossPlate", container, new Vector2(520f, 44f), Skin?.PanelHudPlate, 4f);
-            TMP_Text name = Label("Name", plate, null, 20f, 12f, 2f, 448f, 25f);
-            name.font = Palette.TitleFont; name.alignment = TextAlignmentOptions.Center;
+            RectTransform plate = FramelessPlate("BossPlate", container, new Vector2(520f, 44f));
+            TMP_Text name = Label("Name", plate, null, 22f, 12f, 0f, 448f, 26f);
+            name.font = Palette.TitleFont; name.fontStyle = FontStyles.Normal;
+            name.color = Palette.Focus; name.alignment = TextAlignmentOptions.Center;
+            HudShadow(name);
             // This dynamic label belongs exclusively to BossBarView, including language changes.
             LocalizedText obsoleteOwner = name.GetComponent<LocalizedText>();
             if (obsoleteOwner != null) Object.DestroyImmediate(obsoleteOwner);
-            var fill = Bar("Health", plate, 12f, 29f, 496f, 9f, Palette.Accent, Skin?.BarFillRed);
+            var fill = Bar("Health", plate, 12f, 28f, 496f, 12f, Palette.Accent, Skin?.BarFillRed);
             Sprite bossBufferSprite = Skin?.BarFillRedBuffer != null ? Skin.BarFillRedBuffer : theme.BarFill;
             Color bossBufferColor = Skin?.BarFillRedBuffer != null ? Color.white : theme.DamageBuffer;
             var bossBuffer = Image("DamageBuffer", fill.transform.parent, bossBufferSprite, bossBufferColor, 0f, 0f, 0f, 0f);
@@ -1275,15 +1364,19 @@ namespace RetroFPS.Editor
 
         private static void BuildBanner(RectTransform parent)
         {
-            RectTransform plate = OrnatePlate("BannerPlate", parent, theme.BannerSize, Skin?.PanelHudPlate, 5f);
+            RectTransform plate = FramelessPlate("BannerPlate", parent, theme.BannerSize);
             plate.anchorMin = plate.anchorMax = plate.pivot = new Vector2(0.5f, 1f); plate.anchoredPosition = Vector2.zero;
             var group = Component<CanvasGroup>(plate.gameObject); group.alpha = 0f; group.blocksRaycasts = false;
             TMP_Text first = Label("FirstLine", plate, null, theme.BannerTextSize, 12, 3, 576, 50);
+            first.font = Palette.TitleFont; first.fontStyle = FontStyles.Normal;
             first.alignment = TextAlignmentOptions.Center;
+            HudShadow(first);
             first.rectTransform.anchorMin = first.rectTransform.anchorMax = new Vector2(0.5f, 1f);
             first.rectTransform.pivot = Vector2.one * 0.5f; first.rectTransform.anchoredPosition = new Vector2(0, -30);
-            TMP_Text second = Label("SecondLine", plate, null, theme.MergedBannerTextSize, 12, 52, 576, 36); second.alignment = TextAlignmentOptions.Center;
-            var rule = Image("Rule", plate, null, Palette.Accent, 12, 0, 576, theme.BannerRuleHeight);
+            TMP_Text second = Label("SecondLine", plate, null, theme.MergedBannerTextSize, 12, 52, 576, 36);
+            second.alignment = TextAlignmentOptions.Center;
+            HudShadow(second);
+            var rule = Image("Rule", plate, null, Palette.Accent, 100, 0, 400, theme.BannerRuleHeight);
             rule.rectTransform.anchorMin = rule.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             rule.rectTransform.pivot = new Vector2(0.5f, 0f); rule.rectTransform.anchoredPosition = new Vector2(0, 3);
             var view = Component<HudBannerView>(parent.gameObject); Style(view); Set(view, "strings", strings);
@@ -1363,10 +1456,10 @@ namespace RetroFPS.Editor
             cardsValue.fontSizeMax = 22f;
             Set(view, "cardsLabel", cardsLabel); Set(view, "cardsValue", cardsValue);
 
-            BuildDeathStyleButton("ContinueButton", content, 60f, 594f, "hud.floor_summary.continue",
+            BuildDeathStyleButton("ContinueButton", content, 60f, 602f, "hud.floor_summary.continue", false,
                 out UnityEngine.UI.Button continueButton, out TMP_Text continueLabel,
                 out UnityEngine.UI.Image continueSeal, out UnityEngine.UI.Image continueUnderline);
-            BuildDeathStyleButton("MainMenuButton", content, 460f, 594f, "hud.floor_summary.main_menu",
+            BuildDeathStyleButton("MainMenuButton", content, 460f, 602f, "hud.floor_summary.main_menu", true,
                 out UnityEngine.UI.Button mainMenuButton, out TMP_Text mainMenuLabel,
                 out UnityEngine.UI.Image mainMenuSeal, out UnityEngine.UI.Image mainMenuUnderline);
 
@@ -1394,31 +1487,50 @@ namespace RetroFPS.Editor
             return content;
         }
 
-        private static void BuildDeathStyleButton(string name, Transform parent, float x, float y, string key,
+        private static void BuildDeathStyleButton(string name, Transform parent, float x, float y, string key, bool secondary,
             out UnityEngine.UI.Button button, out TMP_Text label, out UnityEngine.UI.Image seal, out UnityEngine.UI.Image underline)
         {
-            RectTransform buttonRect = At(name, parent, x, y, theme.DeathButtonSize.x, theme.DeathButtonSize.y);
+            bool useSkinButton = Skin != null && Skin.ButtonPrimaryIdle != null;
+            float buttonWidth = theme.DeathButtonSize.x;
+            float buttonHeight = useSkinButton ? 56f : theme.DeathButtonSize.y;
+            RectTransform buttonRect = At(name, parent, x, y, buttonWidth, buttonHeight);
             // Set the graphic before adding Selectable: its edit-mode Awake must see valid dependencies.
             var background = Component<UnityEngine.UI.Image>(buttonRect.gameObject);
-            bool useSkinButton = Skin != null && Skin.ButtonPrimaryIdle != null;
-            background.sprite = useSkinButton ? Skin.ButtonPrimaryIdle : null;
+            Sprite buttonSprite = useSkinButton
+                ? (secondary && Skin.ButtonSecondaryIdle != null ? Skin.ButtonSecondaryIdle : Skin.ButtonPrimaryIdle)
+                : null;
+            background.sprite = buttonSprite;
             background.type = useSkinButton ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
-            background.pixelsPerUnitMultiplier = useSkinButton ? MainMenuBuilder.StripPpm(Skin.ButtonPrimaryIdle, theme.DeathButtonSize.y) : 1f;
+            background.pixelsPerUnitMultiplier = useSkinButton ? MainMenuBuilder.StripPpm(buttonSprite, buttonHeight) : 1f;
             background.fillCenter = true;
             background.color = useSkinButton ? Color.white : Palette.Panel;
             background.raycastTarget = true;
-            var border = Image("Border", buttonRect, theme.Chip, Palette.Text, 0, 0, theme.DeathButtonSize.x, theme.DeathButtonSize.y);
+            var border = Image("Border", buttonRect, theme.Chip, Palette.Text, 0, 0, buttonWidth, buttonHeight);
             Stretch(border.rectTransform); border.type = UnityEngine.UI.Image.Type.Sliced; border.fillCenter = false;
             border.pixelsPerUnitMultiplier = 1f / theme.DeathButtonBorderWidth;
             border.gameObject.SetActive(!useSkinButton);
             button = Component<UnityEngine.UI.Button>(buttonRect.gameObject);
             button.targetGraphic = background; button.transition = UnityEngine.UI.Selectable.Transition.None;
-            label = Label("Label", buttonRect, key, theme.DeathButtonTextSize, 62, 0, 270, theme.DeathButtonSize.y);
+            if (useSkinButton)
+            {
+                label = Label("Label", buttonRect, key, 24f, 44f, 4f, buttonWidth - 88f, buttonHeight - 8f);
+                label.alignment = TextAlignmentOptions.Center;
+                label.fontStyle = FontStyles.Bold;
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 20f;
+                label.fontSizeMax = 24f;
+            }
+            else
+            {
+                label = Label("Label", buttonRect, key, theme.DeathButtonTextSize, 62, 0, 270, buttonHeight);
+            }
             Sprite sealSprite = FirstSprite(Skin?.GemDiamondRed, theme.DeathSeal);
-            seal = Image("FocusSeal", buttonRect, sealSprite, Color.white, 19, 19.5f, 27, 33);
-            seal.preserveAspect = Skin?.GemDiamondRed != null;
-            underline = Image("FocusUnderline", buttonRect, MainMenuPlaceholderArt.Sprite("FocusUnderline"), Color.white, 62, 58, 264, 6);
+            seal = Image("FocusSeal", buttonRect, sealSprite, Color.white, 19, 17f, 22, 22);
+            seal.preserveAspect = true;
+            seal.enabled = !useSkinButton;
+            underline = Image("FocusUnderline", buttonRect, MainMenuPlaceholderArt.Sprite("FocusUnderline"), Color.white, 62, buttonHeight - 10f, 236, 4);
             underline.type = UnityEngine.UI.Image.Type.Sliced; underline.pixelsPerUnitMultiplier = 1f / 3f;
+            underline.enabled = !useSkinButton;
         }
 
         private static RectTransform BuildDeath(RectTransform layer, RectTransform canvas, CanvasGroup gameplay, HudEventSystemGuard guard)
@@ -1426,52 +1538,96 @@ namespace RetroFPS.Editor
             var group = Component<CanvasGroup>(layer.gameObject); group.alpha = 1f; group.blocksRaycasts = true; group.interactable = true;
             var backdrop = Image("Backdrop", layer, null, theme.DeathOverlay, 0, 0, 0, 0); Stretch(backdrop.rectTransform); backdrop.raycastTarget = true;
             RectTransform content = Rect("Content", layer); content.anchorMin = content.anchorMax = content.pivot = Vector2.one * 0.5f;
-            content.anchoredPosition = Vector2.zero; content.sizeDelta = new Vector2(800, 640);
+            content.anchoredPosition = Vector2.zero; content.sizeDelta = new Vector2(880f, 740f);
+            RetireLabels(content, "StatsPlate", "ShardsGem", "ShardsPill", "ShardsText");
+            RectTransform cardPlate = OrnatePlate("CardPlate", content, new Vector2(880f, 740f), Skin?.PanelOrnateIron);
+            cardPlate.SetAsFirstSibling();
             if (Skin?.BannerTapestry != null)
             {
-                var leftBanner = Image("LeftBanner", content, Skin.BannerTapestry, Color.white, -96f, 118f, 72f, 260f);
+                var leftBanner = Image("LeftBanner", content, Skin.BannerTapestry, Color.white, -96f, 140f, 72f, 260f);
                 leftBanner.preserveAspect = true;
-                var rightBanner = Image("RightBanner", content, Skin.BannerTapestry, Color.white, 824f, 118f, 72f, 260f);
+                var rightBanner = Image("RightBanner", content, Skin.BannerTapestry, Color.white, 904f, 140f, 72f, 260f);
                 rightBanner.preserveAspect = true;
             }
-            TMP_Text title = Label("Title", content, "hud.truedeath.title", theme.DeathTitleSize, 0, 0, 800, 90);
-            title.font = Palette.TitleFont; title.characterSpacing = theme.DeathTitleTracking; title.alignment = TextAlignmentOptions.Center;
-            Image("TitleRule", content, null, Palette.Accent, (800f - theme.DeathTitleRuleWidth) * 0.5f, 97, theme.DeathTitleRuleWidth, theme.BannerRuleHeight);
-            RectTransform statsPlate = OrnatePlate("StatsPlate", content, new Vector2(720, 358), Skin?.PanelOrnateIron);
-            statsPlate.anchoredPosition = new Vector2(40, -118);
-            TMP_Text statsText = Label("StatsText", statsPlate, null, 22f, 24f, 14f, 672f, 330f);
+            if (Skin?.IconSkull != null)
+            {
+                var skull = Image("DeathSkull", content, Skin.IconSkull, Color.white, (880f - 44f) * 0.5f, -22f, 44f, 44f);
+                skull.preserveAspect = true;
+            }
+            TMP_Text title = Label("Title", content, "hud.truedeath.title", 54f, 24f, 24f, 832f, 74f);
+            title.font = Palette.TitleFont; title.fontStyle = FontStyles.Normal;
+            title.characterSpacing = theme.DeathTitleTracking; title.alignment = TextAlignmentOptions.Center;
+            title.color = new Color(1.00f, 0.36f, 0.38f, 1f);
+            Image("TitleRule", content, null, Palette.Accent, (880f - 280f) * 0.5f, 102f, 280f, theme.BannerRuleHeight);
+
+            var view = Component<TrueDeathView>(canvas.gameObject); Style(view);
+            var serialized = new SerializedObject(view);
+            SerializedProperty labelProps = serialized.FindProperty("statLabels");
+            SerializedProperty valueProps = serialized.FindProperty("statValues");
+            labelProps.arraySize = RunSummaryModel.StatRowCount;
+            valueProps.arraySize = RunSummaryModel.StatRowCount;
+            for (int i = 0; i < RunSummaryModel.StatRowCount; i++)
+            {
+                float y = 122f + i * 38f;
+                if ((i & 1) == 0) Image("DeathRowBand" + i, content, null, Palette.RowBand, 44f, y, 792f, 34f);
+                TMP_Text rowLabel = Label("DeathStatLabel" + i, content, null, 21f, 58f, y, 470f, 34f);
+                rowLabel.alignment = TextAlignmentOptions.BaselineLeft;
+                rowLabel.margin = Vector4.zero;
+                rowLabel.color = new Color(0.88f, 0.84f, 0.75f, 1f);
+                TMP_Text rowValue = Label("DeathStatValue" + i, content, null, 22f, 536f, y, 286f, 34f);
+                rowValue.alignment = TextAlignmentOptions.BaselineRight;
+                rowValue.fontStyle = FontStyles.Bold;
+                rowValue.margin = Vector4.zero;
+                rowValue.color = Palette.Focus;
+                labelProps.GetArrayElementAtIndex(i).objectReferenceValue = rowLabel;
+                valueProps.GetArrayElementAtIndex(i).objectReferenceValue = rowValue;
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Image("DeathCardsRule", content, null, Palette.BrassBorder, 44f, 396f, 792f, 2f);
+            TMP_Text cardsLabel = Label("DeathCardsLabel", content, null, 21f, 58f, 408f, 250f, 118f);
+            cardsLabel.alignment = TextAlignmentOptions.TopLeft;
+            cardsLabel.color = new Color(0.88f, 0.84f, 0.75f, 1f);
+            TMP_Text cardsValue = Label("DeathCardsValue", content, null, 20f, 316f, 408f, 506f, 118f);
+            cardsValue.alignment = TextAlignmentOptions.TopRight;
+            cardsValue.color = Palette.GoldAccent;
+            cardsValue.textWrappingMode = TextWrappingModes.Normal;
+            cardsValue.enableAutoSizing = true;
+            cardsValue.fontSizeMin = 16f;
+            cardsValue.fontSizeMax = 20f;
+
+            // Keep hidden legacy statsText wired for backwards compatibility with any test/script inspecting it.
+            TMP_Text statsText = Label("StatsText", content, null, 20f, 44f, 122f, 792f, 260f);
             statsText.alignment = TextAlignmentOptions.TopLeft; statsText.textWrappingMode = TextWrappingModes.Normal;
             statsText.overflowMode = TextOverflowModes.Overflow; statsText.color = Palette.Text;
+            statsText.gameObject.SetActive(false);
+
+            RectTransform shardsPill = Plate("ShardsPill", content, new Vector2(680f, 52f));
+            shardsPill.anchoredPosition = new Vector2(100f, -544f);
+            Image("ShardsGoldRule", shardsPill, null, Palette.GoldAccent, 16f, 3f, 648f, 2f);
             if (Skin?.GemOctagonRed != null)
             {
-                var shardsGem = Image("ShardsGem", content, Skin.GemOctagonRed, Color.white, 80f, 494f, 24f, 24f);
+                var shardsGem = Image("ShardsGem", shardsPill, Skin.GemOctagonRed, Color.white, 22f, 13f, 26f, 26f);
                 shardsGem.preserveAspect = true;
             }
-            TMP_Text shardsText = Label("ShardsText", content, null, 24f, 40f, 488f, 720f, 36f);
-            shardsText.alignment = TextAlignmentOptions.Center; shardsText.color = Palette.Focus;
-            BuildDeathStyleButton("RestartButton", content, 28f, 540f, "hud.truedeath.restart",
+            TMP_Text shardsText = Label("ShardsText", shardsPill, null, 23f, 56f, 6f, 588f, 40f);
+            shardsText.alignment = TextAlignmentOptions.Center;
+            shardsText.fontStyle = FontStyles.Bold;
+            shardsText.color = Palette.GoldAccent;
+
+            BuildDeathStyleButton("RestartButton", content, (880f - theme.DeathButtonSize.x) * 0.5f, 624f, "hud.truedeath.restart", false,
                 out UnityEngine.UI.Button button, out TMP_Text label, out UnityEngine.UI.Image seal, out UnityEngine.UI.Image underline);
-            BuildDeathStyleButton("AltarButton", content, 412f, 540f, "hud.truedeath.altar",
+            BuildDeathStyleButton("AltarButton", content, 456f, 624f, "hud.truedeath.altar", true,
                 out UnityEngine.UI.Button altarButton, out TMP_Text altarLabel, out UnityEngine.UI.Image altarSeal, out UnityEngine.UI.Image altarUnderline);
-            altarLabel.enableAutoSizing = true;
-            altarLabel.fontSizeMin = 22f;
-            altarLabel.fontSizeMax = theme.DeathButtonTextSize;
             altarLabel.color = Palette.Text;
             altarSeal.enabled = false;
             altarUnderline.enabled = false;
-            button.navigation = new UnityEngine.UI.Navigation
-            {
-                mode = UnityEngine.UI.Navigation.Mode.Explicit,
-                selectOnUp = altarButton, selectOnDown = altarButton, selectOnLeft = altarButton, selectOnRight = altarButton
-            };
-            altarButton.navigation = new UnityEngine.UI.Navigation
-            {
-                mode = UnityEngine.UI.Navigation.Mode.Explicit,
-                selectOnUp = button, selectOnDown = button, selectOnLeft = button, selectOnRight = button
-            };
+            altarButton.gameObject.SetActive(false);
+            button.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+            altarButton.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
             AltarPanelView altarPanel = BuildAltarPanel(layer, strings);
-            var view = Component<TrueDeathView>(canvas.gameObject); Style(view);
             Set(view, "strings", strings); Set(view, "statsText", statsText); Set(view, "shardsText", shardsText);
+            Set(view, "cardsLabel", cardsLabel); Set(view, "cardsValue", cardsValue);
             Set(view, "deathLayer", layer.gameObject); Set(view, "cardGroup", group); Set(view, "gameplayGroup", gameplay);
             Set(view, "restartButton", button); Set(view, "buttonLabel", label); Set(view, "focusSeal", seal); Set(view, "focusUnderline", underline); Set(view, "eventSystemGuard", guard);
             Set(view, "altarButton", altarButton); Set(view, "altarLabel", altarLabel); Set(view, "altarFocusSeal", altarSeal); Set(view, "altarFocusUnderline", altarUnderline); Set(view, "altarPanel", altarPanel);
@@ -1620,14 +1776,15 @@ namespace RetroFPS.Editor
         {
             RectTransform panelRoot = Rect("ActiveRelicPanel", bottomLeft);
             panelRoot.anchorMin = panelRoot.anchorMax = panelRoot.pivot = Vector2.zero;
-            panelRoot.anchoredPosition = new Vector2(0f, 160f);
+            panelRoot.anchoredPosition = new Vector2(6f, 166f);
             panelRoot.sizeDelta = new Vector2(360f, 62f);
 
-            RectTransform relicPlate = Plate("RelicPlate", panelRoot, new Vector2(360f, 62f));
+            RectTransform relicPlate = FramelessPlate("RelicPlate", panelRoot, new Vector2(360f, 62f));
             relicPlate.anchorMin = relicPlate.anchorMax = relicPlate.pivot = Vector2.zero;
             relicPlate.anchoredPosition = Vector2.zero;
-            var accentStrip = Image("AccentStrip", relicPlate, null, Palette.Accent, 3f, 4f, 4f, 54f);
-            var relicSlot = Image("RelicSlot", relicPlate, FirstSprite(Skin?.SlotBronze, theme.Chip), Skin?.SlotBronze != null ? Color.white : theme.Border, 8f, 8f, 46f, 46f);
+            var accentStrip = Image("AccentStrip", relicPlate, null, Palette.Accent, 3f, 8f, 3f, 46f);
+            accentStrip.enabled = false;
+            var relicSlot = Image("RelicSlot", relicPlate, FirstSprite(Skin?.SlotBronze, theme.Chip), Skin?.SlotBronze != null ? Color.white : theme.Border, 4f, 6f, 50f, 50f);
             if (Skin?.SlotBronze != null)
             {
                 relicSlot.type = UnityEngine.UI.Image.Type.Simple;
@@ -1638,30 +1795,36 @@ namespace RetroFPS.Editor
                 relicSlot.type = UnityEngine.UI.Image.Type.Sliced;
                 relicSlot.pixelsPerUnitMultiplier = 0.5f;
             }
-            var relicIcon = Image("RelicIcon", relicSlot.transform, Skin?.IconRelicDefault, Color.white, 6f, 6f, 34f, 34f);
+            var relicIcon = Image("RelicIcon", relicSlot.transform, Skin?.IconRelicDefault, Color.white, 8f, 8f, 34f, 34f);
             relicIcon.preserveAspect = true;
             relicIcon.enabled = Skin?.IconRelicDefault != null;
             TMP_Text relicName = Label("RelicName", relicPlate, null, 20f, 62f, 6f, 186f, 26f);
             relicName.characterSpacing = 0f;
+            relicName.color = Palette.Focus;
+            HudShadow(relicName);
             TMP_Text chargeText = Label("ChargeText", relicPlate, null, 18f, 250f, 6f, 100f, 24f);
             chargeText.characterSpacing = 0f;
             chargeText.alignment = TextAlignmentOptions.MidlineRight;
+            chargeText.color = Palette.GoldAccent;
             chargeText.enableAutoSizing = true;
             chargeText.fontSizeMin = 14f;
             chargeText.fontSizeMax = 18f;
-            var chargeFill = Bar("ChargeBar", relicPlate, 62f, 38f, 286f, 12f, Palette.Focus, Skin?.BarFillGold);
+            HudShadow(chargeText);
+            var chargeFill = Bar("ChargeBar", relicPlate, 62f, 38f, 240f, 12f, Palette.Focus, Skin?.BarFillGold);
             relicPlate.gameObject.SetActive(false);
 
-            RectTransform keyBadge = Plate("BoneKeyBadge", panelRoot, new Vector2(180f, 34f));
+            RectTransform keyBadge = FramelessPlate("BoneKeyBadge", panelRoot, new Vector2(180f, 34f));
             keyBadge.anchorMin = keyBadge.anchorMax = keyBadge.pivot = Vector2.zero;
-            keyBadge.anchoredPosition = new Vector2(0f, 70f);
+            keyBadge.anchoredPosition = new Vector2(4f, 68f);
             bool hasBoneKeyIcon = Skin?.IconBoneKey != null;
             var keyIcon = Image("KeyIcon", keyBadge, hasBoneKeyIcon ? Skin.IconBoneKey : theme.Diamond,
-                hasBoneKeyIcon ? Color.white : new Color(0.95f, 0.82f, 0.42f, 1f), 8f, 6f, 22f, 22f);
+                hasBoneKeyIcon ? Color.white : new Color(0.95f, 0.82f, 0.42f, 1f), 2f, 4f, 26f, 26f);
             keyIcon.preserveAspect = true;
-            TMP_Text keyLabel = Label("KeyLabel", keyBadge, null, 20f, 36f, 4f, 136f, 26f);
+            TMP_Text keyLabel = Label("KeyLabel", keyBadge, null, 20f, 34f, 4f, 140f, 26f);
             keyLabel.characterSpacing = 0f;
+            keyLabel.fontStyle = FontStyles.Bold;
             keyLabel.color = new Color(1.00f, 0.88f, 0.52f, 1f);
+            HudShadow(keyLabel);
             keyBadge.gameObject.SetActive(false);
 
             RectTransform worldPrompt = PromptPlate("WorldPrompt", safe, new Vector2(560f, 54f), Palette.GoldAccent);
@@ -2253,6 +2416,30 @@ namespace RetroFPS.Editor
         {
             RectTransform rect = Rect(name, parent); rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
             rect.anchoredPosition = Vector2.zero; rect.sizeDelta = size; return rect;
+        }
+        private static RectTransform FramelessPlate(string name, Transform parent, Vector2 size)
+        {
+            RectTransform rect = At(name, parent, 0, 0, size.x, size.y);
+            if (rect.TryGetComponent(out UnityEngine.UI.Image border))
+            {
+                border.sprite = null;
+                border.color = Color.clear;
+                border.enabled = false;
+                border.raycastTarget = false;
+            }
+            Transform backing = rect.Find("Backing");
+            if (backing != null) backing.gameObject.SetActive(false);
+            return rect;
+        }
+        private static void HudShadow(TMP_Text label)
+        {
+            if (label == null) return;
+            var outline = Component<UnityEngine.UI.Outline>(label.gameObject);
+            outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            var shadow = Component<UnityEngine.UI.Shadow>(label.gameObject);
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.92f);
+            shadow.effectDistance = new Vector2(2f, -2f);
         }
         private static RectTransform Plate(string name, Transform parent, Vector2 size)
         {

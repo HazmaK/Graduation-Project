@@ -13,6 +13,9 @@ namespace RetroFPS.Run.Tower
         private TowerRoomModifierSpec _spec;
         private float _damage, _speed, _health;
         private bool _rewarded;
+        private TowerOathFork _fork;
+        private TowerRoomCardAltarSpawner _altar;
+        private TowerFloorProfile _floor;
 
         /// <summary>Rule selected for this room.</summary>
         public TowerRoomModifierSpec Spec => _spec;
@@ -33,8 +36,33 @@ namespace RetroFPS.Run.Tower
             if (isActiveAndEnabled) Subscribe();
         }
 
-        private void OnEnable() => Subscribe();
-        private void OnDisable() => Unsubscribe();
+        public void BindChoice(TowerOathFork fork, TowerRoomCardAltarSpawner altar, TowerFloorProfile floor)
+        {
+            if (_fork != null) _fork.Chosen -= Choose;
+            _fork = fork;
+            _altar = altar;
+            _floor = floor;
+            if (isActiveAndEnabled && _fork != null) _fork.Chosen += Choose;
+        }
+
+        private void Choose(bool right)
+        {
+            var choice = right ? _fork.Right : _fork.Left;
+            Configure(_director, _altar, choice.Kind, _floor.EnemyDamageMultiplier,
+                _floor.EnemySpeedMultiplier, _floor.EnemyHealthMultiplier);
+        }
+
+        private void OnEnable()
+        {
+            Subscribe();
+            if (_fork != null) _fork.Chosen += Choose;
+        }
+
+        private void OnDisable()
+        {
+            Unsubscribe();
+            if (_fork != null) _fork.Chosen -= Choose;
+        }
 
         private void Subscribe()
         {
@@ -63,7 +91,7 @@ namespace RetroFPS.Run.Tower
 
         private void Announce()
         {
-            if (_spec.Kind != TowerRoomModifierKind.None)
+            if (_fork == null && _spec.Kind != TowerRoomModifierKind.None)
                 RunEvents.RaiseTowerBanner(_spec.Title, _spec.Subtitle);
         }
 

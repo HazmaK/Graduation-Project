@@ -121,7 +121,9 @@ namespace RetroFPS.Run
             else
             {
                 int seed = fixedSeed != 0 ? fixedSeed : Environment.TickCount;
-                _state = new RunState(seed);
+                int rotation = _tower != null ? profile.TakeTowerOath(TowerOathFork.PairCount) : 0;
+                _state = new RunState(seed, rotation);
+                if (_tower != null) MetaRuntime.Save();
                 profile.ApplyStatModifiers(_state.Stats);
                 _state.ConfigureMeta(profile.RerollsPerRun, profile.CardChoiceCount);
             }

@@ -33,6 +33,7 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private PauseRuntime pauseRuntime;
         [SerializeField] private CardOfferView cardOfferView;
         [SerializeField] private ActiveCardsHudView activeCardsView;
+        [SerializeField] private bool showWaveInfoInHud;
         /// <summary>Exclusive floor-cleared summary presentation owned by this HUD.</summary>
         public FloorSummaryView FloorSummaryView => floorSummaryView;
         /// <summary>Exclusive card offer presentation owned by this HUD.</summary>
@@ -196,14 +197,30 @@ namespace RetroFPS.UI.HUD
             if (director == null) { encounterView?.SetEncounter(false); return; }
             encounterView?.SetWave(Mathf.Max(0, director.CurrentWaveIndex + 1), director.TotalWaves);
             encounterView?.SetRemaining(director.EnemiesRemainingInWave, director.TotalEnemiesInCurrentWave);
-            encounterView?.SetEncounter(!araf && director.State != EncounterState.Inactive && director.State != EncounterState.EncounterCleared);
+            encounterView?.SetEncounter(showWaveInfoInHud && !araf && director.State != EncounterState.Inactive && director.State != EncounterState.EncounterCleared);
         }
-        private void EncounterStarted() { encounterView?.SetEncounter(!araf); Announce(HudBannerKind.ArenaSealed); }
+        private void EncounterStarted()
+        {
+            if (showWaveInfoInHud) encounterView?.SetEncounter(!araf);
+            Announce(HudBannerKind.ArenaSealed);
+        }
         private void WaveStarted(int wave, int total, string name)
-        { encounterView?.SetWave(wave, total); encounterView?.SetEncounter(!araf); Announce(HudBannerKind.Wave, wave); }
+        {
+            encounterView?.SetWave(wave, total);
+            if (!showWaveInfoInHud) return;
+            encounterView?.SetEncounter(!araf);
+            Announce(HudBannerKind.Wave, wave);
+        }
         private void RemainingChanged(int current, int total) => encounterView?.SetRemaining(current, total);
-        private void WaveCompleted(int wave) => Announce(HudBannerKind.WaveCleared, wave);
-        private void EncounterCompleted() { encounterView?.EncounterCompleted(); Announce(HudBannerKind.ArenaCleared); }
+        private void WaveCompleted(int wave)
+        {
+            if (showWaveInfoInHud) Announce(HudBannerKind.WaveCleared, wave);
+        }
+        private void EncounterCompleted()
+        {
+            if (showWaveInfoInHud) encounterView?.EncounterCompleted();
+            Announce(HudBannerKind.ArenaCleared);
+        }
         private void EncounterRetried() { bannerView?.Clear(); SnapshotDirector(); }
         private void Announce(HudBannerKind kind, int wave = 0)
         { if (!araf && !suppressBanners) bannerView?.Enqueue(kind, wave); }

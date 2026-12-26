@@ -13,7 +13,7 @@ using Object = UnityEngine.Object;
 
 namespace RetroFPS.Editor
 {
-    /// <summary>Builds the 15 modular Tower prefabs and the default TowerModuleCatalog asset.</summary>
+    /// <summary>Builds the modular Tower prefabs and the default TowerModuleCatalog asset.</summary>
     public static class TowerPrefabBuilder
     {
         private const string PrefabRoot = "Assets/_Project/Prefabs/Tower";
@@ -115,7 +115,8 @@ namespace RetroFPS.Editor
                 {
                     Module(BuildTransStraight(overwriteExisting, preview, mats)),
                     Module(BuildTransTurn(false, overwriteExisting, preview, mats)),
-                    Module(BuildTransTurn(true, overwriteExisting, preview, mats))
+                    Module(BuildTransTurn(true, overwriteExisting, preview, mats)),
+                    Module(BuildOathFork(overwriteExisting, preview, mats))
                 };
 
                 TowerModule[] climbTransitions =
@@ -164,7 +165,8 @@ namespace RetroFPS.Editor
                 EnsureCatalog(overwriteExisting,
                     new[] { entrance }, flatTransitions, climbTransitions, arenas,
                     sideShrines, sideArmories, sideBonusArenas,
-                    bossTransitions, bossArenas, wallCaps);
+                    bossTransitions, bossArenas, wallCaps,
+                    new[] { Module(BuildSecretVault(overwriteExisting, preview, mats)) });
             }
             finally
             {
@@ -192,10 +194,9 @@ namespace RetroFPS.Editor
                 Transform anchors = Child(root.transform, "Anchors");
 
                 BuildShell(visual, w, h, d, mats, new[] { new WallOpening('N', 0f) });
-                BuildPillar(visual, "Pillar_NW", -5.5f, 5.5f, h - SlabThickness, 1.2f, mats.Pillar, true);
-                BuildPillar(visual, "Pillar_NE", 5.5f, 5.5f, h - SlabThickness, 1.2f, mats.Pillar, true);
-                BuildPillar(visual, "Pillar_SW", -5.5f, -5.5f, h - SlabThickness, 1.2f, mats.Pillar, true);
-                BuildPillar(visual, "Pillar_SE", 5.5f, -5.5f, h - SlabThickness, 1.2f, mats.Pillar, true);
+                Arch(visual, 6, 6, -4, mats);
+                Arch(visual, 4.5f, 6, 5, mats);
+                Seal(visual, 3, 2, mats.Trim);
                 BuildDoorFrame(visual, 'N', 0f, 0f, w, d, mats.Trim);
 
                 Transform lighting = Child(visual, "Lighting");
@@ -226,6 +227,84 @@ namespace RetroFPS.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
+        private static GameObject BuildOathFork(bool overwrite, Scene preview, in TowerMaterials mats)
+        {
+            const string id = "Trans_OathFork";
+            const string path = PrefabRoot + "/Transitions/" + id + ".prefab";
+            if (!overwrite && TryLoadExisting(path, out GameObject existing)) return existing;
+            GameObject root = CreateRoot(id, preview);
+            try
+            {
+                var module = root.AddComponent<TowerModule>();
+                var fork = root.AddComponent<TowerOathFork>();
+                Transform visual = Child(root.transform, "Visual");
+                Transform sockets = Child(root.transform, "Sockets");
+                BuildShell(visual, 20, 8, 30, mats, new[] { new WallOpening('S', 0), new WallOpening('N', 0) });
+                AddSocket(sockets, "Socket_Entry", Vector3.back * 15, TowerDir.South, TowerSocketRole.Entry);
+                AddSocket(sockets, "Socket_MainExit", Vector3.forward * 15, TowerDir.North, TowerSocketRole.MainExit);
+                BuildDoorFrame(visual, 'S', 0, 0, 20, 30, mats.Trim);
+                BuildDoorFrame(visual, 'N', 0, 0, 20, 30, mats.Trim);
+                // A full-height spine prevents switching lanes by grappling over the split.
+                Cube(visual, "Spine", new Vector3(0, 3.75f, 0), new Vector3(5, 7.5f, 15), mats.Pillar, true, 3);
+                Arch(visual, 8.6f, 7, -11, mats);
+                Arch(visual, 8.6f, 7, 11, mats);
+                var previewZone = ForkZone(root.transform, "Preview", new Vector3(0, 3.75f, -12), 19, 5);
+                previewZone.ConfigurePreview(fork);
+                var gates = new GameObject[2];
+                for (int i = 0; i < 2; i++)
+                {
+                    bool risk = i == 1;
+                    int side = risk ? 1 : -1;
+                    float x = side * 5.95f;
+                    Transform pair = Child(root.transform, risk ? "BloodGates" : "QuietGates");
+                    gates[i] = pair.gameObject;
+                    foreach (int end in new[] { -1, 1 })
+                    {
+                        var gate = Cube(pair, "Portcullis", new Vector3(x, 3.75f, end * 7.1f),
+                            new Vector3(6.95f, 7.5f, .8f), mats.Gate, true, 2);
+                        var blocker = gate.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+                        blocker.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+                        blocker.size = new Vector3(6.95f, 7.5f, .8f);
+                        blocker.carving = true;
+                        AddTorch(visual, new Vector3(side * 9.4f, 3.2f, end * 6), -90 * side,
+                            risk ? TorchStyle.BossCorridor : TorchStyle.Normal, mats);
+                    }
+                    pair.gameObject.SetActive(false);
+                    ForkZone(root.transform, "Commit", new Vector3(x, 3.75f, 0), 6.9f, 13)
+                        .Configure(fork, risk);
+                    // Closed ring on the left, crossed blades on the right.
+                    for (int k = 0; k < (risk ? 2 : 4); k++)
+                    {
+                        float angle = 45 + k * 90;
+                        var rotation = Quaternion.Euler(0, 0, angle);
+                        var center = new Vector3(side * 1.15f, 2.7f, -7.52f);
+                        if (!risk) center += rotation * Vector3.up * .55f;
+                        Cube(visual, "Oath", center, new Vector3(risk ? 2 : 1.1f, .14f, .05f),
+                            risk ? mats.Gate : mats.Flame, false, 2).transform.localRotation = rotation;
+                    }
+                }
+                Deck(visual, 5.95f, 0, 6.9f, 4, 1.8f, mats);
+                foreach (int end in new[] { -1, 1 })
+                    BuildRamp(visual, "BloodRise", new Vector3(5.95f, 0, end * 6),
+                        new Vector3(5.95f, 1.8f, end * 2), 6.9f, mats.Plat);
+                fork.Configure(gates[0], gates[1]);
+                module.ConfigureMetadata(id, TowerModuleKind.TransitionFlat,
+                    new Bounds(new Vector3(0, 4, 0), new Vector3(20, 8, 30)), 1, 1);
+                module.RefreshSocketsFromChildren();
+                return SavePrefab(root, path);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static TowerOathTrigger ForkZone(Transform root, string name, Vector3 center, float width, float depth)
+        {
+            Transform zone = CreateAnchor(root, name, center);
+            var collider = zone.gameObject.AddComponent<BoxCollider>();
+            collider.isTrigger = true;
+            collider.size = new Vector3(width, 7.5f, depth);
+            return zone.gameObject.AddComponent<TowerOathTrigger>();
+        }
+
         private static GameObject BuildTransStraight(bool overwrite, Scene preview, in TowerMaterials mats)
         {
             const string id = "Trans_Straight";
@@ -251,13 +330,12 @@ namespace RetroFPS.Editor
                 BuildDoorFrame(visual, 'N', 0f, 0f, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'E', 0f, 0f, w, d, mats.Trim);
 
-                // Two low 0.6m bhop hurdles clear of the z in [-3, +3] SideBranch opening.
-                Cube(visual, "BhopHurdle_S", new Vector3(0f, 0.3f, -5.2f), new Vector3(w - WallThickness * 2f, 0.6f, 0.6f), mats.Plat, true, 2f);
-                Cube(visual, "BhopHurdle_N", new Vector3(0f, 0.3f, 5.2f), new Vector3(w - WallThickness * 2f, 0.6f, 0.6f), mats.Plat, true, 2f);
-
-                // Decorative ceiling ribs.
-                Cube(visual, "CeilingRib_S", new Vector3(0f, h - SlabThickness - 0.15f, -5.2f), new Vector3(w - WallThickness * 2f, 0.3f, 0.4f), mats.Trim, false, 2f);
-                Cube(visual, "CeilingRib_N", new Vector3(0f, h - SlabThickness - 0.15f, 5.2f), new Vector3(w - WallThickness * 2f, 0.3f, 0.4f), mats.Trim, false, 2f);
+                Arch(visual, 3.9f, 5, -6, mats);
+                Arch(visual, 3.9f, 5, 6, mats);
+                Seal(visual, 3, 0, mats.Trim);
+                BuildRamp(visual, "Kick", new Vector3(-3, 0, -5), new Vector3(-3, 1, -3), 2, mats.Plat);
+                Deck(visual, -3, 0, 2, 6, 1, mats);
+                BuildRamp(visual, "Return", new Vector3(-3, 0, 5), new Vector3(-3, 1, 3), 2, mats.Plat);
 
                 Transform lighting = Child(visual, "Lighting");
                 AddTorch(lighting, new Vector3(-4.4f, 2.7f, -4.5f), 90f, TorchStyle.Normal, mats);
@@ -305,9 +383,13 @@ namespace RetroFPS.Editor
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
                 BuildDoorFrame(visual, exitSide, 0f, 0f, w, d, mats.Trim);
 
-                // Inner turn pier for clear spatial framing without blocking the 6m corridor flow.
-                float pierX = turnRight ? 4.2f : -4.2f;
-                BuildPillar(visual, "TurnPier", pierX, -4.2f, h - SlabThickness, 1.0f, mats.Pillar, true);
+                float sign = turnRight ? 1 : -1;
+                Pier(visual, -4 * sign, 4, 5.5f, mats);
+                Deck(visual, -4 * sign, .5f, 3, 4, 1, mats);
+                BuildRamp(visual, "Bank", new Vector3(-4 * sign, 0, -4), new Vector3(-4 * sign, 1, -1.5f), 3, mats.Plat);
+                for (int i = 0; i < 3; i++)
+                    Cube(visual, "TurnMarker", new Vector3((i - 1) * sign, 1.8f, 6.35f),
+                        new Vector3(.3f, 1 + .6f * i, .08f), mats.Flame, false, 2);
 
                 Transform lighting = Child(visual, "Lighting");
                 AddTorch(lighting, new Vector3(-3.5f, 2.7f, 6.4f), 180f, TorchStyle.Normal, mats);
@@ -352,15 +434,13 @@ namespace RetroFPS.Editor
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'N', 0f, 4f, w, d, mats.Trim);
 
-                float innerW = w - WallThickness * 2f;
-                // Walkable ramp rising smoothly from z=-7 (y=0) to z=+7 (y=+4).
-                BuildRamp(visual, "ClimbRamp", new Vector3(0f, 0f, -7f), new Vector3(0f, 4f, 7f), innerW, mats.Plat);
-                // Solid upper exit landing y=4 from z=+7 to z=+9.4 inside walls; Wall_N_Sill completes z=+9.4..+10.
-                Cube(visual, "UpperLanding", new Vector3(0f, 2.0f, 8.2f), new Vector3(innerW, 4.0f, 2.4f), mats.Floor, true, 4f);
-                // Solid structural plinth beneath upper half of ramp (kept below sloped soffit).
-                Cube(visual, "RampSupport_N", new Vector3(0f, 0.7f, 3.5f), new Vector3(innerW, 1.4f, 7.0f), mats.Wall, true, 4f);
-
-                AddJumpPad(visual, "JumpPad_Bottom", new Vector3(0f, 0f, -8.0f), 0f, new Vector3(0f, 12.5f, 11.5f), mats);
+                Arch(visual, 3.9f, 9, -5, mats);
+                Arch(visual, 3.9f, 9, 5, mats);
+                BuildRamp(visual, "ClimbRamp", new Vector3(0, 0, -6), new Vector3(0, 4, 6), 7, mats.Plat);
+                Deck(visual, 0, 7.7f, 8.8f, 3.4f, 4, mats);
+                foreach (int side in new[] { -1, 1 })
+                    Deck(visual, side * 3.95f, 0, .9f, 12, 4, mats);
+                AddJumpPad(visual, "JumpPad_Bottom", new Vector3(-2, 0, -7.5f), 0, new Vector3(0, 16, 16), mats);
                 AddHookAnchor(visual, "HookAnchor_Top", new Vector3(0f, 7.6f, 6.0f), h - SlabThickness, mats);
 
                 Transform lighting = Child(visual, "Lighting");
@@ -408,20 +488,15 @@ namespace RetroFPS.Editor
                 BuildDoorFrame(visual, 'W', 0f, 0f, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'E', 0f, 4f, w, d, mats.Trim);
 
-                // Ramp 1 (North lane, z in [+3.0, +6.4]): x=-5.5 (y=0) -> x=-1.5 (y=+2.0).
-                BuildRamp(visual, "Ramp_LowerToMid", new Vector3(-5.5f, 0f, 4.7f), new Vector3(-1.5f, 2f, 4.7f), 3.4f, mats.Plat);
-                // Mid-Landing (y=+2.0): x in [-1.5, +2.0], z in [-2.5, +6.4] -> solid plinth height 2m.
-                Cube(visual, "MidLanding", new Vector3(0.25f, 1.0f, 1.95f), new Vector3(3.5f, 2.0f, 8.9f), mats.Floor, true, 4f);
-                // Ramp 2 (Center lane, z in [-3.0, +3.0]): x=+2.0 (y=+2.0) -> x=+6.0 (y=+4.0).
-                BuildRamp(visual, "Ramp_MidToUpper", new Vector3(2.0f, 2f, 0f), new Vector3(6.0f, 4f, 0f), 6.0f, mats.Plat);
-                // Structural support block under Ramp 2 (kept below sloped soffit).
-                Cube(visual, "Ramp2_Support", new Vector3(4.0f, 0.7f, 0f), new Vector3(4.0f, 1.4f, 6.0f), mats.Wall, true, 4f);
-                // Upper East Landing (y=+4.0): x in [+6.0, +7.4], z in [-3.0, +3.0]; Wall_E_Sill completes x=+7.4..+8.0.
-                Cube(visual, "UpperLanding", new Vector3(6.7f, 2.0f, 0f), new Vector3(1.4f, 4.0f, 6.0f), mats.Floor, true, 4f);
-                // Guard parapets framing the drop edges cleanly.
-                Cube(visual, "Parapet_SouthMid", new Vector3(4.7f, 2.25f, -4.7f), new Vector3(5.4f, 4.5f, 3.4f), mats.Wall, true, 4f);
-
-                AddJumpPad(visual, "JumpPad_Bottom", new Vector3(-4.0f, 0f, -2.5f), 45f, new Vector3(0f, 13.5f, 9.0f), mats);
+                BuildRamp(visual, "NorthBank", new Vector3(-6, 0, 4.7f), new Vector3(-1, 2, 4.7f), 3.4f, mats.Plat);
+                Deck(visual, .5f, 1.7f, 3, 9.4f, 2, mats);
+                BuildRamp(visual, "EastBank", new Vector3(2, 2, 0), new Vector3(6, 4, 0), 6, mats.Plat);
+                Deck(visual, 6.7f, 0, 1.4f, 6, 4, mats);
+                Deck(visual, 4.7f, -4.7f, 5.4f, 3.4f, 4.5f, mats);
+                Deck(visual, 4.7f, 4.7f, 5.4f, 3.4f, 4, mats);
+                Deck(visual, 4, 0, 4, 6, 1.5f, mats);
+                Seal(visual, 2, 0, mats.Trim);
+                AddJumpPad(visual, "JumpPad_Bottom", new Vector3(-2.5f, 0, -3), 70, new Vector3(0, 16, 10), mats);
                 AddHookAnchor(visual, "HookAnchor_Top", new Vector3(4.5f, 7.6f, 0f), h - SlabThickness, mats);
 
                 Transform lighting = Child(visual, "Lighting");
@@ -435,11 +510,9 @@ namespace RetroFPS.Editor
                 AddSocket(sockets, "Socket_MainExit", new Vector3(8f, 4f, 0f), TowerDir.East, TowerSocketRole.MainExit);
                 AddSocket(sockets, "Socket_SideBranch", new Vector3(-8f, 0f, 0f), TowerDir.West, TowerSocketRole.SideBranch);
 
-                Transform secretCache = CreateAnchor(anchors, "SecretCacheAnchor_0", new Vector3(5.4f, 4.5f, -4.8f));
 
                 module.ConfigureMetadata(id, TowerModuleKind.TransitionClimb,
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
-                module.ConfigureRelicAnchors(null, null, new[] { secretCache });
                 module.RefreshSocketsFromChildren();
 
                 return SavePrefab(root, path);
@@ -465,64 +538,19 @@ namespace RetroFPS.Editor
 
                 BuildShell(visual, w, h, d, mats, new[]
                 {
+                    new WallOpening('W', -2),
                     new WallOpening('S', 0f),
                     new WallOpening('N', 0f),
                     new WallOpening('E', 0f)
                 });
+                BuildDoorFrame(visual, 'W', -2, 0, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'N', 0f, 0f, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'E', 0f, 0f, w, d, mats.Trim);
 
                 float ceilBottom = h - SlabThickness;
-                Transform variantsRoot = Child(visual, "Variants");
-
-                // Variant A: Sütunlu Lahit
-                Transform vA = Child(variantsRoot, "Variant_A");
-                BuildPillar(vA, "Pillar_NW", -6f, 5f, ceilBottom, 1.8f, mats.Pillar, true);
-                BuildPillar(vA, "Pillar_NE", 6f, 5f, ceilBottom, 1.8f, mats.Pillar, true);
-                BuildPillar(vA, "Pillar_SW", -6f, -5f, ceilBottom, 1.8f, mats.Pillar, true);
-                BuildPillar(vA, "Pillar_SE", 6f, -5f, ceilBottom, 1.8f, mats.Pillar, true);
-                Cube(vA, "Sarcophagus", new Vector3(0f, 0.5f, 0f), new Vector3(5f, 1f, 3.5f), mats.Plat, true, 2f);
-                Cube(vA, "Cover_W", new Vector3(-10.5f, 0.4f, 0f), new Vector3(2.8f, 0.8f, 2.8f), mats.Plat, true, 2f);
-                Cube(vA, "Cover_S", new Vector3(0f, 0.4f, -8.5f), new Vector3(3.2f, 0.8f, 1.8f), mats.Plat, true, 2f);
-                AddJumpPad(vA, "JumpPad_SW", new Vector3(-8.5f, 0f, -8.5f), 32f, new Vector3(0f, 14f, 5f), mats);
-                AddJumpPad(vA, "JumpPad_SE", new Vector3(8.5f, 0f, -8.5f), -32f, new Vector3(0f, 14f, 5f), mats);
-                AddHookAnchor(vA, "HookAnchor_Center", new Vector3(0f, 5.4f, 0f), ceilBottom, mats);
-
-                // Variant B: Yükseltilmiş Platform
-                Transform vB = Child(variantsRoot, "Variant_B");
-                Cube(vB, "CenterDais", new Vector3(0f, 1.2f, 0f), new Vector3(8f, 2.4f, 8f), mats.Plat, true, 2f);
-                for (int i = 0; i < 4; i++)
-                {
-                    float bx = (i & 1) == 0 ? -3.5f : 3.5f;
-                    float bz = (i & 2) == 0 ? -3.5f : 3.5f;
-                    Cube(vB, "DaisBollard_" + i, new Vector3(bx, 2.75f, bz), new Vector3(0.6f, 0.7f, 0.6f), mats.Trim, false, 2f);
-                }
-                BuildRamp(vB, "Ramp_S", new Vector3(0f, 0f, -7.2f), new Vector3(0f, 2.4f, -4.0f), 3.2f, mats.Plat);
-                BuildRamp(vB, "Ramp_N", new Vector3(0f, 0f, 7.2f), new Vector3(0f, 2.4f, 4.0f), 3.2f, mats.Plat);
-                AddJumpPad(vB, "JumpPad_W", new Vector3(-7.5f, 0f, 0f), 90f, new Vector3(0f, 13f, 7.5f), mats);
-                AddJumpPad(vB, "JumpPad_E", new Vector3(7.5f, 0f, 0f), -90f, new Vector3(0f, 13f, 7.5f), mats);
-                AddHookAnchor(vB, "HookAnchor_W", new Vector3(-6.5f, 5.6f, 0f), ceilBottom, mats);
-                AddHookAnchor(vB, "HookAnchor_E", new Vector3(6.5f, 5.6f, 0f), ceilBottom, mats);
-
-                // Variant C: Kolezyum Halkası
-                Transform vC = Child(variantsRoot, "Variant_C");
-                BuildPillar(vC, "RingPillar_NE", 3.9f, 6.75f, ceilBottom, 1.4f, mats.Pillar, true);
-                BuildPillar(vC, "RingPillar_NW", -3.9f, 6.75f, ceilBottom, 1.4f, mats.Pillar, true);
-                BuildPillar(vC, "RingPillar_SE", 3.9f, -6.75f, ceilBottom, 1.4f, mats.Pillar, true);
-                BuildPillar(vC, "RingPillar_SW", -3.9f, -6.75f, ceilBottom, 1.4f, mats.Pillar, true);
-                BuildPillar(vC, "RingPillar_E", 7.8f, 0f, ceilBottom, 1.4f, mats.Pillar, true);
-                BuildPillar(vC, "RingPillar_W", -7.8f, 0f, ceilBottom, 1.4f, mats.Pillar, true);
-                Cube(vC, "FlankPerch_W", new Vector3(-11.2f, 1.3f, 7.2f), new Vector3(4.4f, 2.6f, 4.4f), mats.Plat, true, 2f);
-                Cube(vC, "FlankPerch_E", new Vector3(11.2f, 1.3f, 7.2f), new Vector3(4.4f, 2.6f, 4.4f), mats.Plat, true, 2f);
-                AddJumpPad(vC, "JumpPad_PerchW", new Vector3(-7.2f, 0f, 7.2f), -90f, new Vector3(0f, 12f, 5f), mats);
-                AddJumpPad(vC, "JumpPad_PerchE", new Vector3(7.2f, 0f, 7.2f), 90f, new Vector3(0f, 12f, 5f), mats);
-                AddHookAnchor(vC, "HookAnchor_S", new Vector3(0f, 5.6f, -6f), ceilBottom, mats);
-                AddHookAnchor(vC, "HookAnchor_N", new Vector3(0f, 5.6f, 6f), ceilBottom, mats);
-
-                interiorVariant.Configure(new[] { vA.gameObject, vB.gameObject, vC.gameObject });
-                vB.gameObject.SetActive(false);
-                vC.gameObject.SetActive(false);
+                Seal(visual, 8, 0, mats.Trim);
+                BuildCourts(visual, interiorVariant, Court.Pit, ceilBottom, mats);
 
                 Transform lighting = Child(visual, "Lighting");
                 AddTorch(lighting, new Vector3(-8.5f, 3.4f, -13.4f), 0f, TorchStyle.Normal, mats);
@@ -530,13 +558,13 @@ namespace RetroFPS.Editor
                 AddTorch(lighting, new Vector3(-8.5f, 3.4f, 13.4f), 180f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(8.5f, 3.4f, 13.4f), 180f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(-13.4f, 3.4f, -7.5f), 90f, TorchStyle.Normal, mats);
-                AddTorch(lighting, new Vector3(-13.4f, 3.4f, 0f), 90f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(-13.4f, 3.4f, 7.5f), 90f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(13.4f, 3.4f, -7.5f), -90f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(13.4f, 3.4f, 7.5f), -90f, TorchStyle.Normal, mats);
                 AddChandelier(lighting, new Vector3(0f, 6.1f, -9.5f), ceilBottom, 1.1f, 28f, 75f, TorchStyle.Normal, mats);
                 AddChandelier(lighting, new Vector3(0f, 6.1f, 9.5f), ceilBottom, 1.1f, 28f, 75f, TorchStyle.Normal, mats);
 
+                AddSocket(sockets, "Socket_W", new Vector3(-14, 0, -2), TowerDir.West, TowerSocketRole.SideBranch);
                 AddSocket(sockets, "Socket_Entry", new Vector3(0f, 0f, -14f), TowerDir.South, TowerSocketRole.Entry);
                 AddSocket(sockets, "Socket_MainExit", new Vector3(0f, 0f, 14f), TowerDir.North, TowerSocketRole.MainExit);
                 AddSocket(sockets, "Socket_SideBranch", new Vector3(14f, 0f, 0f), TowerDir.East, TowerSocketRole.SideBranch);
@@ -546,24 +574,25 @@ namespace RetroFPS.Editor
 
                 SpawnPointDef[] spawns =
                 {
-                    new SpawnPointDef(new Vector3(-11f, 0.05f, -10.5f), true, false),
-                    new SpawnPointDef(new Vector3(11f, 0.05f, -10.5f), true, false),
-                    new SpawnPointDef(new Vector3(-11f, 0.05f, -4.5f), true, false),
-                    new SpawnPointDef(new Vector3(11f, 0.05f, -5.5f), true, false),
-                    new SpawnPointDef(new Vector3(-9.8f, 0.05f, -2.8f), true, false),
-                    new SpawnPointDef(new Vector3(9.8f, 0.05f, -2.8f), true, false),
-                    new SpawnPointDef(new Vector3(-11f, 0.05f, 11.5f), true, false),
-                    new SpawnPointDef(new Vector3(11f, 0.05f, 11.5f), true, false),
-                    new SpawnPointDef(new Vector3(-6.5f, 0.05f, 11.2f), true, false),
-                    new SpawnPointDef(new Vector3(6.5f, 0.05f, 11.2f), true, false),
-                    new SpawnPointDef(new Vector3(-8.5f, 4.8f, 6.5f), false, true),
-                    new SpawnPointDef(new Vector3(8.5f, 4.8f, 6.5f), false, true),
-                    new SpawnPointDef(new Vector3(0f, 4.8f, -10.0f), false, true)
+                    new SpawnPointDef(new Vector3(-11, .05f, -11), true, false),
+                    new SpawnPointDef(new Vector3(11, .05f, -11), true, false),
+                    new SpawnPointDef(new Vector3(-11, .05f, 9), true, false),
+                    new SpawnPointDef(new Vector3(11, .05f, 9), true, false),
+                    new SpawnPointDef(new Vector3(-11, .05f, -1), true, false),
+                    new SpawnPointDef(new Vector3(11, .05f, -1), true, false),
+                    new SpawnPointDef(new Vector3(-4, .05f, 11), true, false),
+                    new SpawnPointDef(new Vector3(4, .05f, 11), true, false),
+                    new SpawnPointDef(new Vector3(-4, .05f, -11), true, false),
+                    new SpawnPointDef(new Vector3(4, .05f, -11), true, false),
+                    new SpawnPointDef(new Vector3(-9, 5, -9), false, true),
+                    new SpawnPointDef(new Vector3(9, 5, 9), false, true),
+                    new SpawnPointDef(new Vector3(0, 5, -7), false, true)
                 };
 
                 Transform gates = Child(root.transform, "Gates");
                 GameObject[] barriers =
                 {
+                    CreateBarrierGate(gates, "Gate_W", new Vector3(-13.7f, DoorHeight * .5f, -2), false, mats.Gate),
                     CreateBarrierGate(gates, "Gate_Entry", new Vector3(0f, DoorHeight * 0.5f, -13.7f), true, mats.Gate),
                     CreateBarrierGate(gates, "Gate_Exit", new Vector3(0f, DoorHeight * 0.5f, 13.7f), true, mats.Gate),
                     CreateBarrierGate(gates, "Gate_Side", new Vector3(13.7f, DoorHeight * 0.5f, 0f), false, mats.Gate)
@@ -573,7 +602,6 @@ namespace RetroFPS.Editor
                 checkpoint.localPosition = new Vector3(0f, 0.1f, -10.5f);
 
                 Cube(visual, "SecretPerch_W", new Vector3(-12.4f, 1.2f, 2.8f), new Vector3(2.0f, 2.4f, 2.2f), mats.Plat, true, 2f);
-                Transform secretCache = CreateAnchor(anchors, "SecretCacheAnchor_0", new Vector3(-12.4f, 2.4f, 2.8f));
 
                 ConfigureCombatArena(root, module, "Arena: Crypt Pit", w, h, d,
                     spawns, barriers, checkpoint, cardAltar, "WaveSet_Gauntlet_R1_Crypt");
@@ -581,7 +609,8 @@ namespace RetroFPS.Editor
                 module.ConfigureMetadata(id, TowerModuleKind.Arena,
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
                 module.ConfigureAnchors(null, null, null, cardAltar);
-                module.ConfigureRelicAnchors(null, null, new[] { secretCache });
+                Transform reward = CreateAnchor(anchors, "ClearReward", new Vector3(-4.5f, 0, d * .5f - 2));
+                module.ConfigureRelicAnchors(null, reward, null);
                 module.RefreshSocketsFromChildren();
 
                 return SavePrefab(root, path);
@@ -607,66 +636,19 @@ namespace RetroFPS.Editor
 
                 BuildShell(visual, w, h, d, mats, new[]
                 {
+                    new WallOpening('E', 0),
                     new WallOpening('S', 0f),
                     new WallOpening('N', 0f),
                     new WallOpening('W', 0f)
                 });
+                BuildDoorFrame(visual, 'E', 0, 0, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'N', 0f, 0f, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'W', 0f, 0f, w, d, mats.Trim);
 
                 float ceilBottom = h - SlabThickness;
-                Transform variantsRoot = Child(visual, "Variants");
-
-                // Variant A: Çift Balkon
-                Transform vA = Child(variantsRoot, "Variant_A");
-                Cube(vA, "Balcony_W", new Vector3(-8.8f, 1.5f, 9.95f), new Vector3(9.2f, 3f, 10.9f), mats.Plat, true, 2f);
-                Cube(vA, "Balcony_E", new Vector3(8.8f, 1.5f, 9.95f), new Vector3(9.2f, 3f, 10.9f), mats.Plat, true, 2f);
-                BuildRamp(vA, "Ramp_W", new Vector3(-5.8f, 0f, -2.5f), new Vector3(-5.8f, 3f, 4.5f), 3.2f, mats.Plat);
-                BuildRamp(vA, "Ramp_E", new Vector3(5.8f, 0f, -2.5f), new Vector3(5.8f, 3f, 4.5f), 3.2f, mats.Plat);
-                BuildPillar(vA, "Pillar_SW", -5.5f, -8.5f, ceilBottom, 1.8f, mats.Pillar, true);
-                BuildPillar(vA, "Pillar_SE", 5.5f, -8.5f, ceilBottom, 1.8f, mats.Pillar, true);
-                Cube(vA, "Sarcophagus", new Vector3(0f, 0.5f, -4.5f), new Vector3(3.6f, 1f, 2.8f), mats.Plat, true, 2f);
-                AddJumpPad(vA, "JumpPad_W", new Vector3(-10.4f, 0f, -4.2f), 0f, new Vector3(0f, 14f, 9f), mats);
-                AddJumpPad(vA, "JumpPad_E", new Vector3(10.4f, 0f, -4.2f), 0f, new Vector3(0f, 14f, 9f), mats);
-                AddHookAnchor(vA, "HookAnchor_W", new Vector3(-5f, 7.0f, 4f), ceilBottom, mats);
-                AddHookAnchor(vA, "HookAnchor_E", new Vector3(5f, 7.0f, 4f), ceilBottom, mats);
-
-                // Variant B: Katmanlı Amfi
-                Transform vB = Child(variantsRoot, "Variant_B");
-                Cube(vB, "MidTier", new Vector3(0f, 0.7f, 6.25f), new Vector3(26.8f, 1.4f, 5.5f), mats.Plat, true, 2f);
-                Cube(vB, "NorthTier_W", new Vector3(-8.8f, 1.4f, 12.2f), new Vector3(9.2f, 2.8f, 6.4f), mats.Plat, true, 2f);
-                Cube(vB, "NorthTier_E", new Vector3(8.8f, 1.4f, 12.2f), new Vector3(9.2f, 2.8f, 6.4f), mats.Plat, true, 2f);
-                BuildRamp(vB, "Ramp_FloorToMid_W", new Vector3(-9.5f, 0f, 0.5f), new Vector3(-9.5f, 1.4f, 3.5f), 3.4f, mats.Plat);
-                BuildRamp(vB, "Ramp_FloorToMid_E", new Vector3(9.5f, 0f, 0.5f), new Vector3(9.5f, 1.4f, 3.5f), 3.4f, mats.Plat);
-                BuildRamp(vB, "Ramp_MidToNorth_W", new Vector3(-9.5f, 1.4f, 6.0f), new Vector3(-9.5f, 2.8f, 9.0f), 3.2f, mats.Plat);
-                BuildRamp(vB, "Ramp_MidToNorth_E", new Vector3(9.5f, 1.4f, 6.0f), new Vector3(9.5f, 2.8f, 9.0f), 3.2f, mats.Plat);
-                BuildRamp(vB, "Ramp_MidToExit", new Vector3(0f, 1.4f, 9.0f), new Vector3(0f, 0f, 11.8f), 4.2f, mats.Plat);
-                Cube(vB, "Cover_SW", new Vector3(-6.5f, 0.45f, -7.5f), new Vector3(3.2f, 0.9f, 1.8f), mats.Plat, true, 2f);
-                Cube(vB, "Cover_SE", new Vector3(6.5f, 0.45f, -7.5f), new Vector3(3.2f, 0.9f, 1.8f), mats.Plat, true, 2f);
-                AddJumpPad(vB, "JumpPad_W", new Vector3(-11.2f, 0f, -4.5f), 0f, new Vector3(0f, 13.5f, 8.5f), mats);
-                AddJumpPad(vB, "JumpPad_E", new Vector3(11.2f, 0f, -4.5f), 0f, new Vector3(0f, 13.5f, 8.5f), mats);
-                AddHookAnchor(vB, "HookAnchor_S", new Vector3(0f, 7.2f, -3f), ceilBottom, mats);
-                AddHookAnchor(vB, "HookAnchor_N", new Vector3(0f, 7.2f, 7f), ceilBottom, mats);
-
-                // Variant C: Merkez Kule & Asma İskele
-                Transform vC = Child(variantsRoot, "Variant_C");
-                Cube(vC, "CentralTower", new Vector3(0f, 1.6f, 3.0f), new Vector3(7f, 3.2f, 7f), mats.Plat, true, 2f);
-                Cube(vC, "MiniBalcony_W", new Vector3(-10.9f, 1.6f, 6.5f), new Vector3(5.0f, 3.2f, 6.0f), mats.Plat, true, 2f);
-                Cube(vC, "MiniBalcony_E", new Vector3(10.9f, 1.6f, 6.5f), new Vector3(5.0f, 3.2f, 6.0f), mats.Plat, true, 2f);
-                Cube(vC, "Catwalk_W", new Vector3(-6.0f, 3.0f, 5.0f), new Vector3(5.2f, 0.4f, 2.4f), mats.Plat, true, 2f);
-                Cube(vC, "Catwalk_E", new Vector3(6.0f, 3.0f, 5.0f), new Vector3(5.2f, 0.4f, 2.4f), mats.Plat, true, 2f);
-                BuildRamp(vC, "Ramp_Tower_W", new Vector3(-1.8f, 0f, -6.5f), new Vector3(-1.8f, 3.2f, -0.5f), 2.6f, mats.Plat);
-                BuildRamp(vC, "Ramp_Tower_E", new Vector3(1.8f, 0f, -6.5f), new Vector3(1.8f, 3.2f, -0.5f), 2.6f, mats.Plat);
-                AddJumpPad(vC, "JumpPad_W", new Vector3(-9.5f, 0f, -5.0f), 15f, new Vector3(0f, 14f, 7f), mats);
-                AddJumpPad(vC, "JumpPad_E", new Vector3(9.5f, 0f, -5.0f), -15f, new Vector3(0f, 14f, 7f), mats);
-                AddHookAnchor(vC, "HookAnchor_S", new Vector3(0f, 7.4f, -5.5f), ceilBottom, mats);
-                AddHookAnchor(vC, "HookAnchor_NW", new Vector3(-6.5f, 7.4f, 5.0f), ceilBottom, mats);
-                AddHookAnchor(vC, "HookAnchor_NE", new Vector3(6.5f, 7.4f, 5.0f), ceilBottom, mats);
-
-                interiorVariant.Configure(new[] { vA.gameObject, vB.gameObject, vC.gameObject });
-                vB.gameObject.SetActive(false);
-                vC.gameObject.SetActive(false);
+                Seal(visual, 10, 0, mats.Trim);
+                BuildCourts(visual, interiorVariant, Court.Balcony, ceilBottom, mats);
 
                 Transform lighting = Child(visual, "Lighting");
                 AddTorch(lighting, new Vector3(-8.5f, 3.6f, -15.4f), 0f, TorchStyle.Normal, mats);
@@ -676,10 +658,10 @@ namespace RetroFPS.Editor
                 AddTorch(lighting, new Vector3(-13.4f, 3.6f, -8f), 90f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(-13.4f, 5.6f, 9f), 90f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(13.4f, 3.6f, -9f), -90f, TorchStyle.Normal, mats);
-                AddTorch(lighting, new Vector3(13.4f, 4.6f, 0f), -90f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(13.4f, 5.6f, 9f), -90f, TorchStyle.Normal, mats);
                 AddChandelier(lighting, new Vector3(0f, 7.2f, 0f), ceilBottom, 1.5f, 36f, 125f, TorchStyle.Normal, mats);
 
+                AddSocket(sockets, "Socket_E", new Vector3(14, 0, 0), TowerDir.East, TowerSocketRole.SideBranch);
                 AddSocket(sockets, "Socket_Entry", new Vector3(0f, 0f, -16f), TowerDir.South, TowerSocketRole.Entry);
                 AddSocket(sockets, "Socket_MainExit", new Vector3(0f, 0f, 16f), TowerDir.North, TowerSocketRole.MainExit);
                 AddSocket(sockets, "Socket_SideBranch", new Vector3(-14f, 0f, 0f), TowerDir.West, TowerSocketRole.SideBranch);
@@ -689,26 +671,25 @@ namespace RetroFPS.Editor
 
                 SpawnPointDef[] spawns =
                 {
-                    new SpawnPointDef(new Vector3(-10.8f, 0.05f, -13.0f), true, false),
-                    new SpawnPointDef(new Vector3(10.8f, 0.05f, -13.0f), true, false),
-                    new SpawnPointDef(new Vector3(-10.8f, 0.05f, -7.8f), true, false),
-                    new SpawnPointDef(new Vector3(10.8f, 0.05f, -7.8f), true, false),
-                    new SpawnPointDef(new Vector3(-10.8f, 0.05f, -2.5f), true, false),
-                    new SpawnPointDef(new Vector3(10.8f, 0.05f, -2.5f), true, false),
-                    new SpawnPointDef(new Vector3(-5.8f, 0.05f, -12.5f), true, false),
-                    new SpawnPointDef(new Vector3(5.8f, 0.05f, -12.5f), true, false),
-                    new SpawnPointDef(new Vector3(0f, 0.05f, -9.5f), true, false),
-                    new SpawnPointDef(new Vector3(-1.8f, 0.05f, 13.6f), true, false),
-                    new SpawnPointDef(new Vector3(1.8f, 0.05f, 13.6f), true, false),
-                    new SpawnPointDef(new Vector3(-6f, 7.0f, -1.0f), false, true),
-                    new SpawnPointDef(new Vector3(6f, 7.0f, -1.0f), false, true),
-                    new SpawnPointDef(new Vector3(0f, 7.0f, -10.0f), false, true),
-                    new SpawnPointDef(new Vector3(0f, 7.0f, 10.5f), false, true)
+                    new SpawnPointDef(new Vector3(-11, .05f, -12), true, false),
+                    new SpawnPointDef(new Vector3(11, .05f, -12), true, false),
+                    new SpawnPointDef(new Vector3(-11, .05f, 10), true, false),
+                    new SpawnPointDef(new Vector3(11, .05f, 10), true, false),
+                    new SpawnPointDef(new Vector3(-11, .05f, -1), true, false),
+                    new SpawnPointDef(new Vector3(11, .05f, -1), true, false),
+                    new SpawnPointDef(new Vector3(-4, .05f, 12), true, false),
+                    new SpawnPointDef(new Vector3(4, .05f, 12), true, false),
+                    new SpawnPointDef(new Vector3(-4, .05f, -12), true, false),
+                    new SpawnPointDef(new Vector3(4, .05f, -12), true, false),
+                    new SpawnPointDef(new Vector3(-9, 5, -10), false, true),
+                    new SpawnPointDef(new Vector3(9, 5, 10), false, true),
+                    new SpawnPointDef(new Vector3(0, 5, -8), false, true)
                 };
 
                 Transform gates = Child(root.transform, "Gates");
                 GameObject[] barriers =
                 {
+                    CreateBarrierGate(gates, "Gate_E", new Vector3(13.7f, DoorHeight * .5f, 0), false, mats.Gate),
                     CreateBarrierGate(gates, "Gate_Entry", new Vector3(0f, DoorHeight * 0.5f, -15.7f), true, mats.Gate),
                     CreateBarrierGate(gates, "Gate_Exit", new Vector3(0f, DoorHeight * 0.5f, 15.7f), true, mats.Gate),
                     CreateBarrierGate(gates, "Gate_Side", new Vector3(-13.7f, DoorHeight * 0.5f, 0f), false, mats.Gate)
@@ -719,11 +700,6 @@ namespace RetroFPS.Editor
 
                 Cube(visual, "SecretPerch_NW", new Vector3(-11.8f, 1.5f, 13.5f), new Vector3(3.2f, 3.0f, 3.2f), mats.Plat, true, 2f);
                 Cube(visual, "SecretPerch_NE", new Vector3(11.8f, 1.5f, 13.5f), new Vector3(3.2f, 3.0f, 3.2f), mats.Plat, true, 2f);
-                Transform[] secretCaches =
-                {
-                    CreateAnchor(anchors, "SecretCacheAnchor_0", new Vector3(-11.8f, 3.0f, 13.5f)),
-                    CreateAnchor(anchors, "SecretCacheAnchor_1", new Vector3(11.8f, 3.0f, 13.5f))
-                };
 
                 ConfigureCombatArena(root, module, "Arena: Bone Balcony", w, h, d,
                     spawns, barriers, checkpoint, cardAltar, "WaveSet_Gauntlet_R2_BoneHall");
@@ -731,7 +707,8 @@ namespace RetroFPS.Editor
                 module.ConfigureMetadata(id, TowerModuleKind.Arena,
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
                 module.ConfigureAnchors(null, null, null, cardAltar);
-                module.ConfigureRelicAnchors(null, null, secretCaches);
+                Transform reward = CreateAnchor(anchors, "ClearReward", new Vector3(-4.5f, 0, d * .5f - 2));
+                module.ConfigureRelicAnchors(null, reward, null);
                 module.RefreshSocketsFromChildren();
 
                 return SavePrefab(root, path);
@@ -757,66 +734,19 @@ namespace RetroFPS.Editor
 
                 BuildShell(visual, w, h, d, mats, new[]
                 {
+                    new WallOpening('W', 0),
+                    new WallOpening('E', 0),
                     new WallOpening('S', 0f),
                     new WallOpening('N', 0f)
                 });
+                BuildDoorFrame(visual, 'W', 0, 0, w, d, mats.Trim);
+                BuildDoorFrame(visual, 'E', 0, 0, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'N', 0f, 0f, w, d, mats.Trim);
 
                 float ceilBottom = h - SlabThickness;
-                Transform variantsRoot = Child(visual, "Variants");
-
-                // Variant A: Kemik Köprüsü
-                Transform vA = Child(variantsRoot, "Variant_A");
-                Cube(vA, "Balcony_W", new Vector3(-12.4f, 2.0f, 6.0f), new Vector3(6.0f, 4.0f, 16.0f), mats.Plat, true, 2f);
-                Cube(vA, "Balcony_E", new Vector3(12.4f, 2.0f, 6.0f), new Vector3(6.0f, 4.0f, 16.0f), mats.Plat, true, 2f);
-                BuildRamp(vA, "Ramp_W", new Vector3(-12.4f, 0f, -12f), new Vector3(-12.4f, 4f, -2f), 6.0f, mats.Plat);
-                BuildRamp(vA, "Ramp_E", new Vector3(12.4f, 0f, -12f), new Vector3(12.4f, 4f, -2f), 6.0f, mats.Plat);
-                Cube(vA, "CentralBridge", new Vector3(0f, 3.7f, 6.0f), new Vector3(18.8f, 0.6f, 4.0f), mats.Plat, true, 2f);
-                BuildPillar(vA, "Pillar_SW", -6f, -8f, ceilBottom, 1.8f, mats.Pillar, true);
-                BuildPillar(vA, "Pillar_SE", 6f, -8f, ceilBottom, 1.8f, mats.Pillar, true);
-                BuildPillar(vA, "Pillar_NW", -6f, 0f, ceilBottom, 1.8f, mats.Pillar, true);
-                BuildPillar(vA, "Pillar_NE", 6f, 0f, ceilBottom, 1.8f, mats.Pillar, true);
-                Cube(vA, "CentralDais", new Vector3(0f, 0.5f, -6.5f), new Vector3(5f, 1f, 4.5f), mats.Plat, true, 2f);
-                AddJumpPad(vA, "JumpPad_UnderW", new Vector3(-4.5f, 0f, 1.5f), 0f, new Vector3(0f, 16f, 4.5f), mats);
-                AddJumpPad(vA, "JumpPad_UnderE", new Vector3(4.5f, 0f, 1.5f), 0f, new Vector3(0f, 16f, 4.5f), mats);
-                AddHookAnchor(vA, "HookAnchor_W", new Vector3(-6f, 8.2f, 0f), ceilBottom, mats);
-                AddHookAnchor(vA, "HookAnchor_E", new Vector3(6f, 8.2f, 0f), ceilBottom, mats);
-
-                // Variant B: Çifte Köprü
-                Transform vB = Child(variantsRoot, "Variant_B");
-                Cube(vB, "Ledge_W", new Vector3(-12.4f, 1.9f, 1.0f), new Vector3(6.0f, 3.8f, 18.0f), mats.Plat, true, 2f);
-                Cube(vB, "Ledge_E", new Vector3(12.4f, 1.9f, 1.0f), new Vector3(6.0f, 3.8f, 18.0f), mats.Plat, true, 2f);
-                Cube(vB, "Bridge_S", new Vector3(0f, 3.5f, -5.0f), new Vector3(18.8f, 0.6f, 3.6f), mats.Plat, true, 2f);
-                Cube(vB, "Bridge_N", new Vector3(0f, 3.5f, 7.0f), new Vector3(18.8f, 0.6f, 3.6f), mats.Plat, true, 2f);
-                BuildRamp(vB, "Ramp_W", new Vector3(-12.4f, 0f, -14.5f), new Vector3(-12.4f, 3.8f, -8.0f), 4.5f, mats.Plat);
-                BuildRamp(vB, "Ramp_E", new Vector3(12.4f, 0f, -14.5f), new Vector3(12.4f, 3.8f, -8.0f), 4.5f, mats.Plat);
-                AddJumpPad(vB, "JumpPad_SW", new Vector3(-6.5f, 0f, -12.0f), 0f, new Vector3(0f, 15.5f, 6.0f), mats);
-                AddJumpPad(vB, "JumpPad_SE", new Vector3(6.5f, 0f, -12.0f), 0f, new Vector3(0f, 15.5f, 6.0f), mats);
-                AddJumpPad(vB, "JumpPad_NW", new Vector3(-6.5f, 0f, 12.5f), 180f, new Vector3(0f, 15.5f, 5.5f), mats);
-                AddJumpPad(vB, "JumpPad_NE", new Vector3(6.5f, 0f, 12.5f), 180f, new Vector3(0f, 15.5f, 5.5f), mats);
-                AddHookAnchor(vB, "HookAnchor_Center", new Vector3(0f, 8.2f, 1.0f), ceilBottom, mats);
-                AddHookAnchor(vB, "HookAnchor_W", new Vector3(-7.5f, 8.2f, 1.0f), ceilBottom, mats);
-                AddHookAnchor(vB, "HookAnchor_E", new Vector3(7.5f, 8.2f, 1.0f), ceilBottom, mats);
-
-                // Variant C: Katedral Haçı
-                Transform vC = Child(variantsRoot, "Variant_C");
-                Cube(vC, "Cross_NS", new Vector3(0f, 1.5f, 0f), new Vector3(6.4f, 3.0f, 16.0f), mats.Plat, true, 2f);
-                Cube(vC, "Cross_WE", new Vector3(0f, 1.5f, 0f), new Vector3(18.0f, 3.0f, 6.4f), mats.Plat, true, 2f);
-                BuildRamp(vC, "Ramp_S", new Vector3(0f, 0f, -12.2f), new Vector3(0f, 3.0f, -8.0f), 4.0f, mats.Plat);
-                BuildRamp(vC, "Ramp_N", new Vector3(0f, 0f, 12.2f), new Vector3(0f, 3.0f, 8.0f), 4.0f, mats.Plat);
-                BuildRamp(vC, "Ramp_W", new Vector3(-13.2f, 0f, 0f), new Vector3(-9.0f, 3.0f, 0f), 4.0f, mats.Plat);
-                BuildRamp(vC, "Ramp_E", new Vector3(13.2f, 0f, 0f), new Vector3(9.0f, 3.0f, 0f), 4.0f, mats.Plat);
-                AddJumpPad(vC, "JumpPad_SW", new Vector3(-11.5f, 0f, -9.5f), 45f, new Vector3(0f, 14.5f, 6.5f), mats);
-                AddJumpPad(vC, "JumpPad_SE", new Vector3(11.5f, 0f, -9.5f), -45f, new Vector3(0f, 14.5f, 6.5f), mats);
-                AddJumpPad(vC, "JumpPad_NW", new Vector3(-11.5f, 0f, 9.5f), 135f, new Vector3(0f, 14.5f, 6.5f), mats);
-                AddJumpPad(vC, "JumpPad_NE", new Vector3(11.5f, 0f, 9.5f), -135f, new Vector3(0f, 14.5f, 6.5f), mats);
-                AddHookAnchor(vC, "HookAnchor_W", new Vector3(-7f, 8.2f, 0f), ceilBottom, mats);
-                AddHookAnchor(vC, "HookAnchor_E", new Vector3(7f, 8.2f, 0f), ceilBottom, mats);
-
-                interiorVariant.Configure(new[] { vA.gameObject, vB.gameObject, vC.gameObject });
-                vB.gameObject.SetActive(false);
-                vC.gameObject.SetActive(false);
+                Seal(visual, 11, 0, mats.Trim);
+                BuildCourts(visual, interiorVariant, Court.Bridge, ceilBottom, mats);
 
                 Transform lighting = Child(visual, "Lighting");
                 AddTorch(lighting, new Vector3(-9.5f, 4.2f, -17.4f), 0f, TorchStyle.Normal, mats);
@@ -832,6 +762,8 @@ namespace RetroFPS.Editor
                 AddChandelier(lighting, new Vector3(0f, 8.2f, -7f), ceilBottom, 1.4f, 36f, 140f, TorchStyle.Normal, mats);
                 AddChandelier(lighting, new Vector3(0f, 8.2f, 7f), ceilBottom, 1.4f, 36f, 140f, TorchStyle.Normal, mats);
 
+                AddSocket(sockets, "Socket_W", new Vector3(-16, 0, 0), TowerDir.West, TowerSocketRole.SideBranch);
+                AddSocket(sockets, "Socket_E", new Vector3(16, 0, 0), TowerDir.East, TowerSocketRole.SideBranch);
                 AddSocket(sockets, "Socket_Entry", new Vector3(0f, 0f, -18f), TowerDir.South, TowerSocketRole.Entry);
                 AddSocket(sockets, "Socket_MainExit", new Vector3(0f, 0f, 18f), TowerDir.North, TowerSocketRole.MainExit);
 
@@ -840,27 +772,26 @@ namespace RetroFPS.Editor
 
                 SpawnPointDef[] spawns =
                 {
-                    new SpawnPointDef(new Vector3(-6.5f, 0.05f, -15.5f), true, false),
-                    new SpawnPointDef(new Vector3(6.5f, 0.05f, -15.5f), true, false),
-                    new SpawnPointDef(new Vector3(-6.5f, 0.05f, 15.5f), true, false),
-                    new SpawnPointDef(new Vector3(6.5f, 0.05f, 15.5f), true, false),
-                    new SpawnPointDef(new Vector3(-6.0f, 0.05f, -11.5f), true, false),
-                    new SpawnPointDef(new Vector3(6.0f, 0.05f, -11.5f), true, false),
-                    new SpawnPointDef(new Vector3(-6.0f, 0.05f, 11.5f), true, false),
-                    new SpawnPointDef(new Vector3(6.0f, 0.05f, 11.5f), true, false),
-                    new SpawnPointDef(new Vector3(-6.0f, 0.05f, -5.0f), true, false),
-                    new SpawnPointDef(new Vector3(6.0f, 0.05f, -5.0f), true, false),
-                    new SpawnPointDef(new Vector3(-6.0f, 0.05f, 5.0f), true, false),
-                    new SpawnPointDef(new Vector3(6.0f, 0.05f, 5.0f), true, false),
-                    new SpawnPointDef(new Vector3(-8.5f, 7.8f, -10f), false, true),
-                    new SpawnPointDef(new Vector3(8.5f, 7.8f, -10f), false, true),
-                    new SpawnPointDef(new Vector3(-8.5f, 7.8f, 10f), false, true),
-                    new SpawnPointDef(new Vector3(8.5f, 7.8f, 10f), false, true)
+                    new SpawnPointDef(new Vector3(-13, .05f, -14), true, false),
+                    new SpawnPointDef(new Vector3(13, .05f, -14), true, false),
+                    new SpawnPointDef(new Vector3(-13, .05f, 12), true, false),
+                    new SpawnPointDef(new Vector3(13, .05f, 12), true, false),
+                    new SpawnPointDef(new Vector3(-13, .05f, -1), true, false),
+                    new SpawnPointDef(new Vector3(13, .05f, -1), true, false),
+                    new SpawnPointDef(new Vector3(-4, .05f, 14), true, false),
+                    new SpawnPointDef(new Vector3(4, .05f, 14), true, false),
+                    new SpawnPointDef(new Vector3(-4, .05f, -14), true, false),
+                    new SpawnPointDef(new Vector3(4, .05f, -14), true, false),
+                    new SpawnPointDef(new Vector3(-11, 5, -12), false, true),
+                    new SpawnPointDef(new Vector3(11, 5, 12), false, true),
+                    new SpawnPointDef(new Vector3(0, 5, -10), false, true)
                 };
 
                 Transform gates = Child(root.transform, "Gates");
                 GameObject[] barriers =
                 {
+                    CreateBarrierGate(gates, "Gate_W", new Vector3(-15.7f, DoorHeight * .5f, 0), false, mats.Gate),
+                    CreateBarrierGate(gates, "Gate_E", new Vector3(15.7f, DoorHeight * .5f, 0), false, mats.Gate),
                     CreateBarrierGate(gates, "Gate_Entry", new Vector3(0f, DoorHeight * 0.5f, -17.7f), true, mats.Gate),
                     CreateBarrierGate(gates, "Gate_Exit", new Vector3(0f, DoorHeight * 0.5f, 17.7f), true, mats.Gate)
                 };
@@ -870,11 +801,6 @@ namespace RetroFPS.Editor
 
                 Cube(visual, "SecretPerch_W", new Vector3(-13.4f, 2.0f, 5.5f), new Vector3(4.0f, 4.0f, 4.0f), mats.Plat, true, 2f);
                 Cube(visual, "SecretPerch_E", new Vector3(13.4f, 2.0f, 5.5f), new Vector3(4.0f, 4.0f, 4.0f), mats.Plat, true, 2f);
-                Transform[] secretCaches =
-                {
-                    CreateAnchor(anchors, "SecretCacheAnchor_0", new Vector3(-13.4f, 4.0f, 5.5f)),
-                    CreateAnchor(anchors, "SecretCacheAnchor_1", new Vector3(13.4f, 4.0f, 5.5f))
-                };
 
                 ConfigureCombatArena(root, module, "Arena: Ossuary Bridge", w, h, d,
                     spawns, barriers, checkpoint, cardAltar, "WaveSet_Gauntlet_R3_Ossuary");
@@ -882,7 +808,8 @@ namespace RetroFPS.Editor
                 module.ConfigureMetadata(id, TowerModuleKind.Arena,
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
                 module.ConfigureAnchors(null, null, null, cardAltar);
-                module.ConfigureRelicAnchors(null, null, secretCaches);
+                Transform reward = CreateAnchor(anchors, "ClearReward", new Vector3(-4.5f, 0, d * .5f - 2));
+                module.ConfigureRelicAnchors(null, reward, null);
                 module.RefreshSocketsFromChildren();
 
                 return SavePrefab(root, path);
@@ -908,12 +835,10 @@ namespace RetroFPS.Editor
                 BuildShell(visual, w, h, d, mats, new[] { new WallOpening('S', 0f) });
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
 
-                BuildPillar(visual, "Pillar_NW", -4.5f, 4.5f, h - SlabThickness, 1.0f, mats.Pillar, true);
-                BuildPillar(visual, "Pillar_NE", 4.5f, 4.5f, h - SlabThickness, 1.0f, mats.Pillar, true);
-                BuildPillar(visual, "Pillar_SW", -4.5f, -4.5f, h - SlabThickness, 1.0f, mats.Pillar, true);
-                BuildPillar(visual, "Pillar_SE", 4.5f, -4.5f, h - SlabThickness, 1.0f, mats.Pillar, true);
-                Cube(visual, "SanctuaryBorder_L", new Vector3(-2.1f, 0.06f, 2f), new Vector3(0.25f, 0.12f, 4.4f), mats.Plat, false, 2f);
-                Cube(visual, "SanctuaryBorder_R", new Vector3(2.1f, 0.06f, 2f), new Vector3(0.25f, 0.12f, 4.4f), mats.Plat, false, 2f);
+                Seal(visual, 3, 2, mats.Trim);
+                Arch(visual, 3.5f, 6, 4, mats);
+                foreach (int side in new[] { -1, 1 })
+                    Deck(visual, side * 5, 1, 1.8f, 8, .8f, mats);
 
                 Transform lighting = Child(visual, "Lighting");
                 AddTorch(lighting, new Vector3(-6.4f, 2.8f, 0f), 90f, TorchStyle.Normal, mats);
@@ -955,14 +880,16 @@ namespace RetroFPS.Editor
                 BuildShell(visual, w, h, d, mats, new[] { new WallOpening('S', 0f) });
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
 
+                Arch(visual, 4.4f, 5, 3.5f, mats);
+                Seal(visual, 2, -1, mats.Trim);
                 Vector3[] plinthPositions =
                 {
-                    new Vector3(-2.4f, 0f, 0.5f),
-                    new Vector3(2.4f, 0f, 0.5f),
-                    new Vector3(0f, 0f, 2.8f)
+                    new Vector3(-3.7f, 0, -1),
+                    new Vector3(3.7f, 0, -1),
+                    new Vector3(0, 0, 1.5f)
                 };
                 AmmoType[] ammoTypes = { AmmoType.Shells, AmmoType.Bolts, AmmoType.Shells };
-                int[] ammoAmounts = { 8, 16, 6 };
+                int[] ammoAmounts = { 3, 5, 2 };
 
                 for (int i = 0; i < plinthPositions.Length; i++)
                 {
@@ -996,7 +923,7 @@ namespace RetroFPS.Editor
                 AddSocket(sockets, "Socket_Entry", new Vector3(0f, 0f, -6f), TowerDir.South, TowerSocketRole.Entry);
 
                 module.ConfigureMetadata(id, TowerModuleKind.SideArmory,
-                    new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
+                    new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 1);
                 module.ConfigureRelicAnchors(pedestalAnchor, lockedAnchor, null);
                 module.RefreshSocketsFromChildren();
 
@@ -1025,51 +952,12 @@ namespace RetroFPS.Editor
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
 
                 float ceilBottom = h - SlabThickness;
-                Transform variantsRoot = Child(visual, "Variants");
-
-                // Variant A: Dört Sütun
-                Transform vA = Child(variantsRoot, "Variant_A");
-                BuildPillar(vA, "Pillar_NW", -5f, 4.5f, ceilBottom, 1.5f, mats.Pillar, true);
-                BuildPillar(vA, "Pillar_NE", 5f, 4.5f, ceilBottom, 1.5f, mats.Pillar, true);
-                BuildPillar(vA, "Pillar_SW", -5f, -4.5f, ceilBottom, 1.5f, mats.Pillar, true);
-                BuildPillar(vA, "Pillar_SE", 5f, -4.5f, ceilBottom, 1.5f, mats.Pillar, true);
-                Cube(vA, "CentralAltarCover", new Vector3(0f, 0.45f, 0f), new Vector3(3.2f, 0.9f, 2.4f), mats.Plat, true, 2f);
-                AddJumpPad(vA, "JumpPad_SW", new Vector3(-7.5f, 0f, -5.0f), 45f, new Vector3(0f, 13.5f, 6.5f), mats);
-                AddJumpPad(vA, "JumpPad_SE", new Vector3(7.5f, 0f, -5.0f), -45f, new Vector3(0f, 13.5f, 6.5f), mats);
-                AddHookAnchor(vA, "HookAnchor_Center", new Vector3(0f, 5.5f, 0f), ceilBottom, mats);
-
-                // Variant B: Merkez Kule
-                Transform vB = Child(variantsRoot, "Variant_B");
-                Cube(vB, "CentralTower", new Vector3(0f, 1.1f, 0f), new Vector3(6f, 2.2f, 6f), mats.Plat, true, 2f);
-                BuildRamp(vB, "Ramp_S", new Vector3(0f, 0f, -6.0f), new Vector3(0f, 2.2f, -3.0f), 2.8f, mats.Plat);
-                BuildRamp(vB, "Ramp_N", new Vector3(0f, 0f, 6.0f), new Vector3(0f, 2.2f, 3.0f), 2.8f, mats.Plat);
-                AddJumpPad(vB, "JumpPad_W", new Vector3(-7.2f, 0f, 0f), 90f, new Vector3(0f, 12.5f, 6.5f), mats);
-                AddJumpPad(vB, "JumpPad_E", new Vector3(7.2f, 0f, 0f), -90f, new Vector3(0f, 12.5f, 6.5f), mats);
-                AddHookAnchor(vB, "HookAnchor_W", new Vector3(-5f, 5.6f, 0f), ceilBottom, mats);
-                AddHookAnchor(vB, "HookAnchor_E", new Vector3(5f, 5.6f, 0f), ceilBottom, mats);
-
-                // Variant C: Siper Meydanı
-                Transform vC = Child(variantsRoot, "Variant_C");
-                GameObject bSW = Cube(vC, "Bunker_SW", new Vector3(-4.2f, 0.7f, -3.2f), new Vector3(4.4f, 1.4f, 0.9f), mats.Plat, true, 2f);
-                bSW.transform.localRotation = Quaternion.Euler(0f, 25f, 0f);
-                GameObject bSE = Cube(vC, "Bunker_SE", new Vector3(4.2f, 0.7f, -3.2f), new Vector3(4.4f, 1.4f, 0.9f), mats.Plat, true, 2f);
-                bSE.transform.localRotation = Quaternion.Euler(0f, -25f, 0f);
-                GameObject bNW = Cube(vC, "Bunker_NW", new Vector3(-4.2f, 0.7f, 3.2f), new Vector3(4.4f, 1.4f, 0.9f), mats.Plat, true, 2f);
-                bNW.transform.localRotation = Quaternion.Euler(0f, -25f, 0f);
-                GameObject bNE = Cube(vC, "Bunker_NE", new Vector3(4.2f, 0.7f, 3.2f), new Vector3(4.4f, 1.4f, 0.9f), mats.Plat, true, 2f);
-                bNE.transform.localRotation = Quaternion.Euler(0f, 25f, 0f);
-                Cube(vC, "CenterPlinth", new Vector3(0f, 0.45f, 0f), new Vector3(1.8f, 0.9f, 1.8f), mats.Plat, true, 2f);
-                AddJumpPad(vC, "JumpPad_CornerSW", new Vector3(-7.8f, 0f, -7.8f), 45f, new Vector3(0f, 13.5f, 7f), mats);
-                AddJumpPad(vC, "JumpPad_CornerSE", new Vector3(7.8f, 0f, -7.8f), -45f, new Vector3(0f, 13.5f, 7f), mats);
-                AddHookAnchor(vC, "HookAnchor_Center", new Vector3(0f, 5.6f, 0f), ceilBottom, mats);
-
-                interiorVariant.Configure(new[] { vA.gameObject, vB.gameObject, vC.gameObject });
-                vB.gameObject.SetActive(false);
-                vC.gameObject.SetActive(false);
+                Seal(visual, 6, 0, mats.Trim);
+                BuildCourts(visual, interiorVariant, Court.Trial, ceilBottom, mats);
 
                 Transform lighting = Child(visual, "Lighting");
-                AddTorch(lighting, new Vector3(-6.5f, 3.2f, -10.4f), 0f, TorchStyle.Normal, mats);
-                AddTorch(lighting, new Vector3(6.5f, 3.2f, -10.4f), 0f, TorchStyle.Normal, mats);
+                AddTorch(lighting, new Vector3(-6.5f, 3.2f, -10.4f), 0f, TorchStyle.BossCorridor, mats);
+                AddTorch(lighting, new Vector3(6.5f, 3.2f, -10.4f), 0f, TorchStyle.BossCorridor, mats);
                 AddTorch(lighting, new Vector3(-6.5f, 3.2f, 10.4f), 180f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(6.5f, 3.2f, 10.4f), 180f, TorchStyle.Normal, mats);
                 AddTorch(lighting, new Vector3(-10.4f, 3.2f, -4.5f), 90f, TorchStyle.Normal, mats);
@@ -1081,22 +969,41 @@ namespace RetroFPS.Editor
 
                 AddSocket(sockets, "Socket_Entry", new Vector3(0f, 0f, -11f), TowerDir.South, TowerSocketRole.Entry);
 
+                Transform approach = CreateAnchor(root.transform, "TrialWarning", new Vector3(0, 2.5f, -12.5f));
+                var warning = approach.gameObject.AddComponent<BoxCollider>();
+                warning.isTrigger = true;
+                warning.size = new Vector3(6, 5, 5);
+                approach.gameObject.AddComponent<TowerBranchSignal>();
+                // The director places this sign at the first doorway of the branch.
+                Transform sign = CreateAnchor(visual, "TrialSign", new Vector3(0, 0, -12));
+                for (int i = 0; i < 4; i++)
+                {
+                    var rotation = Quaternion.Euler(0, 0, 45 + i * 90);
+                    Cube(sign, "KeyBow", new Vector3(0, 4.35f, 0) + rotation * Vector3.up * .32f,
+                        new Vector3(.66f, .12f, .08f), mats.Flame, false, 2).transform.localRotation = rotation;
+                }
+                Cube(sign, "KeyShaft", new Vector3(0, 3.49f, 0), new Vector3(.13f, 1, .08f), mats.Flame, false, 2);
+                Cube(sign, "KeyTooth", new Vector3(.15f, 3.05f, 0), new Vector3(.4f, .13f, .08f), mats.Flame, false, 2);
+                Cube(sign, "Chain", new Vector3(0, 4.92f, 0), new Vector3(.09f, .35f, .09f), mats.Iron, false, 2);
+
                 Transform cardAltar = Child(anchors, "CardAltarAnchor");
                 cardAltar.localPosition = new Vector3(0f, 0f, 8.0f);
 
                 SpawnPointDef[] spawns =
                 {
-                    new SpawnPointDef(new Vector3(-8.5f, 0.05f, -8.2f), true, false),
-                    new SpawnPointDef(new Vector3(8.5f, 0.05f, -8.2f), true, false),
-                    new SpawnPointDef(new Vector3(-8.5f, 0.05f, 0f), true, false),
-                    new SpawnPointDef(new Vector3(8.5f, 0.05f, 0f), true, false),
-                    new SpawnPointDef(new Vector3(-8.5f, 0.05f, 8.2f), true, false),
-                    new SpawnPointDef(new Vector3(8.5f, 0.05f, 8.2f), true, false),
-                    new SpawnPointDef(new Vector3(-3.8f, 0.05f, 8.5f), true, false),
-                    new SpawnPointDef(new Vector3(3.8f, 0.05f, 8.5f), true, false),
-                    new SpawnPointDef(new Vector3(-7.5f, 4.8f, 4.5f), false, true),
-                    new SpawnPointDef(new Vector3(7.5f, 4.8f, 4.5f), false, true),
-                    new SpawnPointDef(new Vector3(0f, 4.8f, -6.5f), false, true)
+                    new SpawnPointDef(new Vector3(-8, .05f, -8), true, false),
+                    new SpawnPointDef(new Vector3(8, .05f, -8), true, false),
+                    new SpawnPointDef(new Vector3(-8, .05f, 6), true, false),
+                    new SpawnPointDef(new Vector3(8, .05f, 6), true, false),
+                    new SpawnPointDef(new Vector3(-8, .05f, -1), true, false),
+                    new SpawnPointDef(new Vector3(8, .05f, -1), true, false),
+                    new SpawnPointDef(new Vector3(-4, .05f, 8), true, false),
+                    new SpawnPointDef(new Vector3(4, .05f, 8), true, false),
+                    new SpawnPointDef(new Vector3(-4, .05f, -8), true, false),
+                    new SpawnPointDef(new Vector3(4, .05f, -8), true, false),
+                    new SpawnPointDef(new Vector3(-6, 5, -6), false, true),
+                    new SpawnPointDef(new Vector3(6, 5, 6), false, true),
+                    new SpawnPointDef(new Vector3(3, 5, -4), false, true)
                 };
 
                 Transform gates = Child(root.transform, "Gates");
@@ -1114,6 +1021,8 @@ namespace RetroFPS.Editor
                 module.ConfigureMetadata(id, TowerModuleKind.SideBonusArena,
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 1);
                 module.ConfigureAnchors(null, null, null, cardAltar);
+                Transform reward = CreateAnchor(anchors, "ClearReward", new Vector3(0, .8f, -6.5f));
+                module.ConfigureRelicAnchors(null, reward, null);
                 module.RefreshSocketsFromChildren();
 
                 return SavePrefab(root, path);
@@ -1144,13 +1053,9 @@ namespace RetroFPS.Editor
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
                 BuildDoorFrame(visual, 'N', 0f, 0f, w, d, mats.Trim);
 
-                // Grand ceremonial pilasters.
-                for (int i = -1; i <= 1; i++)
-                {
-                    float z = i * 5.2f;
-                    Cube(visual, "Pilaster_W_" + i, new Vector3(-4.15f, (h - SlabThickness) * 0.5f, z), new Vector3(0.5f, h - SlabThickness, 0.7f), mats.Pillar, true, 2f);
-                    Cube(visual, "Pilaster_E_" + i, new Vector3(4.15f, (h - SlabThickness) * 0.5f, z), new Vector3(0.5f, h - SlabThickness, 0.7f), mats.Pillar, true, 2f);
-                }
+                for (int i = 0; i < 4; i++)
+                    Arch(visual, 4 - i * .25f, 6, -7.5f + i * 5, mats);
+                Cube(visual, "Procession", new Vector3(0, 0, 0), new Vector3(4, .02f, 18), mats.BossFloor, false, 4);
 
                 Transform lighting = Child(visual, "Lighting");
                 AddTorch(lighting, new Vector3(-4.4f, 3.0f, -6f), 90f, TorchStyle.BossCorridor, mats);
@@ -1192,9 +1097,17 @@ namespace RetroFPS.Editor
                 BuildShell(visual, w, h, d, bossMats, new[] { new WallOpening('S', 0f) });
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
 
-                // Two-tier altar dais + 6 massive gothic pillars.
-                Cube(visual, "Dais_Tier1", new Vector3(0f, 0.2f, 10f), new Vector3(24f, 0.4f, 16f), mats.Plat, true, 2f);
-                Cube(visual, "Dais_Tier2", new Vector3(0f, 0.6f, 12f), new Vector3(16f, 0.4f, 12f), mats.Plat, true, 2f);
+                Seal(visual, 11, 0, mats.Trim);
+                Deck(visual, 0, 12, 16, 10, .8f, mats);
+                BuildRamp(visual, "Tribunal", new Vector3(0, 0, 3), new Vector3(0, .8f, 7), 16, mats.Plat);
+                Arch(visual, 10, 15, 20, mats);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    BuildRamp(visual, "Flank", new Vector3(side * 12, 0, 12), new Vector3(side * 8, .8f, 12), 10, mats.Plat);
+                    Pier(visual, side * 9, -7, 5, mats);
+                    AddJumpPad(visual, "Escape", new Vector3(side * 14, 0, -3), -45 * side, new Vector3(0, 14, 13), mats);
+                    AddHookAnchor(visual, "Scales", new Vector3(side * 10, 9, 4), h - SlabThickness, mats);
+                }
 
                 Transform lighting = Child(visual, "Lighting");
                 for (int i = 0; i < 3; i++)
@@ -1300,6 +1213,46 @@ namespace RetroFPS.Editor
                     new Bounds(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d)), 1f, 0);
                 module.RefreshSocketsFromChildren();
 
+                return SavePrefab(root, path);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static GameObject BuildSecretVault(bool overwrite, Scene preview, in TowerMaterials mats)
+        {
+            const string id = "Side_EmberVault";
+            const string path = PrefabRoot + "/SideRooms/" + id + ".prefab";
+            if (!overwrite && TryLoadExisting(path, out GameObject existing)) return existing;
+            GameObject root = CreateRoot(id, preview);
+            try
+            {
+                var module = root.AddComponent<TowerModule>();
+                Transform visual = Child(root.transform, "Visual");
+                BuildShell(visual, 9, 6, 9, mats, new[] { new WallOpening('S', 0) });
+                AddSocket(Child(root.transform, "Sockets"), "Socket_Entry", new Vector3(0, 0, -4.5f),
+                    TowerDir.South, TowerSocketRole.Entry);
+                GameObject seal = Cube(visual, "FracturedStone", new Vector3(0, 2.5f, -4.2f),
+                    new Vector3(DoorWidth, DoorHeight, WallThickness), mats.Wall, true, 4);
+                // Narrow fissures trace a broken seam on the outward face.
+                Vector2[] seam = { new(-.46f, 1.65f), new(.08f, .8f), new(-.2f, .27f),
+                    new(.4f, -.32f), new(.13f, -.9f), new(.42f, -1.65f) };
+                for (int i = 1; i < seam.Length; i++)
+                {
+                    Vector2 dir = seam[i] - seam[i - 1];
+                    Vector2 mid = (seam[i] + seam[i - 1]) * .5f;
+                    Cube(seal.transform, "Fissure", new Vector3(mid.x, mid.y, -.307f),
+                        new Vector3(.045f, dir.magnitude + .025f, .018f), mats.Flame, false, 2)
+                        .transform.localRotation = Quaternion.Euler(0, 0, Vector2.SignedAngle(Vector2.up, dir));
+                }
+                Seal(visual, 2, 1, mats.Trim);
+                Arch(visual, 3.2f, 5, 2.8f, mats);
+                AddTorch(visual, new Vector3(0, 2.5f, 3.9f), 180, TorchStyle.Normal, mats);
+                Transform reward = CreateAnchor(Child(root.transform, "Anchors"), "HiddenChest", new Vector3(0, 0, 1));
+                seal.AddComponent<BladeSecretWall>().Configure(reward.gameObject);
+                module.ConfigureMetadata(id, TowerModuleKind.SideSecret,
+                    new Bounds(new Vector3(0, 3, 0), new Vector3(9, 6, 9)), 1, 1);
+                module.ConfigureRelicAnchors(null, reward, null);
+                module.RefreshSocketsFromChildren();
                 return SavePrefab(root, path);
             }
             finally { Object.DestroyImmediate(root); }
@@ -1441,6 +1394,150 @@ namespace RetroFPS.Editor
         }
 
         // ───────────────────────────── SHELL & GEOMETRY HELPERS ─────────────────────────────
+
+        // Stone ribs and thin inlays are visual only. Keep the collision profile smooth.
+        private static void Arch(Transform parent, float halfSpan, float top, float z, TowerMaterials m)
+        {
+            float rise = Mathf.Min(halfSpan * .52f, top * .34f);
+            float spring = top - rise;
+            foreach (int side in new[] { -1, 1 })
+            {
+                float x = side * halfSpan;
+                Cube(parent, "Buttress", new Vector3(x, spring / 2, z), new Vector3(.8f, spring, .9f), m.Pillar, true, 2);
+                Cube(parent, "Capital", new Vector3(x, spring, z), new Vector3(1.05f, .5f, 1.1f), m.Trim, false, 2);
+                float length = Mathf.Sqrt(halfSpan * halfSpan + rise * rise);
+                Cube(parent, "Vault", new Vector3(x / 2, spring + rise / 2, z),
+                    new Vector3(length, .55f, .8f), m.Plat, false, 2).transform.localRotation =
+                    Quaternion.Euler(0, 0, -side * Mathf.Atan2(rise, halfSpan) * Mathf.Rad2Deg);
+                Cube(parent, "Votive", new Vector3(x, spring * .62f, z - .46f),
+                    new Vector3(.12f, spring * .48f, .04f), m.Flame, false, 2);
+            }
+            Cube(parent, "Keystone", new Vector3(0, top, z), new Vector3(.8f, .8f, 1), m.Trim, false, 2);
+        }
+
+        private static void Seal(Transform parent, float radius, float z, Material material)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Quaternion turn = Quaternion.Euler(0, 45 * i, 0);
+                Cube(parent, "Octagon", Vector3.forward * z + turn * new Vector3(0, .008f, radius),
+                    new Vector3(radius * .829f, .016f, .2f), material, false, 2).transform.localRotation = turn;
+            }
+        }
+
+        private static void Deck(Transform parent, float x, float z, float w, float d, float y, TowerMaterials m)
+        {
+            Cube(parent, "Bastion", new Vector3(x, y / 2, z), new Vector3(w, y, d), m.Plat, true, 2);
+            Cube(parent, "Cornice", new Vector3(x, y - .18f, z), new Vector3(w + .08f, .24f, d + .08f), m.Trim, false, 2);
+        }
+
+        private static void Pier(Transform parent, float x, float z, float height, TowerMaterials m)
+        {
+            BuildPillar(parent, "Obelisk", x, z, height, 2, m.Pillar, true);
+            Cube(parent, "Crown", new Vector3(x, height - .35f, z), new Vector3(2.4f, .6f, 2.4f), m.Trim, false, 2);
+            Cube(parent, "Ember", new Vector3(x, height - .75f, z), new Vector3(2.04f, .12f, 2.04f), m.Flame, false, 2);
+        }
+
+        private enum Court { Pit, Balcony, Bridge, Trial }
+
+        private static void BuildCourts(Transform visual, TowerInteriorVariant selector, Court court,
+            float ceiling, TowerMaterials m)
+        {
+            if (court != Court.Trial)
+            {
+                float exit = court == Court.Pit ? 14 : court == Court.Balcony ? 16 : 18;
+                foreach (int side in new[] { -1, 1 })
+                    Cube(visual, "Ascent", new Vector3(.55f * side, 6, exit - .68f),
+                        new Vector3(1.6f, .15f, .12f), m.Flame, false, 2)
+                        .transform.localRotation = Quaternion.Euler(0, 0, -side * 45);
+            }
+            Transform variants = Child(visual, "Variants");
+            var layouts = new GameObject[3];
+            for (int i = 0; i < layouts.Length; i++)
+            {
+                Transform v = Child(variants, "Variant_" + (char)('A' + i));
+                layouts[i] = v.gameObject;
+                layouts[i].SetActive(i == 0);
+                foreach (int s in new[] { -1, 1 })
+                {
+                    switch (court)
+                    {
+                        case Court.Pit:
+                            // Orbit the altar, cut through the paired pylons or surf the saddle.
+                            if (i == 0)
+                            {
+                                Pier(v, 5 * s, 4 * s, ceiling, m);
+                                Deck(v, -5 * s, 4 * s, 3, 3, 1, m);
+                            }
+                            else if (i == 1)
+                            {
+                                Deck(v, 4 * s, 0, 3, 7, 2.2f, m);
+                                BuildRamp(v, "Bank", new Vector3(4 * s, 0, -8 * s), new Vector3(4 * s, 2.2f, -3.5f * s), 3, m.Plat);
+                            }
+                            else
+                            {
+                                BuildRamp(v, "Saddle", new Vector3(0, 0, 7 * s), new Vector3(0, 2, 2 * s), 6, m.Plat);
+                                Pier(v, 7 * s, 0, 4, m);
+                            }
+                            AddJumpPad(v, "Sling", new Vector3(9 * s, 0, -6), -42 * s, new Vector3(0, 14, 11), m);
+                            AddHookAnchor(v, "Pivot", new Vector3(0, 6, 4 * s), ceiling, m);
+                            break;
+
+                        case Court.Balcony:
+                            // Counter-running galleries, a single long grandstand, or staggered wings.
+                            float z = i == 2 ? s * 4 : 0;
+                            if (i == 1 && s < 0)
+                            {
+                                Pier(v, -5, -4, ceiling, m);
+                                Pier(v, -5, 4, ceiling, m);
+                            }
+                            else
+                            {
+                                float extent = i == 1 ? 6 : 3;
+                                Deck(v, 6 * s, z, 4, extent * 2, 3, m);
+                                float edge = z - s * extent;
+                                BuildRamp(v, "Gallery", new Vector3(6 * s, 0, edge - 6 * s),
+                                    new Vector3(6 * s, 3, edge), 4, m.Plat);
+                                if (i == 1)
+                                    BuildRamp(v, "Return", new Vector3(6, 0, 12), new Vector3(6, 3, 6), 4, m.Plat);
+                            }
+                            AddJumpPad(v, "Vault", new Vector3(11 * s, 0, 5), -90 * s - 25 * s, new Vector3(0, 15, 7), m);
+                            AddHookAnchor(v, "Trapeze", new Vector3(5 * s, 7, z), ceiling, m);
+                            break;
+
+                        case Court.Bridge:
+                            // Clear the lower lane beneath the span. Both ends have walkable approaches.
+                            float offset = i == 0 ? 0 : i == 1 ? 4 : -4;
+                            float bank = i == 2 ? -s : s;
+                            Deck(v, 7 * s, offset, 4, 5, 4, m);
+                            BuildRamp(v, "Causeway", new Vector3(7 * s, 0, offset - 10 * bank),
+                                new Vector3(7 * s, 4, offset - 2.5f * bank), 4, m.Plat);
+                            if (i != 0) Pier(v, 3 * s, -offset, 5, m);
+                            AddJumpPad(v, "Leap", new Vector3(12 * s, 0, -4), -s * (i == 2 ? 90 : 42), new Vector3(0, 16, 10), m);
+                            AddHookAnchor(v, "Crossing", new Vector3(4 * s, 8, offset), ceiling, m);
+                            break;
+
+                        case Court.Trial:
+                            if (i == 0) Pier(v, 3 * s, 2 * s, 4, m);
+                            if (i == 1) Deck(v, 4 * s, 0, 2, 6, 1.15f, m);
+                            if (i == 2) Pier(v, 0, 4 * s, ceiling, m);
+                            AddJumpPad(v, "Ricochet", new Vector3(7 * s, 0, -3 * s), -90 * s + 24, new Vector3(0, 13, 11), m);
+                            AddHookAnchor(v, "Pivot", new Vector3(4 * s, 5.8f, 2 * s), ceiling, m);
+                            break;
+                    }
+                }
+                if (court == Court.Pit && i == 2) Deck(v, 0, 0, 6, 4, 2, m);
+                if (court == Court.Bridge)
+                {
+                    float z = i == 0 ? 0 : i == 1 ? 4 : -4;
+                    Cube(v, "Span", new Vector3(0, 3.7f, z), new Vector3(10, .6f, 5), m.Plat, true, 2);
+                    foreach (int side in new[] { -1, 1 })
+                        Cube(v, "EmberSeam", new Vector3(0, 3.8f, z + side * 2.5f), new Vector3(10, .09f, .05f), m.Flame, false, 2);
+                }
+            }
+            selector.Configure(layouts);
+        }
+
 
         private static void BuildShell(Transform visual, float width, float height, float depth,
             in TowerMaterials mats, WallOpening[] openings)
@@ -1958,7 +2055,7 @@ namespace RetroFPS.Editor
             TowerModule[] entrances, TowerModule[] flatTransitions, TowerModule[] climbTransitions,
             TowerModule[] arenas, TowerModule[] sideShrines, TowerModule[] sideArmories,
             TowerModule[] sideBonusArenas, TowerModule[] bossTransitions, TowerModule[] bossArenas,
-            TowerModule[] wallCaps)
+            TowerModule[] wallCaps, TowerModule[] secrets)
         {
             EnsureFolder("Assets/_Project/Data/Tower");
             TowerModuleCatalog catalog = AssetDatabase.LoadAssetAtPath<TowerModuleCatalog>(CatalogPath);
@@ -1972,7 +2069,7 @@ namespace RetroFPS.Editor
             if (created || overwrite)
             {
                 catalog.ConfigurePools(entrances, flatTransitions, climbTransitions, arenas,
-                    sideShrines, sideArmories, sideBonusArenas, bossTransitions, bossArenas, wallCaps);
+                    sideShrines, sideArmories, sideBonusArenas, bossTransitions, bossArenas, wallCaps, secrets);
                 EditorUtility.SetDirty(catalog);
                 AssetDatabase.SaveAssetIfDirty(catalog);
             }

@@ -1,51 +1,93 @@
 using RetroFPS.Combat;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace RetroFPS.Run.Relics
 {
-    /// <summary>Releases three alerted elites immediately alongside the reward.</summary>
+    /// <summary>The last guardian's death unlocks the one-shot reward.</summary>
     public sealed class CursedReliquaryInteractable : ReliquaryInteraction
     {
         [SerializeField] private GameObject ghoulPrefab;
         [SerializeField] private GameObject flyingEyePrefab;
+        private readonly IEncounterEnemy[] _guardians = new IEncounterEnemy[3];
+        private EncounterSpawnPoint[] _points;
+        private RunState _trial;
+
+        private void Awake()
+        {
+            WaveSpawnDirector director = GetComponentInParent<WaveSpawnDirector>();
+            if (director != null) _points = director.PeekRoomSpawnPoints();
+        }
 
         protected override string Prompt(RunState run) => "hud.prompt.cursed_open";
 
         protected override void Interact(RunState run, Transform player)
         {
-            Open(run, 30);
-            Spawn(ghoulPrefab, transform.right * 2.5f, player, false);
-            Spawn(ghoulPrefab, -transform.right * 2.5f, player, false);
-            Spawn(flyingEyePrefab, transform.forward * 2f + Vector3.up * 2.5f, player, true);
+            if (_trial != null || _points == null || ghoulPrefab == null || flyingEyePrefab == null) return;
+            EncounterSpawnPoint left = PickPoint(player.position, false, null);
+            EncounterSpawnPoint right = PickPoint(player.position, false, left);
+            EncounterSpawnPoint air = PickPoint(player.position, true, null);
+            if (left == null || right == null || air == null) return;
+
+            _trial = run;
+            enabled = false;
+            Spawn(0, ghoulPrefab, left.Position, player);
+            Spawn(1, ghoulPrefab, right.Position, player);
+            Spawn(2, flyingEyePrefab, air.Position, player);
         }
 
-        private void Spawn(GameObject prefab, Vector3 offset, Transform player, bool isFlying)
+        // Use the room's authored positions, not offsets that can land inside adjacent rooms.
+        private EncounterSpawnPoint PickPoint(Vector3 player, bool air, EncounterSpawnPoint first)
         {
-            if (prefab == null) return;
-            Vector3 desired = transform.position + offset;
-            Vector3 point = ResolveSafeSpawnPoint(desired, player, isFlying);
+            EncounterSpawnPoint best = null;
+            float bestScore = float.PositiveInfinity;
+            foreach (var point in _points)
+            {
+                if (point == null || (air ? !point.AllowAirEnemies : !point.AllowGroundEnemies)) continue;
+                float distance = (point.Position - player).sqrMagnitude;
+                if (distance < 16 || !point.IsClearOfStaticGeometry(GameLayers.GroundMask)) continue;
+                if (first != null)
+                {
+                    float spacing = (point.Position - first.Position).sqrMagnitude;
+                    if (spacing < 16) continue;
+                    distance -= spacing * .25f;
+                }
+                if (distance >= bestScore) continue;
+                bestScore = distance;
+                best = point;
+            }
+            return best;
+        }
+
+        private void Spawn(int index, GameObject prefab, Vector3 point, Transform player)
+        {
             GameObject enemy = Instantiate(prefab, point, transform.rotation, transform.parent);
             enemy.SetActive(true);
-            if (enemy.TryGetComponent(out IEncounterEnemy encounter)) encounter.OnSpawnFromDirector(point, transform.rotation);
+            var encounter = enemy.GetComponent<IEncounterEnemy>();
+            _guardians[index] = encounter;
+            encounter.OnSpawnFromDirector(point, transform.rotation);
+            encounter.OnEnemyDeath += GuardianDefeated;
             if (enemy.TryGetComponent(out IEliteScalable elite)) elite.ApplyEliteScaling(1.3f, 1.15f, 1.5f);
             if (enemy.TryGetComponent(out IAlertableEnemy alert)) alert.ReceiveAlert(player);
             CombatVFXManager vfx = CombatVFXManager.Instance;
             if (vfx != null) vfx.SpawnOccultEnergyBurst(point, false);
         }
 
-        private Vector3 ResolveSafeSpawnPoint(Vector3 desired, Transform player, bool isFlying)
+        private void GuardianDefeated(IEncounterEnemy enemy)
         {
-            Vector3 query = isFlying ? new Vector3(desired.x, transform.position.y, desired.z) : desired;
-            if (NavMesh.SamplePosition(query, out NavMeshHit hit, 4.0f, NavMesh.AllAreas))
-                return isFlying ? hit.position + Vector3.up * 2.2f : hit.position;
-            if (player != null)
-            {
-                Vector3 fallback = Vector3.Lerp(transform.position, player.position, 0.45f);
-                if (NavMesh.SamplePosition(fallback, out hit, 4.0f, NavMesh.AllAreas))
-                    return isFlying ? hit.position + Vector3.up * 2.2f : hit.position;
-            }
-            return desired;
+            int index = System.Array.IndexOf(_guardians, enemy);
+            if (index < 0) return;
+            enemy.OnEnemyDeath -= GuardianDefeated;
+            _guardians[index] = null;
+            foreach (var remaining in _guardians)
+                if (remaining != null) return;
+            if (_trial != null && _trial == RunEvents.CurrentRun && _trial.Phase == RunPhase.Tower)
+                Open(_trial, 14);
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var enemy in _guardians)
+                if (enemy != null) enemy.OnEnemyDeath -= GuardianDefeated;
         }
     }
 }

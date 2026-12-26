@@ -21,6 +21,9 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private GameObject deathLayer;
         [SerializeField] private CanvasGroup cardGroup, gameplayGroup;
         [SerializeField] private TMP_Text statsText;
+        [SerializeField] private TMP_Text[] statLabels;
+        [SerializeField] private TMP_Text[] statValues;
+        [SerializeField] private TMP_Text cardsLabel, cardsValue;
         [SerializeField] private UnityEngine.UI.Button restartButton;
         [SerializeField] private TMP_Text buttonLabel;
         [SerializeField] private UnityEngine.UI.Image focusSeal, focusUnderline;
@@ -32,6 +35,7 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private AltarPanelView altarPanel;
         private readonly TrueDeathGate gate = new TrueDeathGate();
         private readonly MenuTween fade = new MenuTween();
+        private readonly RunSummaryRow[] rowBuffer = new RunSummaryRow[RunSummaryModel.TotalRowCount];
         private BaseEventData focusEvent;
         private Vector2 labelPosition;
         private RunSummary summary;
@@ -129,7 +133,7 @@ namespace RetroFPS.UI.HUD
             RefreshShardsText(language);
             if (altarButton != null)
             {
-                altarButton.gameObject.SetActive(true);
+                altarButton.gameObject.SetActive(false);
                 altarButton.interactable = false;
             }
             fade.Start(reduceMotion || config == null ? 0f : config.DeathFadeMs * 0.001f);
@@ -149,9 +153,52 @@ namespace RetroFPS.UI.HUD
 
         private void RefreshStatsText(LanguageSetting language)
         {
-            if (statsText == null) return;
-            if (!hasSummary) { statsText.text = string.Empty; return; }
-            statsText.text = RunSummaryModel.FormatBlock(in summary, strings, language);
+            if (statsText != null)
+                statsText.text = hasSummary ? RunSummaryModel.FormatBlock(in summary, strings, language) : string.Empty;
+
+            if (statLabels == null && statValues == null && cardsLabel == null && cardsValue == null) return;
+            if (!hasSummary)
+            {
+                ClearStructuredRows();
+                return;
+            }
+
+            RunSummaryModel.BuildRows(in summary, strings, language, rowBuffer);
+            if (statLabels != null)
+            {
+                for (int i = 0; i < statLabels.Length; i++)
+                {
+                    if (statLabels[i] == null) continue;
+                    bool visible = i < RunSummaryModel.StatRowCount;
+                    statLabels[i].gameObject.SetActive(visible);
+                    statLabels[i].text = visible ? rowBuffer[i].Label : string.Empty;
+                }
+            }
+            if (statValues != null)
+            {
+                for (int i = 0; i < statValues.Length; i++)
+                {
+                    if (statValues[i] == null) continue;
+                    bool visible = i < RunSummaryModel.StatRowCount;
+                    statValues[i].gameObject.SetActive(visible);
+                    statValues[i].text = visible ? rowBuffer[i].Value : string.Empty;
+                }
+            }
+            RunSummaryRow cardsRow = rowBuffer[RunSummaryModel.CardsRowIndex];
+            if (cardsLabel != null) cardsLabel.text = cardsRow.Label;
+            if (cardsValue != null) cardsValue.text = cardsRow.Value;
+        }
+
+        private void ClearStructuredRows()
+        {
+            if (statLabels != null)
+                for (int i = 0; i < statLabels.Length; i++)
+                    if (statLabels[i] != null) statLabels[i].text = string.Empty;
+            if (statValues != null)
+                for (int i = 0; i < statValues.Length; i++)
+                    if (statValues[i] != null) statValues[i].text = string.Empty;
+            if (cardsLabel != null) cardsLabel.text = string.Empty;
+            if (cardsValue != null) cardsValue.text = string.Empty;
         }
 
         private void RefreshShardsText(LanguageSetting language)
@@ -186,9 +233,10 @@ namespace RetroFPS.UI.HUD
             deathLayer.SetActive(true); restartButton.interactable = gate.CanConfirm(Time.unscaledTimeAsDouble);
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             needsFocus = !gate.Confirmed;
+            bool hasSkinButtons = theme != null && theme.Skin != null && theme.Skin.ButtonPrimaryIdle != null;
             if (buttonLabel != null && theme != null) buttonLabel.color = theme.MenuTheme.Focus;
-            if (focusSeal != null && theme != null) focusSeal.sprite = gate.Confirmed ? theme.DeathSealPressed : theme.DeathSeal;
-            if (focusUnderline != null) focusUnderline.enabled = true;
+            if (!hasSkinButtons && focusSeal != null && theme != null) focusSeal.sprite = gate.Confirmed ? theme.DeathSealPressed : theme.DeathSeal;
+            if (focusUnderline != null) focusUnderline.enabled = !hasSkinButtons;
             UpdateFocusVisuals(false);
             Focus();
         }
@@ -200,7 +248,11 @@ namespace RetroFPS.UI.HUD
             // Button.OnSubmit checks this immediately after onClick and skips its built-in coroutine.
             restartButton.interactable = false;
             if (altarButton != null) altarButton.interactable = false;
-            if (focusSeal != null && theme != null) focusSeal.sprite = theme.DeathSealPressed;
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
+            if (skin != null && skin.ButtonPrimaryPressed != null && restartButton.targetGraphic is UnityEngine.UI.Image restartImg)
+                restartImg.sprite = skin.ButtonPrimaryPressed;
+            else if (focusSeal != null && theme != null)
+                focusSeal.sprite = theme.DeathSealPressed;
             if (!reduceMotion && buttonLabel != null && theme != null)
             {
                 Vector2 position = labelPosition; position.y -= theme.MenuTheme.PressedOffset;
@@ -275,10 +327,37 @@ namespace RetroFPS.UI.HUD
 
         private void UpdateFocusVisuals(bool altarFocused)
         {
-            if (focusSeal != null) focusSeal.enabled = !altarFocused;
-            if (focusUnderline != null) focusUnderline.enabled = !altarFocused;
-            if (altarFocusSeal != null) altarFocusSeal.enabled = altarFocused;
-            if (altarFocusUnderline != null) altarFocusUnderline.enabled = altarFocused;
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
+            bool hasSkinButtons = skin != null && skin.ButtonPrimaryIdle != null;
+            if (hasSkinButtons)
+            {
+                if (focusSeal != null) focusSeal.enabled = false;
+                if (focusUnderline != null) focusUnderline.enabled = false;
+                if (altarFocusSeal != null) altarFocusSeal.enabled = false;
+                if (altarFocusUnderline != null) altarFocusUnderline.enabled = false;
+
+                if (restartButton != null && restartButton.targetGraphic is UnityEngine.UI.Image restartImg)
+                {
+                    Sprite target = !altarFocused && skin.ButtonPrimaryHover != null
+                        ? skin.ButtonPrimaryHover
+                        : skin.ButtonPrimaryIdle;
+                    if (target != null) restartImg.sprite = target;
+                }
+                if (altarButton != null && altarButton.targetGraphic is UnityEngine.UI.Image altarImg)
+                {
+                    Sprite idle = skin.ButtonSecondaryIdle != null ? skin.ButtonSecondaryIdle : skin.ButtonPrimaryIdle;
+                    Sprite hover = skin.ButtonSecondaryHover != null ? skin.ButtonSecondaryHover : skin.ButtonPrimaryHover;
+                    Sprite target = altarFocused && hover != null ? hover : idle;
+                    if (target != null) altarImg.sprite = target;
+                }
+            }
+            else
+            {
+                if (focusSeal != null) focusSeal.enabled = !altarFocused;
+                if (focusUnderline != null) focusUnderline.enabled = !altarFocused;
+                if (altarFocusSeal != null) altarFocusSeal.enabled = altarFocused;
+                if (altarFocusUnderline != null) altarFocusUnderline.enabled = altarFocused;
+            }
             if (theme != null)
             {
                 if (buttonLabel != null) buttonLabel.color = altarFocused ? theme.MenuTheme.Text : theme.MenuTheme.Focus;

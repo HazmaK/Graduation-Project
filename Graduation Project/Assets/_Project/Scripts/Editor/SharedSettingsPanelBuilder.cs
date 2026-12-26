@@ -261,7 +261,8 @@ namespace RetroFPS.Editor
                 tabLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 tabLabel.overflowMode = TextOverflowModes.Overflow;
                 tabLabel.raycastTarget = false;
-                tabLabel.color = t == 0 ? theme.GoldAccent : theme.TextDim;
+                Color activeTabLabelColor = tabActive != null ? (Color)new Color32(26, 16, 13, 255) : theme.GoldAccent;
+                tabLabel.color = t == 0 ? activeTabLabelColor : theme.Text;
                 tabLabel.fontStyle = t == 0 ? FontStyles.Bold : FontStyles.Normal;
                 Localize(tabLabel, tabKeys[t]);
 
@@ -284,7 +285,8 @@ namespace RetroFPS.Editor
 
             var order = Ordered(root.transform);
             int[] rowTabs = { 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2 };
-            float[] centers = { 204f, 282f, 204f, 282f, 360f, 438f, 360f, 204f, 282f, 360f, 438f, 516f, 594f, 716f };
+            // Place Cycle2 (ReduceMotion) at the bottom of Display so hiding it leaves zero vertical gap.
+            float[] centers = { 204f, 282f, 204f, 282f, 360f, 438f, 360f, 204f, 282f, 594f, 360f, 438f, 516f, 716f };
 
             for (int i = 0; i < order.Length; i++)
             {

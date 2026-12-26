@@ -21,6 +21,11 @@ namespace RetroFPS.Run.Relics
             Vector3 target = _player.transform.position + Vector3.up;
             float distanceSq = (target - transform.position).sqrMagnitude;
             if (!_pulling && distanceSq > 9f) return;
+            if (!RelicAccess.HasSight(target, transform.position + Vector3.up * .15f))
+            {
+                _pulling = false;
+                return;
+            }
             _pulling = true;
             transform.position = Vector3.MoveTowards(transform.position, target, 14f * Time.deltaTime);
             if (distanceSq > 0.25f) return;

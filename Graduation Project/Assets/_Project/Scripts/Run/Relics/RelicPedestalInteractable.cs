@@ -6,6 +6,19 @@ using UnityEngine.InputSystem;
 
 namespace RetroFPS.Run.Relics
 {
+    internal static class RelicAccess
+    {
+        private static readonly RaycastHit[] Hit = new RaycastHit[1];
+
+        internal static bool HasSight(Vector3 origin, Vector3 target)
+        {
+            Vector3 delta = target - origin;
+            float distance = delta.magnitude;
+            return distance < .001f || Physics.RaycastNonAlloc(origin, delta / distance, Hit,
+                distance, GameLayers.GroundMask, QueryTriggerInteraction.Ignore) == 0;
+        }
+    }
+
     /// <summary>Shares one prompt and input press among nearby relic objects.</summary>
     [DisallowMultipleComponent]
     public abstract class RelicInteraction : MonoBehaviour
@@ -51,6 +64,7 @@ namespace RetroFPS.Run.Relics
                 GamePause.IsGameplayInputBlocked || GamePause.IsSimulationBlocked) return;
             float sq = (_player.transform.position - transform.position).sqrMagnitude;
             if (sq > interactionRadius * interactionRadius || sq >= _distance) return;
+            if (!RelicAccess.HasSight(_player.transform.position + Vector3.up, transform.position + Vector3.up)) return;
             _nearest = this;
             _distance = sq;
         }
@@ -85,7 +99,7 @@ namespace RetroFPS.Run.Relics
         }
     }
 
-    /// <summary>Offers a full relic and retains the player's previous one.</summary>
+    /// <summary>Stores the remaining charge with the relic returned to the pedestal.</summary>
     public sealed class RelicPedestalInteractable : RelicInteraction
     {
         [SerializeField] private ActiveRelicId relicId = ActiveRelicId.BellOfPenance;
@@ -94,11 +108,13 @@ namespace RetroFPS.Run.Relics
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int Emission = Shader.PropertyToID("_EmissionColor");
         private MaterialPropertyBlock _tint;
+        private int _storedCharge = -1;
 
         /// <summary>Sets the offered relic and its optional visual tint.</summary>
         public void Configure(ActiveRelicId id)
         {
             relicId = id;
+            _storedCharge = -1;
             Color color = ActiveRelicCatalog.Get(id).AccentColor;
             if (pedestalLight != null) pedestalLight.color = color;
             if (orbRenderer == null) return;
@@ -115,9 +131,16 @@ namespace RetroFPS.Run.Relics
 
         protected override void Interact(RunState run, Transform player)
         {
-            ActiveRelicId previous = run.ActiveRelic.Equip(relicId, true);
-            if (previous != ActiveRelicId.None) Configure(previous);
-            else gameObject.SetActive(false);
+            int previousCharge = run.ActiveRelic.Charge;
+            ActiveRelicId previous = run.ActiveRelic.Equip(relicId, _storedCharge < 0);
+            if (_storedCharge > 0) run.ActiveRelic.AddCharge(_storedCharge);
+            if (previous == ActiveRelicId.None)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
+            Configure(previous);
+            _storedCharge = previousCharge;
         }
 
         internal static RelicPedestalInteractable CreateFallback(Transform parent)
@@ -143,13 +166,19 @@ namespace RetroFPS.Run.Relics
         [SerializeField] private RelicPedestalInteractable pedestal;
         [SerializeField] private GameObject relicPedestalPrefab;
 
-        protected void Open(RunState run, int shards)
+        protected void HideLock()
+        {
+            if (lockEmblem != null) lockEmblem.SetActive(false);
+        }
+
+        protected void Open(RunState run, int shards, bool offerRelic = true)
         {
             enabled = false;
             if (lidTransform != null) lidTransform.gameObject.SetActive(false);
-            if (lockEmblem != null) lockEmblem.SetActive(false);
+            HideLock();
             MetaRuntime.Profile.AddSoulShards(shards);
             MetaRuntime.Save();
+            if (!offerRelic) return;
             if (pedestal == null && relicPedestalPrefab != null)
             {
                 GameObject instance = Instantiate(relicPedestalPrefab, transform.position + Vector3.up,

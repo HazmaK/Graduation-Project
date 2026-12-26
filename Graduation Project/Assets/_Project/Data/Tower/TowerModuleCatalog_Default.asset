@@ -18,6 +18,7 @@ MonoBehaviour:
   - {fileID: 7543383449679526760, guid: bb0c67a5e2181694892ffd38fba0db21, type: 3}
   - {fileID: 8322482631718000008, guid: bd71da1ddf057634bbf53710ec9a1b24, type: 3}
   - {fileID: 1490994187716080596, guid: f53c9a5b09475fd40a97c9f59f04a300, type: 3}
+  - {fileID: 6253957035056057607, guid: 7f727f738744bd0469d6152239be6532, type: 3}
   climbTransitions:
   - {fileID: 6447620951211071752, guid: 3cf346bbb3b4cd94288d72c550de4301, type: 3}
   - {fileID: 8577183137505622867, guid: bd0ab951f13e63e42b18da906745e80d, type: 3}
@@ -37,3 +38,5 @@ MonoBehaviour:
   - {fileID: 3307144228408273601, guid: 07835539139a97048b8ce3e057378414, type: 3}
   wallCaps:
   - {fileID: 4677080539028078878, guid: 919e5ad6568715240b34341f1d8ca640, type: 3}
+  sideSecrets:
+  - {fileID: 373946596957675175, guid: 6bed33c88909bad489c76e6a1d71214b, type: 3}

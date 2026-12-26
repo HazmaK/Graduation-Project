@@ -8,8 +8,8 @@ namespace RetroFPS.Run.Tower
     public sealed class TowerGeneratorSettings
     {
         [SerializeField] private int arenaCount = 3;
-        [SerializeField] private int minSideRooms = 1;
-        [SerializeField] private int maxSideRooms = 2;
+        [SerializeField] private int minSideRooms = 2;
+        [SerializeField] private int maxSideRooms = 3;
         [SerializeField] private float sideBranchChance = 0.65f;
         [SerializeField] private float climbTransitionChance = 0.45f;
         [SerializeField] private int minClimbTransitions = 1;

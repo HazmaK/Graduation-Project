@@ -56,16 +56,7 @@ namespace RetroFPS.UI.Menu
         {
             index = options.Length == 0 ? 0 : Mathf.Clamp(selected, 0, options.Length - 1);
             if (valueLabel != null) valueLabel.text = options.Length == 0 ? string.Empty : options[index];
-            if (toggleVisual != null)
-            {
-                bool isToggle = options.Length == 2;
-                toggleVisual.enabled = isToggle;
-                if (isToggle)
-                {
-                    Sprite target = index != 0 ? switchOnSprite : switchOffSprite;
-                    if (target != null) toggleVisual.sprite = target;
-                }
-            }
+            if (toggleVisual != null) toggleVisual.enabled = false;
         }
 
         /// <summary>Cycles one step backwards.</summary>

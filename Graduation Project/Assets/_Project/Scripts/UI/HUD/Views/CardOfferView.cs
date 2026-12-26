@@ -20,12 +20,12 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private CardOfferChoiceView first, second, third, refuse;
         [SerializeField] private UnityEngine.UI.Button rerollButton;
         [SerializeField] private TMPro.TMP_Text rerollLabel;
-        private const float OverlayFadeDuration = 0.16f;
+        private const float OverlayFadeDuration = 0.14f;
         private const float ConfirmDuration = 0.18f;
-        private const float CardStaggerSeconds = 0.09f;
-        private const float RerollStaggerSeconds = 0.06f;
-        private const float ActionsDelaySeconds = 0.24f;
-        private const float ActionsFadeDuration = 0.16f;
+        private const float CardStaggerSeconds = 0.18f;
+        private const float RerollStaggerSeconds = 0.12f;
+        private const float ActionsDelaySeconds = 0.90f;
+        private const float ActionsFadeDuration = 0.18f;
         private const float CardSlideOffsetY = 36f;
         private readonly CardOfferGate gate = new CardOfferGate();
         private CardOffer offer;
@@ -40,6 +40,7 @@ namespace RetroFPS.UI.HUD
         private CurseBlessingDefinition pendingChosen;
         private bool overlayFadeActive;
         private float overlayFadeElapsed;
+        private bool skipFirstPresentationFrame;
         private bool actionsFadeActive;
         private float actionsFadeDelay;
         private float actionsFadeElapsed;
@@ -247,7 +248,7 @@ namespace RetroFPS.UI.HUD
                 choice.SetArchetype(archetypeLabel, BrightenForDarkUi(CardSetBonusCatalog.GetColor(card.Archetype)), setPreview);
                 if (skin != null)
                 {
-                    int artIndex = ComputeCardArtIndex(card.Id);
+                    int artIndex = card.ArtIndex >= 0 ? card.ArtIndex : ComputeCardArtIndex(card.Id);
                     choice.SetTarotVisuals(
                         skin.CardBackFrames,
                         skin.GetCardFlipFrames((int)card.Archetype),
@@ -317,6 +318,11 @@ namespace RetroFPS.UI.HUD
             float y = first.HasBaseY ? first.BaseAnchoredY : firstRect.anchoredPosition.y;
             const float gap = 26f;
             int count = Mathf.Clamp(offer.Count, 1, 3);
+            if (parent != null)
+            {
+                float targetX = count >= 3 ? -195f : 0f;
+                parent.anchoredPosition = new Vector2(targetX, parent.anchoredPosition.y);
+            }
             float totalWidth = count * cardWidth + (count - 1) * gap;
             float startX = (contentWidth - totalWidth) * 0.5f;
             firstRect.anchoredPosition = new Vector2(startX, y);
@@ -467,7 +473,7 @@ namespace RetroFPS.UI.HUD
         {
             if (!IsOpen) return;
 
-            float unscaledDt = Time.unscaledDeltaTime;
+            float unscaledDt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             bool reduceMotion = GameSettings.Current.ReduceMotion;
 
             if (confirming)
@@ -476,7 +482,14 @@ namespace RetroFPS.UI.HUD
                 return;
             }
 
-            TickPresentation(unscaledDt, reduceMotion);
+            if (skipFirstPresentationFrame)
+            {
+                skipFirstPresentationFrame = false;
+            }
+            else
+            {
+                TickPresentation(unscaledDt, reduceMotion);
+            }
 
             // Absolute elapsed time avoids accepting the opening frame's already elapsed delta.
             gate.Tick(Time.unscaledTimeAsDouble - openedAt); openedAt = Time.unscaledTimeAsDouble;
@@ -523,6 +536,7 @@ namespace RetroFPS.UI.HUD
             }
 
             bool reduceMotion = GameSettings.Current.ReduceMotion;
+            skipFirstPresentationFrame = !reduceMotion;
             overlayFadeElapsed = 0f;
             overlayFadeActive = offerCanvasGroup != null;
             if (offerCanvasGroup != null) offerCanvasGroup.alpha = 0f;

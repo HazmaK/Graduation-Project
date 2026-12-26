@@ -27,7 +27,8 @@ namespace RetroFPS.UI.Menu
         };
 
         private static readonly Color ActiveTabColor = new Color(1f, 0.80f, 0.32f, 1f);
-        private static readonly Color InactiveTabColor = new Color(0.84f, 0.82f, 0.78f, 1f);
+        private static readonly Color ActiveTabDarkInkColor = new Color32(26, 16, 13, 255);
+        private static readonly Color InactiveTabColor = new Color(0.90f, 0.86f, 0.78f, 1f);
         private static readonly Color MutedButtonColor = new Color(0.62f, 0.58f, 0.56f, 0.85f);
         private readonly MetaBountyId[] _bountyOrder = new MetaBountyId[MetaBountyCatalog.Count];
 
@@ -242,7 +243,9 @@ namespace RetroFPS.UI.Menu
                         label.text = text;
                     }
                 }
-                label.color = t == _activeTab ? ActiveTabColor : InactiveTabColor;
+                bool hasLightActiveTab = skin != null && skin.ButtonTabActive != null;
+                Color activeColor = hasLightActiveTab ? ActiveTabDarkInkColor : ActiveTabColor;
+                label.color = t == _activeTab ? activeColor : InactiveTabColor;
             }
         }
 

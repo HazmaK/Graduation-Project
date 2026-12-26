@@ -61,7 +61,8 @@ namespace RetroFPS.Run.Tower.Tests
                 if (x.Spec.ModuleId != y.Spec.ModuleId || x.QuarterTurns != y.QuarterTurns ||
                     !x.WorldPosition.Equals(y.WorldPosition) || !x.WorldBounds.Equals(y.WorldBounds) ||
                     x.ParentIndex != y.ParentIndex || x.ArenaOrder != y.ArenaOrder ||
-                    x.IsMainSpine != y.IsMainSpine) return false;
+                    x.IsMainSpine != y.IsMainSpine || x.BranchDepth != y.BranchDepth ||
+                    x.CompletedArenas != y.CompletedArenas) return false;
             }
             for (int i = 0; i < a.Connections.Length; i++)
                 if (!a.Connections[i].Equals(b.Connections[i])) return false;
@@ -116,7 +117,7 @@ namespace RetroFPS.Run.Tower.Tests
                     if (m.Spec.Kind == K.TransitionClimb && m.Spec.ElevationDelta > 0) climbs++;
                     if (m.Spec.Kind == K.SideShrine) shrines++;
                     if (m.Spec.Kind == K.WallCap) caps++;
-                    else if (!m.IsMainSpine) rooms++;
+                    else if (!m.IsMainSpine && m.Spec.Kind != K.TransitionFlat) rooms++;
                     for (int i = 0; i < m.Index; i++)
                     {
                         if (m.Spec.Kind == K.WallCap && m.ParentIndex == i) continue;
@@ -135,7 +136,7 @@ namespace RetroFPS.Run.Tower.Tests
                         {
                             if (edge.FromModuleIndex != m.Index || edge.FromSocketIndex != s) continue;
                             K kind = floor.GetModule(edge.ToModuleIndex).Spec.Kind;
-                            Assert.IsTrue(kind == K.WallCap || kind == K.SideShrine ||
+                            Assert.IsTrue(kind == K.WallCap || kind == K.TransitionFlat || kind == K.SideShrine ||
                                 kind == K.SideArmory || kind == K.SideBonusArena);
                             matches++;
                         }
@@ -155,6 +156,8 @@ namespace RetroFPS.Run.Tower.Tests
                     var parent = floor.GetModule(edge.FromModuleIndex);
                     var child = floor.GetModule(edge.ToModuleIndex);
                     Assert.AreEqual(parent.Index, child.ParentIndex);
+                    Assert.AreEqual(child.IsMainSpine ? 0 : parent.BranchDepth + 1, child.BranchDepth);
+                    Assert.AreEqual(parent.CompletedArenas + (child.ArenaOrder >= 0 ? 1 : 0), child.CompletedArenas);
                     Assert.AreEqual(child.Spec.EntrySocketIndex, edge.ToSocketIndex);
                     Assert.AreEqual(parent.GetSocketWorldPosition(edge.FromSocketIndex), edge.WorldPosition);
                     Assert.AreEqual(parent.GetSocketWorldDir(edge.FromSocketIndex), edge.WorldDirection);
@@ -162,6 +165,102 @@ namespace RetroFPS.Run.Tower.Tests
                         child.GetSocketWorldPosition(edge.ToSocketIndex)), 0.001f);
                     Assert.AreEqual(edge.WorldDirection.Opposite(), child.GetSocketWorldDir(edge.ToSocketIndex));
                 }
+            }
+        }
+
+        [Test]
+        public void ForksOfferCombatAndServiceWithoutSpendingTheSecretBudget()
+        {
+            var set = Catalog();
+            var junction = new TowerModuleSpec("junction", K.TransitionFlat,
+                new Bounds(Vector3.up * 1.5f, new Vector3(8, 3, 18)), 1, 0,
+                new[]
+                {
+                    new TowerSocketSpec(Vector3.back * 9, D.South, R.Entry),
+                    new TowerSocketSpec(Vector3.forward * 9, D.North, R.MainExit),
+                    new TowerSocketSpec(Vector3.right * 4, D.East, R.SideBranch)
+                });
+            var catalog = new TowerModuleSet(set.Entrances, new[] { junction }, null, set.Arenas,
+                set.SideShrines, set.SideArmories, set.SideBonusArenas, set.BossTransitions, set.BossArenas,
+                set.WallCaps, new[] { Room(K.SideSecret, "vault", 6, 6) });
+            var settings = new TowerGeneratorSettings();
+            settings.Configure(arenaCount: 5, minSideRooms: 2, maxSideRooms: 2);
+            int forks = 0;
+            for (int seed = 0; seed < 64; seed++)
+            {
+                var layout = Generate(catalog, seed, 2, settings);
+                Assert.IsNotNull(layout);
+                Assert.AreEqual(2, layout.SideRoomCount);
+                Assert.AreEqual(1, layout.SecretRoomCount);
+                string last = null;
+                foreach (var m in layout.Modules)
+                {
+                    if (m.ArenaOrder >= 0)
+                    {
+                        Assert.AreNotEqual(last, m.Spec.ModuleId);
+                        last = m.Spec.ModuleId;
+                    }
+                    if (!m.IsMainSpine && m.Spec.Kind != K.WallCap)
+                        Assert.Greater(m.CompletedArenas, 0, "Early reward at seed " + seed);
+                    if (m.Spec.Kind == K.SideSecret)
+                        Assert.AreEqual(K.Arena, layout.GetModule(m.ParentIndex).Spec.Kind);
+                    if (m.IsMainSpine || m.Spec.Kind != K.TransitionFlat) continue;
+                    forks++;
+                    Assert.GreaterOrEqual(m.CompletedArenas, 2);
+                    bool fight = false, service = false;
+                    foreach (var child in layout.Modules)
+                    {
+                        if (child.ParentIndex != m.Index) continue;
+                        Assert.AreEqual(2, child.BranchDepth);
+                        fight |= child.Spec.Kind == K.SideBonusArena;
+                        service |= child.Spec.Kind == K.SideShrine || child.Spec.Kind == K.SideArmory;
+                    }
+                    Assert.IsTrue(fight && service);
+                }
+            }
+            Assert.That(forks, Is.InRange(1, 63), "Expected both forked and distributed branches");
+        }
+
+        [Test]
+        public void OathRoute_ReservesOneMidFloorPassageAndAnEarlyTrialAcrossFloors()
+        {
+            var set = Catalog();
+            var split = Room(K.TransitionFlat, "Trans_OathFork", 20, 30);
+            var catalog = new TowerModuleSet(set.Entrances, new[] { split, set.FlatTransitions[0] },
+                set.ClimbTransitions, set.Arenas, set.SideShrines, set.SideArmories, set.SideBonusArenas,
+                set.BossTransitions, set.BossArenas, set.WallCaps, new[] { Room(K.SideSecret, "vault", 9, 9) });
+            var settings = new TowerGeneratorSettings();
+            for (int seed = 0; seed < 512; seed++)
+            {
+                int floor = seed % 3;
+                int arenas = 3 + floor;
+                int climbs = 1 + seed % (arenas - 1);
+                settings.Configure(arenaCount: arenas, minSideRooms: 2, maxSideRooms: 3,
+                    climbTransitionChance: 0, minClimbTransitions: climbs);
+                var layout = Generate(catalog, seed, floor, settings);
+                Assert.IsNotNull(layout, "Seed " + seed);
+                Assert.AreEqual(climbs, layout.ClimbTransitionCount);
+                Assert.AreEqual(1, layout.SecretRoomCount);
+                Assert.That(layout.SideRoomCount, Is.InRange(2, 3));
+                int trials = 0, splits = 0;
+                foreach (var m in layout.Modules)
+                {
+                    if (m.Spec == split)
+                    {
+                        splits++;
+                        Assert.IsTrue(m.IsMainSpine);
+                        Assert.That(m.CompletedArenas, Is.InRange(1, arenas - 1));
+                    }
+                    if (m.Spec.Kind == K.SideBonusArena)
+                    {
+                        trials++;
+                        Assert.IsFalse(m.IsMainSpine);
+                        Assert.AreEqual(1, m.CompletedArenas);
+                    }
+                    if (m.Spec.Kind == K.SideArmory) Assert.GreaterOrEqual(m.CompletedArenas, 2);
+                }
+                Assert.AreEqual(1, trials);
+                Assert.AreEqual(1, splits);
             }
         }
 

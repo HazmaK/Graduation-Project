@@ -48,9 +48,13 @@ namespace RetroFPS.Run.Tower
         public bool IsMainSpine { get; }
         /// <summary>Zero-based main arena order or -1.</summary>
         public int ArenaOrder { get; }
+        /// <summary>Number of main arena clears on the route through this module, including itself.</summary>
+        public int CompletedArenas { get; }
+        /// <summary>Distance in connections from the main path, zero for main path modules.</summary>
+        public int BranchDepth { get; }
 
         internal TowerPlacedModule(int index, TowerModuleSpec spec, Vector3 position, int turns,
-            int parentIndex, bool spine, int arenaOrder)
+            TowerPlacedModule parent, bool spine, int arenaOrder)
         {
             Index = index;
             Spec = spec;
@@ -58,9 +62,11 @@ namespace RetroFPS.Run.Tower
             QuarterTurns = turns;
             Bounds rotated = TowerDirExtensions.RotateBoundsCW(spec.LocalBounds, turns);
             WorldBounds = new Bounds(position + rotated.center, rotated.size);
-            ParentIndex = parentIndex;
+            ParentIndex = parent?.Index ?? -1;
             IsMainSpine = spine;
             ArenaOrder = arenaOrder;
+            CompletedArenas = arenaOrder >= 0 ? arenaOrder + 1 : parent?.CompletedArenas ?? 0;
+            BranchDepth = spine ? 0 : parent.BranchDepth + 1;
         }
 
         /// <summary>Transforms a doorway including its authored height.</summary>
@@ -89,8 +95,10 @@ namespace RetroFPS.Run.Tower
         public int BossModuleIndex { get; }
         /// <summary>Main arena count.</summary>
         public int ArenaCount { get; }
-        /// <summary>Attached side rooms.</summary>
+        /// <summary>Optional encounters and services, excluding connectors and secrets.</summary>
         public int SideRoomCount { get; }
+        /// <summary>Hidden chambers outside the service and encounter budget.</summary>
+        public int SecretRoomCount { get; }
         /// <summary>Ascending passages.</summary>
         public int ClimbTransitionCount { get; }
         /// <summary>Sealed branches.</summary>
@@ -117,7 +125,10 @@ namespace RetroFPS.Run.Tower
                 if (module.ArenaOrder >= 0) ArenaCount++;
                 else if (module.Spec.Kind == TowerModuleKind.BossArena) BossModuleIndex = i;
                 else if (module.Spec.Kind == TowerModuleKind.WallCap) WallCapCount++;
-                else if (!module.IsMainSpine) SideRoomCount++;
+                else if (module.Spec.Kind == TowerModuleKind.SideSecret) SecretRoomCount++;
+                else if (module.Spec.Kind == TowerModuleKind.SideArmory ||
+                         module.Spec.Kind == TowerModuleKind.SideShrine ||
+                         module.Spec.Kind == TowerModuleKind.SideBonusArena) SideRoomCount++;
                 else if (module.Spec.Kind == TowerModuleKind.TransitionClimb &&
                          module.Spec.ElevationDelta > 0f) ClimbTransitionCount++;
             }

@@ -4,7 +4,10 @@ using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using RetroFPS.Combat;
+using RetroFPS.Combat.Navigation;
+using UnityEngine.AI;
 using RetroFPS.Run.Cards;
+using RetroFPS.Run.Relics;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -12,7 +15,7 @@ using UnityEngine.SceneManagement;
 
 namespace RetroFPS.Run.Tower.Tests
 {
-    /// <summary>Validates all 15 Tower prefabs, catalog generation, non-destructive rebuilds and arena encounters.</summary>
+    /// <summary>Validates Tower prefabs, catalog generation, non-destructive rebuilds and arena encounters.</summary>
     [TestFixture]
     public sealed class TowerPrefabBuilderTests
     {
@@ -23,6 +26,8 @@ namespace RetroFPS.Run.Tower.Tests
         {
             PrefabRoot + "Entrance/Entrance_Hall.prefab",
             PrefabRoot + "Transitions/Trans_Straight.prefab",
+            PrefabRoot + "Transitions/Trans_OathFork.prefab",
+            PrefabRoot + "SideRooms/Side_EmberVault.prefab",
             PrefabRoot + "Transitions/Trans_TurnL.prefab",
             PrefabRoot + "Transitions/Trans_TurnR.prefab",
             PrefabRoot + "Transitions/Trans_ClimbRamp.prefab",
@@ -138,7 +143,8 @@ namespace RetroFPS.Run.Tower.Tests
             TowerModuleCatalog catalog = AssetDatabase.LoadAssetAtPath<TowerModuleCatalog>(CatalogPath);
             Assert.IsNotNull(catalog, "Missing catalog: " + CatalogPath);
             Assert.AreEqual(1, catalog.Entrances.Length);
-            Assert.AreEqual(3, catalog.FlatTransitions.Length);
+            Assert.AreEqual(4, catalog.FlatTransitions.Length);
+            Assert.AreEqual(1, catalog.SideSecrets.Length);
             Assert.AreEqual(2, catalog.ClimbTransitions.Length);
             Assert.AreEqual(3, catalog.Arenas.Length);
             Assert.AreEqual(1, catalog.SideShrines.Length);
@@ -150,14 +156,34 @@ namespace RetroFPS.Run.Tower.Tests
 
             TowerModuleSet moduleSet = catalog.BuildModuleSet();
             TowerGeneratorSettings settings = TowerGeneratorSettings.CreateDefault();
-            for (int seed = 0; seed < 50; seed++)
+            for (int seed = 0; seed < 300; seed++)
             {
+                settings.Configure(arenaCount: 3 + seed % 3, minSideRooms: 2, maxSideRooms: 3);
                 TowerFloorLayout floor = TowerGenerator.Generate(
                     settings, moduleSet, TowerGenerator.DeriveFloorRng(seed, seed % 3), seed % 3, seed);
                 Assert.IsNotNull(floor, "Failed to generate floor with real catalog at seed " + seed);
                 Assert.IsTrue(floor.IsValid, "Invalid floor at seed " + seed);
                 Assert.AreEqual(settings.ArenaCount, floor.ArenaCount);
                 Assert.GreaterOrEqual(floor.ClimbTransitionCount, settings.MinClimbTransitions);
+                int trials = 0, choices = 0;
+                foreach (var room in floor.Modules)
+                {
+                    if (room.Spec.Kind == TowerModuleKind.SideBonusArena)
+                    {
+                        Assert.AreEqual(1, room.CompletedArenas);
+                        trials++;
+                    }
+                    if (room.Spec.ModuleId == "Trans_OathFork")
+                    {
+                        Assert.IsTrue(room.IsMainSpine);
+                        Assert.That(room.CompletedArenas, Is.InRange(1, floor.ArenaCount - 1));
+                        choices++;
+                    }
+                }
+                Assert.AreEqual(1, choices);
+                Assert.AreEqual(1, trials);
+                Assert.AreEqual(1, floor.SecretRoomCount);
+                Assert.That(floor.SideRoomCount, Is.InRange(2, 3));
 
                 foreach (TowerSocketConnection edge in floor.Connections)
                 {
@@ -171,6 +197,109 @@ namespace RetroFPS.Run.Tower.Tests
                         child.GetSocketWorldDir(edge.ToSocketIndex));
                 }
             }
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void RealCatalog_StagesWavesAndReservesTheOnlyKeyForTheTrial(int floor)
+        {
+            var root = new GameObject("Tower economy test");
+            try
+            {
+                var tower = root.AddComponent<TowerDirector>();
+                GameObject Relic(string name) => AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/_Project/Prefabs/Relics/" + name + ".prefab");
+                tower.Configure(AssetDatabase.LoadAssetAtPath<TowerModuleCatalog>(CatalogPath),
+                    waveSetPool: AssetDatabase.LoadAssetAtPath<WaveSetPool>("Assets/_Project/Data/Waves/WaveSetPool_Gauntlet.asset"),
+                    lockedReliquaryPrefab: Relic("Relic_LockedReliquary"),
+                    cursedReliquaryPrefab: Relic("Relic_CursedReliquary"),
+                    boneKeyPrefab: Relic("Pickup_BoneKey"), buildOnStart: false, logGeneration: false);
+                Assert.IsTrue(tower.BuildFloor(5150, floor));
+                var generated = tower.GeneratedRoot;
+                var keys = generated.GetComponentsInChildren<BoneKeyPickup>(true);
+                Assert.AreEqual(1, keys.Length);
+                Assert.IsFalse(keys[0].gameObject.activeSelf);
+                var trial = keys[0].GetComponentInParent<TowerModule>(true);
+                Assert.AreEqual(TowerModuleKind.SideBonusArena, trial.Kind);
+                Assert.AreEqual(3, generated.GetComponentsInChildren<LockedReliquaryInteractable>(true).Length);
+                Assert.AreEqual(1, generated.GetComponentsInChildren<CursedReliquaryInteractable>(true).Length);
+                Assert.IsEmpty(generated.GetComponentsInChildren<LockedReliquaryInteractable>());
+                int previous = 0;
+                foreach (var room in tower.CurrentLayout.Modules)
+                {
+                    if (room.ArenaOrder < 0) continue;
+                    var waves = generated.GetChild(room.Index).GetComponent<WaveSpawnDirector>().WaveSetAsset;
+                    Assert.GreaterOrEqual(waves.TotalEnemies, previous);
+                    previous = waves.TotalEnemies;
+                }
+                Assert.Greater(previous, trial.GetComponent<WaveSpawnDirector>().WaveSetAsset.TotalEnemies);
+                var reveal = trial.GetComponent<TowerClearReward>();
+                typeof(TowerClearReward).GetMethod("Reveal", BindingFlags.NonPublic | BindingFlags.Instance)
+                    .Invoke(reveal, null);
+                Assert.IsTrue(keys[0].gameObject.activeInHierarchy);
+                Assert.IsEmpty(generated.GetComponentsInChildren<LockedReliquaryInteractable>());
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void WalkableRoutes_ConnectDoorsAndGroundSpawnsInEveryLayout()
+        {
+            var path = new NavMeshPath();
+            var failures = new List<string>();
+            foreach (string asset in ExpectedPrefabPaths)
+            {
+                if (asset.EndsWith("Cap_Wall.prefab", StringComparison.Ordinal)) continue;
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+                var instance = UnityEngine.Object.Instantiate(prefab, Vector3.right * 2000, Quaternion.identity);
+                try
+                {
+                    var baker = instance.AddComponent<RuntimeNavMeshBaker>();
+                    var layouts = instance.GetComponent<TowerInteriorVariant>();
+                    var module = instance.GetComponent<TowerModule>();
+                    for (int i = 0; i < (layouts == null ? 1 : layouts.VariantCount); i++)
+                    {
+                        if (layouts != null) layouts.SelectVariant(i);
+                        Physics.SyncTransforms();
+                        baker.Bake();
+                        Assert.IsTrue(baker.HasData, asset);
+                        var targets = new List<Transform>();
+                        foreach (var socket in module.Sockets) targets.Add(socket.transform);
+                        foreach (var spawn in instance.GetComponentsInChildren<EncounterSpawnPoint>())
+                            if (spawn.AllowGroundEnemies) targets.Add(spawn.transform);
+                        if (module.PlayerSpawnAnchor != null) targets.Add(module.PlayerSpawnAnchor);
+                        if (module.CardAltarAnchor != null) targets.Add(module.CardAltarAnchor);
+                        if (module.LockedReliquaryAnchor != null && module.Kind != TowerModuleKind.SideSecret)
+                            targets.Add(module.LockedReliquaryAnchor);
+                        if (module.PurificationShrineAnchor != null) targets.Add(module.PurificationShrineAnchor);
+                        if (module.RelicPedestalAnchor != null) targets.Add(module.RelicPedestalAnchor);
+                        Transform boss = instance.transform.Find("Anchors/Boss_SpawnAnchor");
+                        if (boss != null) targets.Add(boss);
+                        if (module.Kind == TowerModuleKind.SideSecret)
+                        {
+                            Assert.IsFalse(module.LockedReliquaryAnchor.gameObject.activeSelf);
+                            var wall = module.GetComponentInChildren<BladeSecretWall>();
+                            Assert.IsNotNull(wall);
+                            wall.gameObject.SetActive(false);
+                            Physics.SyncTransforms();
+                            baker.Bake();
+                            targets.Add(module.LockedReliquaryAnchor);
+                        }
+                        Assert.IsTrue(NavMesh.SamplePosition(targets[0].position, out var start, 1.5f, NavMesh.AllAreas), asset);
+                        foreach (Transform target in targets)
+                        {
+                            if (!NavMesh.SamplePosition(target.position, out var end, 1.5f, NavMesh.AllAreas) ||
+                                !NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path) ||
+                                path.status != NavMeshPathStatus.PathComplete)
+                                failures.Add($"{module.ModuleId} layout {i} to {target.name}");
+                        }
+                        baker.Clear();
+                    }
+                }
+                finally { UnityEngine.Object.DestroyImmediate(instance); }
+            }
+            Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
         /// <summary>Verifies every combat arena is self-contained and passes EncounterValidator with zero errors.</summary>

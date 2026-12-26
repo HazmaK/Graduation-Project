@@ -49,11 +49,16 @@ namespace RetroFPS.UI.HUD
                 if (fill != null) fill.fillAmount = model.BaseFill;
                 if (leadingTick != null)
                 {
-                    RectTransform tick = leadingTick.rectTransform;
-                    Vector2 anchor = tick.anchorMin; anchor.x = model.BaseFill;
-                    tick.anchorMin = tick.anchorMax = anchor;
+                    bool showTick = model.BaseFill > 0.005f && model.BaseFill < 0.995f;
+                    leadingTick.enabled = showTick;
+                    if (showTick)
+                    {
+                        RectTransform tick = leadingTick.rectTransform;
+                        Vector2 anchor = tick.anchorMin; anchor.x = model.BaseFill;
+                        tick.anchorMin = tick.anchorMax = anchor;
+                    }
                 }
-                if (!reduceMotion && model.BaseFill < old && damageEdge != null)
+                if (!reduceMotion && (old - model.BaseFill) > 0.005f && damageEdge != null)
                 {
                     RectTransform edge = damageEdge.rectTransform;
                     Vector2 min = edge.anchorMin; min.x = model.BaseFill;

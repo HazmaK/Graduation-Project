@@ -186,7 +186,7 @@ namespace RetroFPS.Tests.EditMode
             profile.AddSoulShards(50);
             profile.AddSoulShards(20);
             profile.TryPurchase(MetaUpgradeId.FateDice);
-            Assert.That(profile.SoulShards, Is.EqualTo(40));
+            Assert.That(profile.SoulShards, Is.EqualTo(70 - MetaUpgradeCatalog.GetNextCost(MetaUpgradeId.FateDice, 0)));
             Assert.That(profile.TotalSoulShardsEarned, Is.EqualTo(70));
             profile.RecordRunFinished(false);
             profile.RecordRunFinished(true);
@@ -380,7 +380,7 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(profile.TotalVictories, Is.EqualTo(1));
             Assert.That(MetaRuntime.TryPurchase(MetaUpgradeId.FateDice), Is.True);
             Assert.That(profile.GetLevel(MetaUpgradeId.FateDice), Is.EqualTo(1));
-            Assert.That(notifiedBalance, Is.EqualTo(100));
+            Assert.That(notifiedBalance, Is.EqualTo(130 - MetaUpgradeCatalog.GetNextCost(MetaUpgradeId.FateDice, 0)));
             Assert.That(profile.TotalSoulShardsEarned, Is.EqualTo(130));
             Assert.That(notifications, Is.EqualTo(2));
             MetaRuntime.Save();

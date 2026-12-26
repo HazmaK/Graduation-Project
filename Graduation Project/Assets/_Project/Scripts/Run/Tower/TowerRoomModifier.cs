@@ -10,7 +10,13 @@ namespace RetroFPS.Run.Tower
         /// <summary>Higher enemy health.</summary>
         IronFlesh = 2,
         /// <summary>Faster enemies.</summary>
-        Frenzy = 3
+        Frenzy = 3,
+        GlassFangs = 4,
+        StoneGuard = 5,
+        Rush = 6,
+        HeavyBlow = 7,
+        HollowArmor = 8,
+        Swarm = 9
     }
 
     /// <summary>Immutable encounter tuning and reward information.</summary>
@@ -55,11 +61,24 @@ namespace RetroFPS.Run.Tower
         {
             new TowerRoomModifierSpec(TowerRoomModifierKind.None, "", "", 1f, 1f, 1f, 0, 0f),
             new TowerRoomModifierSpec(TowerRoomModifierKind.BloodRite, "KAN AYİNİ",
-                "Düşmanlar %25 daha fazla hasar verir.", 1.25f, 1f, 1f, 3, 0f),
+                "Düşman hasarı +%25. Zaferde 5 ek ruh parçası ve daha yüksek nadir kart şansı.", 1.25f, 1f, 1f, 5, .85f),
             new TowerRoomModifierSpec(TowerRoomModifierKind.IronFlesh, "DEMİR TEN",
                 "Düşmanların canı %30 artar.", 1f, 1f, 1.3f, 2, 0.75f),
             new TowerRoomModifierSpec(TowerRoomModifierKind.Frenzy, "ÇILGINLIK",
-                "Düşmanlar %20 daha hızlı hareket eder.", 1f, 1.2f, 1f, 3, 0f)
+                "Düşmanlar %20 daha hızlı hareket eder.", 1f, 1.2f, 1f, 3, 0f),
+            // Fork-only trades. Each improves one enemy stat at the expense of another.
+            new TowerRoomModifierSpec(TowerRoomModifierKind.GlassFangs, "CAM DİŞLER",
+                "Hasar +%20 / Can -%15", 1.20f, 1f, .85f, 4, 0f),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.StoneGuard, "TAŞ MUHAFIZLAR",
+                "Can +%20 / Hız -%15", 1f, .85f, 1.20f, 2, .60f),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.Rush, "HÜCUM",
+                "Hız +%15 / Can -%10", 1f, 1.15f, .90f, 4, 0f),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.HeavyBlow, "AĞIR DARBE",
+                "Hasar +%15 / Hız -%10", 1.15f, .90f, 1f, 2, .60f),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.HollowArmor, "BOŞ ZIRH",
+                "Can +%20 / Hasar -%15", .85f, 1f, 1.20f, 4, 0f),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.Swarm, "SÜRÜ",
+                "Hız +%15 / Hasar -%10", .90f, 1.15f, 1f, 2, .60f)
         };
 
         /// <summary>Returns the shared tuning or the neutral rule for unknown values.</summary>
@@ -68,6 +87,6 @@ namespace RetroFPS.Run.Tower
 
         /// <summary>Chooses uniformly among active rules when the chance roll succeeds.</summary>
         public static TowerRoomModifierKind RollModifier(RunRandom rng, float chance) =>
-            rng.Chance(chance) ? (TowerRoomModifierKind)rng.Range(1, Specs.Length) : TowerRoomModifierKind.None;
+            rng.Chance(chance) ? (TowerRoomModifierKind)rng.Range(1, (int)TowerRoomModifierKind.Frenzy + 1) : TowerRoomModifierKind.None;
     }
 }

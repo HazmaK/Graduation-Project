@@ -369,7 +369,11 @@ namespace RetroFPS.Editor
             {
                 Transform dialogT = root.transform.Find(dialogPath);
                 if (dialogT == null) continue;
-                Vector2 dialogSize = ((RectTransform)dialogT).sizeDelta;
+                RectTransform dialogRect = (RectTransform)dialogT;
+                Centre(dialogRect);
+                Vector2 dialogSize = new Vector2(920f, 380f);
+                Size(dialogRect, dialogSize.x, dialogSize.y);
+
                 Transform frameT = dialogT.Find("Frame");
                 if (frameT != null && frameT.TryGetComponent(out UnityEngine.UI.Image frame))
                 {
@@ -379,11 +383,50 @@ namespace RetroFPS.Editor
                     frame.pixelsPerUnitMultiplier = SafePanelPpm(dialogSprite, dialogSize, 2f);
                     frame.color = Color.white;
                 }
+
+                Transform ruleT = dialogT.Find("HeaderRule");
+                if (ruleT != null)
+                {
+                    RectTransform ruleRect = (RectTransform)ruleT;
+                    ruleRect.anchorMin = ruleRect.anchorMax = new Vector2(0.5f, 1f);
+                    ruleRect.pivot = new Vector2(0.5f, 0.5f);
+                    ruleRect.anchoredPosition = new Vector2(0f, -28f);
+                    Size(ruleRect, 680f, 3f);
+                }
+
+                Transform promptT = dialogT.Find("Prompt");
+                if (promptT != null && promptT.TryGetComponent(out TMP_Text promptLabel))
+                {
+                    RectTransform promptRect = promptLabel.rectTransform;
+                    promptRect.anchorMin = promptRect.anchorMax = new Vector2(0.5f, 1f);
+                    promptRect.pivot = new Vector2(0.5f, 1f);
+                    promptRect.anchoredPosition = new Vector2(0f, -64f);
+                    Size(promptRect, 800f, 140f);
+                    promptLabel.alignment = TextAlignmentOptions.Center;
+                    promptLabel.textWrappingMode = TextWrappingModes.Normal;
+                    promptLabel.fontSizeMin = 24f;
+                    promptLabel.fontSize = Mathf.Max(24f, theme.DialogPromptSize);
+                }
+
+                Transform countdownT = dialogT.Find("Countdown");
+                if (countdownT != null)
+                {
+                    RectTransform cdRect = (RectTransform)countdownT;
+                    cdRect.anchorMin = cdRect.anchorMax = new Vector2(0.5f, 0.5f);
+                    cdRect.pivot = new Vector2(0.5f, 0.5f);
+                    cdRect.anchoredPosition = new Vector2(0f, -12f);
+                    Size(cdRect, 700f, 48f);
+                }
+
                 foreach (string buttonName in new[] { "Affirmative", "Negative" })
                 {
                     Transform btnT = dialogT.Find(buttonName);
                     if (btnT == null) continue;
-                    Size((RectTransform)btnT, 320f, 56f);
+                    RectTransform btnRect = (RectTransform)btnT;
+                    btnRect.anchorMin = btnRect.anchorMax = new Vector2(0.5f, 0f);
+                    btnRect.pivot = new Vector2(0.5f, 0f);
+                    btnRect.anchoredPosition = new Vector2(buttonName == "Affirmative" ? -180f : 180f, 52f);
+                    Size(btnRect, 320f, 56f);
                     SharedSettingsPanelBuilder.RefreshButtonVisuals(btnT.gameObject, skin, theme.DialogButtonSize, secondary: buttonName == "Negative");
                 }
             }

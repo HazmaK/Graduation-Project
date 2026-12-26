@@ -343,16 +343,34 @@ namespace RetroFPS.UI.HUD
         {
             if (renderedSelection == selectedIndex) return;
             renderedSelection = selectedIndex;
-            ApplyButtonVisual(selectedIndex == 0, continueLabel, continueSeal, continueUnderline);
-            ApplyButtonVisual(selectedIndex == 1, mainMenuLabel, mainMenuSeal, mainMenuUnderline);
+            ApplyButtonVisual(selectedIndex == 0, continueButton, false, continueLabel, continueSeal, continueUnderline);
+            ApplyButtonVisual(selectedIndex == 1, mainMenuButton, true, mainMenuLabel, mainMenuSeal, mainMenuUnderline);
         }
 
-        private void ApplyButtonVisual(bool focused, TMP_Text label, UnityEngine.UI.Image seal, UnityEngine.UI.Image underline)
+        private void ApplyButtonVisual(bool focused, UnityEngine.UI.Button button, bool secondary,
+            TMP_Text label, UnityEngine.UI.Image seal, UnityEngine.UI.Image underline)
         {
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
+            bool hasSkinButtons = skin != null && skin.ButtonPrimaryIdle != null;
+            if (hasSkinButtons)
+            {
+                if (seal != null) seal.enabled = false;
+                if (underline != null) underline.enabled = false;
+                if (button != null && button.targetGraphic is UnityEngine.UI.Image bg)
+                {
+                    Sprite idle = secondary && skin.ButtonSecondaryIdle != null ? skin.ButtonSecondaryIdle : skin.ButtonPrimaryIdle;
+                    Sprite hover = secondary && skin.ButtonSecondaryHover != null ? skin.ButtonSecondaryHover : skin.ButtonPrimaryHover;
+                    Sprite target = focused && hover != null ? hover : idle;
+                    if (target != null) bg.sprite = target;
+                }
+            }
+            else
+            {
+                if (seal != null) seal.enabled = focused;
+                if (underline != null) underline.enabled = focused;
+            }
             if (label != null && theme != null)
                 label.color = focused ? theme.MenuTheme.Focus : theme.MenuTheme.Text;
-            if (seal != null) seal.enabled = focused;
-            if (underline != null) underline.enabled = focused;
         }
 
         /// <inheritdoc/>

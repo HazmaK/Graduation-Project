@@ -16,9 +16,11 @@ namespace RetroFPS.Editor
     {
         private const string SourceFolder = "Assets/_Project/Art/Fonts/";
         private const string OutputFolder = "Assets/_Project/Data/UI/Fonts/";
+        private const string FantasyPixelPath = SourceFolder + "Fantasypixelfont.ttf";
         private const string PixelifyRegularPath = SourceFolder + "PixelifySans-Regular.ttf";
         private const string PixelifySemiBoldPath = SourceFolder + "PixelifySans-SemiBold.ttf";
         private const string PixelifyBoldPath = SourceFolder + "PixelifySans-Bold.ttf";
+        private const string FantasyFontOutputPath = OutputFolder + "FantasyPixelFont_SDF.asset";
         private const string UiFontOutputPath = OutputFolder + "PixelifySans_Regular_SDF.asset";
         private const string SemiBoldFontOutputPath = OutputFolder + "PixelifySans_SemiBold_SDF.asset";
         private const string BoldFontOutputPath = OutputFolder + "PixelifySans_Bold_SDF.asset";
@@ -104,35 +106,49 @@ namespace RetroFPS.Editor
             titleFont = null;
             uiFont = null;
 
+            Font fantasySource = LoadSourceFont(FantasyPixelPath);
             Font pixelifyRegularSource = LoadSourceFont(PixelifyRegularPath);
             Font pixelifySemiBoldSource = LoadSourceFont(PixelifySemiBoldPath);
             Font pixelifyBoldSource = LoadSourceFont(PixelifyBoldPath);
             if (pixelifyRegularSource == null || pixelifyBoldSource == null)
             {
-                Debug.LogError("[UiFontBuilder] One or more Pixelify Sans TTF files are missing under Assets/_Project/Art/Fonts/.");
+                Debug.LogError("[UiFontBuilder] One or more source TTF files are missing under Assets/_Project/Art/Fonts/.");
                 return false;
             }
 
             EnsureFolder(OutputFolder.TrimEnd('/'));
 
-            uiFont = CreateOrUpdateFontAsset(pixelifyRegularSource, UiFontOutputPath);
+            TMP_FontAsset pixelFallback = CreateOrUpdateFontAsset(pixelifyRegularSource, UiFontOutputPath);
             TMP_FontAsset boldFont = CreateOrUpdateFontAsset(pixelifyBoldSource, BoldFontOutputPath);
             TMP_FontAsset semiBoldFont = pixelifySemiBoldSource != null
                 ? CreateOrUpdateFontAsset(pixelifySemiBoldSource, SemiBoldFontOutputPath)
                 : boldFont;
-            if (uiFont == null || boldFont == null)
+            if (pixelFallback == null || boldFont == null)
                 return false;
 
             // Prevent TMP synthetic bold dilation from closing pixel apertures (e.g. C -> O, 3 -> 8).
-            ClearSyntheticBold(uiFont);
+            ClearSyntheticBold(pixelFallback);
             ClearSyntheticBold(boldFont);
             if (semiBoldFont != null) ClearSyntheticBold(semiBoldFont);
 
-            titleFont = semiBoldFont != null ? semiBoldFont : boldFont;
+            TMP_FontAsset fantasyFont = fantasySource != null
+                ? CreateOrUpdateFontAsset(fantasySource, FantasyFontOutputPath)
+                : null;
+            if (fantasyFont != null)
+            {
+                ClearSyntheticBold(fantasyFont);
+                uiFont = fantasyFont;
+                titleFont = fantasyFont;
+            }
+            else
+            {
+                uiFont = pixelFallback;
+                titleFont = semiBoldFont != null ? semiBoldFont : boldFont;
+            }
 
             if (uiFont.fontWeightTable != null && uiFont.fontWeightTable.Length > BoldWeightIndex)
             {
-                TMP_FontAsset weightTarget = semiBoldFont != null ? semiBoldFont : boldFont;
+                TMP_FontAsset weightTarget = fantasyFont != null ? fantasyFont : (semiBoldFont != null ? semiBoldFont : boldFont);
                 TMP_FontWeightPair boldPair = uiFont.fontWeightTable[BoldWeightIndex];
                 if (boldPair.regularTypeface != weightTarget)
                 {
@@ -143,15 +159,22 @@ namespace RetroFPS.Editor
             }
 
             string warmChars = BuildPrewarmCharacterSet();
-            PrewarmFont(uiFont, UiFontOutputPath, warmChars);
+            if (fantasyFont != null) PrewarmFont(fantasyFont, FantasyFontOutputPath, warmChars);
+            PrewarmFont(pixelFallback, UiFontOutputPath, warmChars);
             PrewarmFont(boldFont, BoldFontOutputPath, warmChars);
             if (semiBoldFont != null && semiBoldFont != boldFont)
                 PrewarmFont(semiBoldFont, SemiBoldFontOutputPath, warmChars);
 
             TMP_FontAsset fallback = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FallbackFontPath);
+            if (fantasyFont != null)
+            {
+                // Turkish diacritics (ÇçĞğİıÖöŞşÜü) & arrows fall back seamlessly to matching pixel font first, then dynamic fallback.
+                EnsureFallback(fantasyFont, pixelFallback);
+                if (fallback != null) EnsureFallback(fantasyFont, fallback);
+            }
             if (fallback != null)
             {
-                EnsureFallback(uiFont, fallback);
+                EnsureFallback(pixelFallback, fallback);
                 EnsureFallback(boldFont, fallback);
                 if (semiBoldFont != null && semiBoldFont != boldFont)
                     EnsureFallback(semiBoldFont, fallback);
@@ -185,7 +208,8 @@ namespace RetroFPS.Editor
                 if (label == null) continue;
                 bool isStale = label.font == null
                     || label.font.name.StartsWith("LiberationSans", StringComparison.OrdinalIgnoreCase)
-                    || label.font.name.StartsWith("Jacquard12", StringComparison.OrdinalIgnoreCase);
+                    || label.font.name.StartsWith("Jacquard12", StringComparison.OrdinalIgnoreCase)
+                    || (label.font != uiFont && label.font.name.StartsWith("PixelifySans", StringComparison.OrdinalIgnoreCase));
                 if (!forceAllToUiFont && !isStale) continue;
 
                 bool labelChanged = false;

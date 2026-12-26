@@ -266,8 +266,8 @@ MonoBehaviour:
   moduleCatalog: {fileID: 11400000, guid: d4edd074f2f343c4596e99eac0f82275, type: 2}
   settings:
     arenaCount: 3
-    minSideRooms: 1
-    maxSideRooms: 2
+    minSideRooms: 2
+    maxSideRooms: 3
     sideBranchChance: 0.65
     climbTransitionChance: 0.45
     minClimbTransitions: 1

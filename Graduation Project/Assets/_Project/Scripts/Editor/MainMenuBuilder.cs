@@ -142,11 +142,13 @@ namespace RetroFPS.Editor
             {
                 if (themeCreated || theme.TitleFont == null || theme.TitleFont == font
                     || theme.TitleFont.name == "LiberationSans SDF"
-                    || theme.TitleFont.name.StartsWith("Jacquard12", StringComparison.OrdinalIgnoreCase))
+                    || theme.TitleFont.name.StartsWith("Jacquard12", StringComparison.OrdinalIgnoreCase)
+                    || theme.TitleFont.name.StartsWith("PixelifySans", StringComparison.OrdinalIgnoreCase))
                     Set(theme, "titleFont", titleFont);
                 if (themeCreated || theme.UiFont == null || theme.UiFont == font
                     || theme.UiFont.name == "LiberationSans SDF"
-                    || theme.UiFont.name.StartsWith("Jacquard12", StringComparison.OrdinalIgnoreCase))
+                    || theme.UiFont.name.StartsWith("Jacquard12", StringComparison.OrdinalIgnoreCase)
+                    || theme.UiFont.name.StartsWith("PixelifySans", StringComparison.OrdinalIgnoreCase))
                     Set(theme, "uiFont", uiFont);
             }
             else
@@ -166,6 +168,7 @@ namespace RetroFPS.Editor
             {
                 new StringTable.Translation("menu.altar", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
                 new StringTable.Translation("menu.continue", "DEVAM ET", "CONTINUE"),
+                new StringTable.Translation("menu.start_new_save", "YEN\u0130 KAYIT", "NEW SAVE"),
                 new StringTable.Translation("menu.continue_summary_format", "Kat {0} \u2022 {1} Kart \u2022 {2}", "Floor {0} \u2022 {1} Cards \u2022 {2}"),
                 new StringTable.Translation("menu.new_game_prompt", "Mevcut ko\u015fu kayd\u0131n silinecek ve yeni bir ko\u015fu ba\u015flayacak. Emin misin?", "Your active run save will be deleted and a new run will begin. Are you sure?"),
                 new StringTable.Translation("meta.altar.title", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
@@ -264,7 +267,8 @@ namespace RetroFPS.Editor
                 ("meta.upgrade.wind_step.lv1", "\u0130rade dolumu -%12", "Will recharge -12%"),
                 ("meta.upgrade.wind_step.lv2", "Parry +1 \u0130rade iade eder", "Parry restores +1 Will"),
                 ("meta.upgrade.wind_step.lv3", "+1 Maks. \u0130rade (4 pip)", "+1 Max Will (4 pips)"),
-                ("meta.card.death_sentence.desc", "Yans\u0131tma \u00f6ld\u00fcrmesi t\u00fcm \u0130rade ve k\u0131l\u0131\u00e7 at\u0131lmas\u0131n\u0131 s\u0131f\u0131rlar; maks can -%15", "Reflect kill restores all Will & blade lunge; max health -15%")
+                ("meta.card.death_sentence.desc", "Yans\u0131tma \u00f6ld\u00fcrmesi t\u00fcm \u0130rade ve k\u0131l\u0131\u00e7 at\u0131lmas\u0131n\u0131 s\u0131f\u0131rlar; maks can -%15", "Reflect kill restores all Will & blade lunge; max health -15%"),
+                ("menu.start_new_save", "YEN\u0130 KAYIT", "NEW SAVE")
             };
             var serialized = new SerializedObject(strings);
             SerializedProperty entries = serialized.FindProperty("entries");
@@ -575,11 +579,20 @@ namespace RetroFPS.Editor
             countdown.fontSizeMax = 36f;
             countdown.fontSize = 36f;
 
-            var yes = Button(dialogObject.transform, "Affirmative", "quit.yes", 64, -104, 320, theme.DialogButtonSize);
-            Size((RectTransform)yes.transform, 320, 56);
+            var yes = Button(dialogObject.transform, "Affirmative", "quit.yes", 0, 0, 320, theme.DialogButtonSize);
+            RectTransform yesRect = (RectTransform)yes.transform;
+            yesRect.anchorMin = yesRect.anchorMax = new Vector2(0.5f, 0f);
+            yesRect.pivot = new Vector2(0.5f, 0f);
+            yesRect.anchoredPosition = new Vector2(-180f, 44f);
+            Size(yesRect, 320, 56);
             ApplyButtonFramePpm(yes, 56f);
-            var no = Button(dialogObject.transform, "Negative", "quit.no", 436, -104, 320, theme.DialogButtonSize);
-            Size((RectTransform)no.transform, 320, 56);
+
+            var no = Button(dialogObject.transform, "Negative", "quit.no", 0, 0, 320, theme.DialogButtonSize);
+            RectTransform noRect = (RectTransform)no.transform;
+            noRect.anchorMin = noRect.anchorMax = new Vector2(0.5f, 0f);
+            noRect.pivot = new Vector2(0.5f, 0f);
+            noRect.anchoredPosition = new Vector2(180f, 44f);
+            Size(noRect, 320, 56);
             ApplySecondaryButtonSkin(no);
 
             Wrap(new UnityEngine.UI.Selectable[] { no, yes }, true);
@@ -979,27 +992,27 @@ namespace RetroFPS.Editor
         private static UnityEngine.UI.Button EnsureContinueButton(RectTransform menuList)
         {
             Transform existing = menuList.Find("Continue");
-            if (existing != null) return existing.GetComponent<UnityEngine.UI.Button>();
-            UnityEngine.UI.Button continueButton = Button(menuList, "Continue", "menu.continue", 0, 0, 560, 34f);
+            UnityEngine.UI.Button continueButton = existing != null
+                ? existing.GetComponent<UnityEngine.UI.Button>()
+                : Button(menuList, "Continue", "menu.continue", 0, 0, 560, 38f);
             continueButton.transform.SetAsFirstSibling();
             RectTransform rect = (RectTransform)continueButton.transform;
-            Size(rect, 560, 84);
-            ApplyButtonFramePpm(continueButton, 84f);
+            Size(rect, 560, 64);
+            ApplyButtonFramePpm(continueButton, 64f);
             TMP_Text label = continueButton.transform.Find("Label").GetComponent<TMP_Text>();
-            label.rectTransform.anchoredPosition = new Vector2(48, 13);
-            Size(label.rectTransform, 464, 42);
+            label.rectTransform.anchoredPosition = new Vector2(76, 0);
+            Size(label.rectTransform, 408, 52);
             label.alignment = TextAlignmentOptions.Center;
             label.fontStyle = FontStyles.Bold;
             label.fontSizeMin = 24f;
-            label.fontSizeMax = 34f;
-            label.fontSize = 34f;
-            TMP_Text summary = Label(continueButton.transform, "Summary", null, 22, 48, -19, 464, 28);
-            summary.alignment = TextAlignmentOptions.Center;
-            summary.color = theme.GoldAccent;
-            summary.enableAutoSizing = false;
-            summary.fontSizeMin = 24f;
-            summary.fontSizeMax = 24f;
-            summary.fontSize = 24f;
+            label.fontSizeMax = 38f;
+            label.fontSize = 38f;
+            Transform summaryT = continueButton.transform.Find("Summary");
+            TMP_Text summary = summaryT != null
+                ? summaryT.GetComponent<TMP_Text>()
+                : Label(continueButton.transform, "Summary", null, 22, 48, -19, 464, 28);
+            summary.text = string.Empty;
+            summary.gameObject.SetActive(false);
             menuList.sizeDelta = new Vector2(menuList.sizeDelta.x, Mathf.Max(menuList.sizeDelta.y, 348f));
             return continueButton;
         }

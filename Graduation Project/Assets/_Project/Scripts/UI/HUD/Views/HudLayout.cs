@@ -13,21 +13,34 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private RectTransform deathContent;
         [SerializeField] private RectTransform floorSummaryContent;
         private int width = -1, height = -1;
+        private Vector2 previousCanvasSize;
         private Rect previousSafe;
         private float previousScale = -1f, previousInset = -1f;
+
+        private void OnEnable() => Invalidate();
+        private void OnRectTransformDimensionsChange() => Invalidate();
+
+        private void Invalidate()
+        {
+            width = -1;
+            height = -1;
+            previousCanvasSize = Vector2.zero;
+        }
 
         private void LateUpdate()
         {
             if (config == null || canvasRect == null || hudRoot == null || safeArea == null) return;
+            Vector2 canvasSize = canvasRect.rect.size;
+            if (canvasSize.x <= 1f || canvasSize.y <= 1f) return;
             Rect screenSafe = Screen.safeArea;
             float scale = Mathf.Clamp(config.HudScale, 0.75f, 1.5f);
             float inset = config.SafeInsetPercent * 0.01f;
-            if (width == Screen.width && height == Screen.height && previousSafe == screenSafe &&
-                previousScale == scale && previousInset == inset) return;
-            width = Screen.width; height = Screen.height; previousSafe = screenSafe;
+            if (width == Screen.width && height == Screen.height && previousCanvasSize == canvasSize &&
+                previousSafe == screenSafe && previousScale == scale && previousInset == inset) return;
+            width = Screen.width; height = Screen.height; previousCanvasSize = canvasSize; previousSafe = screenSafe;
             previousScale = scale; previousInset = inset;
             if (width <= 0 || height <= 0) return;
-            Vector2 size = canvasRect.rect.size / scale;
+            Vector2 size = canvasSize / scale;
             hudRoot.anchorMin = hudRoot.anchorMax = hudRoot.pivot = Vector2.one * 0.5f;
             hudRoot.anchoredPosition = Vector2.zero;
             hudRoot.sizeDelta = size;
@@ -40,8 +53,9 @@ namespace RetroFPS.UI.HUD
             Vector2 maximum = safeArea.anchorMax; maximum.x = Mathf.Max(left, right); maximum.y = Mathf.Max(bottom, top);
             safeArea.anchorMin = minimum; safeArea.anchorMax = maximum;
             safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
-            if (deathContent != null) deathContent.localScale = Vector3.one * scale;
-            if (floorSummaryContent != null) floorSummaryContent.localScale = Vector3.one * scale;
+            float modalScale = Mathf.Min(scale, 1.05f);
+            if (deathContent != null) deathContent.localScale = Vector3.one * modalScale;
+            if (floorSummaryContent != null) floorSummaryContent.localScale = Vector3.one * modalScale;
         }
     }
 }

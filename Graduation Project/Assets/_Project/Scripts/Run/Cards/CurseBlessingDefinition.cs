@@ -17,6 +17,7 @@ namespace RetroFPS.Run.Cards
         [SerializeField] private CardRarity rarity;
         [SerializeField] private CardArchetype archetype;
         [SerializeField] private bool requiresUnlock;
+        [SerializeField] private int artIndex = -1;
         [SerializeField] private StatModifier[] modifiers = Array.Empty<StatModifier>();
 
         /// <summary>Stable card identity.</summary>
@@ -37,6 +38,8 @@ namespace RetroFPS.Run.Cards
         public CardArchetype Archetype => archetype;
         /// <summary>Whether this card must be unlocked before it can roll.</summary>
         public bool RequiresUnlock => requiresUnlock;
+        /// <summary>Zero-based illustration index into UiSkinCatalog.CardIllustrations, or -1 to fall back to ID hash.</summary>
+        public int ArtIndex => artIndex;
         /// <summary>Number of modifiers granted by this card.</summary>
         public int ModifierCount => modifiers != null ? modifiers.Length : 0;
 
@@ -51,7 +54,7 @@ namespace RetroFPS.Run.Cards
         /// <summary>Initializes definition data for editor builders and tests.</summary>
         public void Configure(string id, string nameKey, string boonKey, string curseKey, string flavorKey,
             Color accent, StatModifier[] modifiers, CardRarity rarity = CardRarity.Common, bool requiresUnlock = false,
-            CardArchetype archetype = CardArchetype.Executioner)
+            CardArchetype archetype = CardArchetype.Executioner, int artIndex = -1)
         {
             this.id = id;
             this.nameKey = nameKey;
@@ -62,6 +65,7 @@ namespace RetroFPS.Run.Cards
             this.rarity = rarity;
             this.archetype = archetype;
             this.requiresUnlock = requiresUnlock;
+            this.artIndex = artIndex;
             this.modifiers = modifiers != null ? (StatModifier[])modifiers.Clone() : Array.Empty<StatModifier>();
         }
 #endif

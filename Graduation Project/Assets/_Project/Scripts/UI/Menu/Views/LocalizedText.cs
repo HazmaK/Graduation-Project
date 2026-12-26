@@ -34,6 +34,14 @@ namespace RetroFPS.UI.Menu
             if (!hasLanguage || shownLanguage != data.Language) Refresh();
         }
 
+        /// <summary>Switches the active localization key and immediately re-warms/refreshes the label.</summary>
+        public void SetKey(string newKey)
+        {
+            if (string.IsNullOrEmpty(newKey) || key == newKey) return;
+            key = newKey;
+            Refresh();
+        }
+
         /// <summary>Refreshes the label after a table edit or locale change.</summary>
         public void Refresh()
         {

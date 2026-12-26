@@ -127,6 +127,7 @@ namespace RetroFPS.Run
         /// Koşunun rastgelelik tohumu (Seed).
         /// </summary>
         public int Seed => _seed;
+        public int TowerOath { get; private set; }
 
         /// <summary>
         /// Oyuncunun bulunduğu mevcut kule katı indeksi (0 tabanlı).
@@ -152,9 +153,12 @@ namespace RetroFPS.Run
         /// Belirtilen tohum değeriyle yeni bir koşu durumu oluşturur.
         /// </summary>
         /// <param name="seed">Koşu tohumu.</param>
-        public RunState(int seed)
+        public RunState(int seed) : this(seed, 0) { }
+
+        public RunState(int seed, int towerOath)
         {
             _seed = seed;
+            TowerOath = towerOath;
             _floorIndex = 0;
             _arafChargeUsed = false;
             _phase = RunPhase.Tower;
@@ -232,6 +236,7 @@ namespace RetroFPS.Run
         internal void Capture(Save.RunSaveData data)
         {
             data.Seed = Seed;
+            data.TowerOath = TowerOath;
             data.FloorIndex = FloorIndex;
             data.Phase = (int)Phase;
             data.ArafChargeUsed = ArafChargeUsed;
@@ -257,6 +262,7 @@ namespace RetroFPS.Run
         internal void Restore(Save.RunSaveData data, CardCatalog catalog)
         {
             _floorIndex = data.FloorIndex;
+            TowerOath = data.TowerOath;
             _phase = (RunPhase)data.Phase;
             _arafChargeUsed = data.ArafChargeUsed;
             _elapsedSeconds = data.ElapsedSeconds;

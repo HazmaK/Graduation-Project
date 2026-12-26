@@ -15,6 +15,16 @@ namespace RetroFPS.Meta
         [SerializeField] private int soulShards;
         [SerializeField] private int totalSoulShardsEarned;
         [SerializeField] private int totalRuns;
+        [SerializeField] private int nextTowerOath;
+
+        /// <summary>Advance on a fresh Tower start, including restarts that do not finish a run.</summary>
+        public int TakeTowerOath(int count)
+        {
+            if (count < 1) throw new ArgumentOutOfRangeException(nameof(count));
+            int current = Math.Max(0, nextTowerOath) % count;
+            nextTowerOath = (current + 1) % count;
+            return current;
+        }
         [SerializeField] private int totalVictories;
         [SerializeField] private int[] upgradeLevels = new int[MetaUpgradeIds.Count];
         [SerializeField] private string[] unlockedCardIds = Array.Empty<string>();

@@ -46,8 +46,11 @@ tags:
 
 ## 3. KULE MODÜL ÇAPALARI VE SAHNE BAĞLANTISI
 - **Modül Çapaları (`TowerModule.ConfigureRelicAnchors`):**
-  - `Side_Armory`: Mevcut 3 `AmmoPickup` korunur; `RelicPedestalAnchor` `(0, 0, -1.2)` ve yükseltilmiş taş kaide üzerinde `LockedReliquaryAnchor` `(0, 0.24, 4.0)` eklenir.
-  - `Arena_Pit`, `Arena_Balcony`, `Arena_Bridge`, `Trans_ClimbSwitchback`: Yüksek balkon / zıplama pedi / kanca görüş noktalarında kapı ve doğma noktalarından uzak 1–2 `SecretCacheAnchor` yerleştirilir.
+  - Cephanelikte üç küçük mühimmat paketi bulunur. Bedava yadigâr verilmez. Yadigâr değişiminde eldeki şarj kaideye aktarılır.
+  - TowerClearReward her ödülü ilgili savaşın bitiş olayına bağlar. İlk ana odada ikmal sandığı, ikinci odada yadigâr sandığı, son ana odada lanetli sandık zeminde belirir. Yan sınav bitince çıkışta tek Kemik Anahtar etkinleşir. Kullanılmayan anahtar koşuda saklanır.
+  - İkmal sandığı 1 anahtar karşılığında 6 ruh cevheri, 10 fişek, 16 ok ve iki büyük can küresi sunar. Yadigâr sandığı aynı maliyetle 8 ruh cevheri ve bir yadigâr verir.
+  - Lanetli sandık anahtar istemez. İki gulyabani ile bir uçan gözün elit sürümleri öldüğünde 14 ruh cevheri ve bir yadigâr verir.
+  - Side_EmberVault içindeki BladeSecretWall kılıç sağ tık hamlesi veya havadan yere vuruşla kırılır. Köz çatlağı bulunan duvarın ardındaki sandık o zamana kadar devre dışıdır. Ücretsiz erzak 5 ruh cevheri, 3 fişek, 4 ok ve bir standart can küresidir. Etkileşim ve anahtar çekimi görüş hattı gerektirir.
 - **Sahne & Yönetici Bağlantısı:** `TowerSceneBuilder.BuildScene()`, `RelicPrefabBuilder.BuildAll(false)` çağrısının ardından 4 prefabı yükleyip `TowerDirector.Configure(...)` üzerinden aktarır.
 
 ---

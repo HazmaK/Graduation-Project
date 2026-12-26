@@ -44,6 +44,7 @@ namespace RetroFPS.UI.Menu
         private string turkishVersion, englishVersion;
         private string turkishContinueSummary, englishContinueSummary;
         private RunSaveSummary saveSummary;
+        private LocalizedText startLocalized;
 
         /// <summary>All activation, pointer and navigation input must respect this gate.</summary>
         public bool InputLocked => machine == null || machine.InputLocked || fader.IsFading;
@@ -123,6 +124,11 @@ namespace RetroFPS.UI.Menu
                 if (continueButton != null) continueButton.onClick.AddListener(ContinueRun);
             }
             RefreshRootNavigation(saveSummary.HasSave);
+            if (rootItems != null && rootItems.Length > 0 && rootItems[0] != null)
+            {
+                startLocalized = rootItems[0].GetComponentInChildren<LocalizedText>(true);
+                RefreshStartButtonLabel(saveSummary.HasSave);
+            }
             rootItems[0].GetComponent<UnityEngine.UI.Button>().onClick.AddListener(StartRun);
             rootItems[1].GetComponent<UnityEngine.UI.Button>().onClick.AddListener(OpenSettings);
             rootItems[2].GetComponent<UnityEngine.UI.Button>().onClick.AddListener(OpenQuit);
@@ -177,7 +183,10 @@ namespace RetroFPS.UI.Menu
             loadError.text = strings.Get("menu.load_error", data.Language);
             versionLabel.text = data.Language == LanguageSetting.Turkish ? turkishVersion : englishVersion;
             if (continueSummaryLabel != null)
-                continueSummaryLabel.text = data.Language == LanguageSetting.Turkish ? turkishContinueSummary : englishContinueSummary;
+            {
+                continueSummaryLabel.text = string.Empty;
+                continueSummaryLabel.gameObject.SetActive(false);
+            }
         }
         private void PrewarmLabels()
         {
@@ -188,16 +197,12 @@ namespace RetroFPS.UI.Menu
                 : string.Format(CultureInfo.InvariantCulture, strings.Get("menu.version_format", LanguageSetting.English), version);
             Warm(versionLabel, turkishVersion, englishVersion);
             Warm(loadError, strings.Get("menu.load_error", LanguageSetting.Turkish), strings.Get("menu.load_error", LanguageSetting.English));
-            if (saveSummary.HasSave && continueSummaryLabel != null)
+            turkishContinueSummary = string.Empty;
+            englishContinueSummary = string.Empty;
+            if (continueSummaryLabel != null)
             {
-                turkishContinueSummary = FormatContinueSummary(saveSummary, LanguageSetting.Turkish);
-                englishContinueSummary = FormatContinueSummary(saveSummary, LanguageSetting.English);
-                Warm(continueSummaryLabel, turkishContinueSummary, englishContinueSummary);
-            }
-            else
-            {
-                turkishContinueSummary = string.Empty;
-                englishContinueSummary = string.Empty;
+                continueSummaryLabel.text = string.Empty;
+                continueSummaryLabel.gameObject.SetActive(false);
             }
         }
         private string FormatContinueSummary(RunSaveSummary summary, LanguageSetting language)
@@ -332,6 +337,14 @@ namespace RetroFPS.UI.Menu
                 active[i].navigation = nav;
             }
         }
+        private void RefreshStartButtonLabel(bool hasSave)
+        {
+            if (startLocalized == null) return;
+            string targetKey = hasSave && strings != null && strings.ContainsKey("menu.start_new_save")
+                ? "menu.start_new_save"
+                : "menu.start";
+            startLocalized.SetKey(targetKey);
+        }
         private void ContinueRun()
         {
             if (InputLocked) return;
@@ -341,6 +354,7 @@ namespace RetroFPS.UI.Menu
                 machine.ClearActiveSave();
                 if (continueItem != null) continueItem.gameObject.SetActive(false);
                 RefreshRootNavigation(false);
+                RefreshStartButtonLabel(false);
                 if (rootItems != null && rootItems.Length > 0 && rootItems[0] != null)
                     eventSystem.SetSelectedGameObject(rootItems[0].gameObject);
                 return;
@@ -354,6 +368,7 @@ namespace RetroFPS.UI.Menu
             RunSaveRuntime.Delete();
             if (continueItem != null) continueItem.gameObject.SetActive(false);
             RefreshRootNavigation(false);
+            RefreshStartButtonLabel(false);
             PressSelected(machine.ConfirmNewGame());
         }
         private void StartRun()
@@ -365,6 +380,7 @@ namespace RetroFPS.UI.Menu
                 machine.ClearActiveSave();
                 if (continueItem != null) continueItem.gameObject.SetActive(false);
                 RefreshRootNavigation(false);
+                RefreshStartButtonLabel(false);
             }
             PressSelected(machine.Start());
         }

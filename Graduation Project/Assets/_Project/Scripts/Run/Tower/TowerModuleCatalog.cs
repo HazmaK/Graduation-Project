@@ -17,6 +17,7 @@ namespace RetroFPS.Run.Tower
         [SerializeField] private TowerModule[] bossTransitions;
         [SerializeField] private TowerModule[] bossArenas;
         [SerializeField] private TowerModule[] wallCaps;
+        [SerializeField] private TowerModule[] sideSecrets;
 
         /// <summary>Authored entrance prefab pool.</summary>
         public TowerModule[] Entrances => entrances ?? Array.Empty<TowerModule>();
@@ -38,6 +39,7 @@ namespace RetroFPS.Run.Tower
         public TowerModule[] BossArenas => bossArenas ?? Array.Empty<TowerModule>();
         /// <summary>Authored doorway closure prefab pool.</summary>
         public TowerModule[] WallCaps => wallCaps ?? Array.Empty<TowerModule>();
+        public TowerModule[] SideSecrets => sideSecrets ?? Array.Empty<TowerModule>();
 
         /// <summary>Resolves an original pool index without allocations; invalid indices or kinds yield null.</summary>
         public TowerModule ResolvePrefab(TowerModuleKind kind, int catalogIndex)
@@ -55,6 +57,7 @@ namespace RetroFPS.Run.Tower
                 case TowerModuleKind.BossTransition: pool = bossTransitions; break;
                 case TowerModuleKind.BossArena: pool = bossArenas; break;
                 case TowerModuleKind.WallCap: pool = wallCaps; break;
+                case TowerModuleKind.SideSecret: pool = sideSecrets; break;
                 default: return null;
             }
             return pool != null && catalogIndex >= 0 && catalogIndex < pool.Length ? pool[catalogIndex] : null;
@@ -66,14 +69,15 @@ namespace RetroFPS.Run.Tower
             return new TowerModuleSet(BuildSpecs(entrances), BuildSpecs(flatTransitions),
                 BuildSpecs(climbTransitions), BuildSpecs(arenas), BuildSpecs(sideShrines),
                 BuildSpecs(sideArmories), BuildSpecs(sideBonusArenas), BuildSpecs(bossTransitions),
-                BuildSpecs(bossArenas), BuildSpecs(wallCaps));
+                BuildSpecs(bossArenas), BuildSpecs(wallCaps), BuildSpecs(sideSecrets));
         }
 
         /// <summary>Assigns prefab pools for Editor builders.</summary>
         public void ConfigurePools(TowerModule[] entrances, TowerModule[] flatTransitions,
             TowerModule[] climbTransitions, TowerModule[] arenas, TowerModule[] sideShrines,
             TowerModule[] sideArmories, TowerModule[] sideBonusArenas,
-            TowerModule[] bossTransitions, TowerModule[] bossArenas, TowerModule[] wallCaps)
+            TowerModule[] bossTransitions, TowerModule[] bossArenas, TowerModule[] wallCaps,
+            TowerModule[] sideSecrets = null)
         {
             this.entrances = entrances;
             this.flatTransitions = flatTransitions;
@@ -85,6 +89,7 @@ namespace RetroFPS.Run.Tower
             this.bossTransitions = bossTransitions;
             this.bossArenas = bossArenas;
             this.wallCaps = wallCaps;
+            this.sideSecrets = sideSecrets;
         }
 
         private static TowerModuleSpec[] BuildSpecs(TowerModule[] pool)

@@ -93,7 +93,9 @@ namespace RetroFPS.Run.Tower
         /// <summary>Boss combat room.</summary>
         BossArena = 8,
         /// <summary>Closure for an unused doorway.</summary>
-        WallCap = 9
+        WallCap = 9,
+        /// <summary>Sealed treasure chamber, outside the ordinary branch budget.</summary>
+        SideSecret = 10
     }
 
     /// <summary>Connection purpose of a Tower doorway.</summary>
@@ -209,12 +211,14 @@ namespace RetroFPS.Run.Tower
         public TowerModuleSpec[] BossArenas { get; }
         /// <summary>Doorway closure choices.</summary>
         public TowerModuleSpec[] WallCaps { get; }
+        public TowerModuleSpec[] SideSecrets { get; }
 
         /// <summary>Copies each pool in order and removes null entries.</summary>
         public TowerModuleSet(TowerModuleSpec[] entrances, TowerModuleSpec[] flatTransitions,
             TowerModuleSpec[] climbTransitions, TowerModuleSpec[] arenas, TowerModuleSpec[] sideShrines,
             TowerModuleSpec[] sideArmories, TowerModuleSpec[] sideBonusArenas,
-            TowerModuleSpec[] bossTransitions, TowerModuleSpec[] bossArenas, TowerModuleSpec[] wallCaps)
+            TowerModuleSpec[] bossTransitions, TowerModuleSpec[] bossArenas, TowerModuleSpec[] wallCaps,
+            TowerModuleSpec[] sideSecrets = null)
         {
             Entrances = CopyPool(entrances);
             FlatTransitions = CopyPool(flatTransitions);
@@ -226,6 +230,7 @@ namespace RetroFPS.Run.Tower
             BossTransitions = CopyPool(bossTransitions);
             BossArenas = CopyPool(bossArenas);
             WallCaps = CopyPool(wallCaps);
+            SideSecrets = CopyPool(sideSecrets);
         }
 
         /// <summary>Returns a side-room pool, or an empty array for other categories.</summary>
@@ -236,6 +241,7 @@ namespace RetroFPS.Run.Tower
                 case TowerModuleKind.SideShrine: return SideShrines;
                 case TowerModuleKind.SideArmory: return SideArmories;
                 case TowerModuleKind.SideBonusArena: return SideBonusArenas;
+                case TowerModuleKind.SideSecret: return SideSecrets;
                 default: return Array.Empty<TowerModuleSpec>();
             }
         }

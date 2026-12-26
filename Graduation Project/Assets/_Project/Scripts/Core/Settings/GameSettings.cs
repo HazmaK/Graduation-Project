@@ -6,6 +6,9 @@ namespace RetroFPS.Settings
     /// <summary>Scene-independent access to the settings service.</summary>
     public static class GameSettings
     {
+        /// <summary>Set to true to expose the Reduce Motion setting in UI and honor saved values again.</summary>
+        public const bool ReduceMotionFeatureEnabled = false;
+
         private static ISettingsService service;
         private static event Action<GameSettingsData> changed;
 
@@ -36,6 +39,8 @@ namespace RetroFPS.Settings
             service = new SettingsService(new PlayerPrefsSettingsStore(), new ScreenDisplayApplier(),
                 new ListenerVolumeApplier(), GameSettingsData.Defaults(desktop.Width, desktop.Height,
                     UnityLanguageDefaults.FromSystemLanguage(Application.systemLanguage)), options);
+            if (!ReduceMotionFeatureEnabled && service.Current.ReduceMotion)
+                service.SetReduceMotion(false);
             service.Changed += ForwardChanged;
         }
 

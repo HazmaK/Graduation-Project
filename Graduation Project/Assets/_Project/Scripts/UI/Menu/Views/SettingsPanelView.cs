@@ -34,6 +34,8 @@ namespace RetroFPS.UI.Menu
         [SerializeField] private UnityEngine.UI.Image[] tabBackgrounds;
         [SerializeField] private TMP_Text[] tabLabels;
         [SerializeField] private int[] rowTabs;
+        [SerializeField] private bool showReduceMotionRow;
+        private bool IsReduceMotionVisible => showReduceMotionRow || GameSettings.ReduceMotionFeatureEnabled;
         /// <summary>Currently active settings tab index.</summary>
         public int ActiveTab => activeTab;
         /// <summary>Total number of configured settings tabs.</summary>
@@ -64,8 +66,8 @@ namespace RetroFPS.UI.Menu
         private string[] motionStrings;
         private readonly string[] languageStrings = { "Türkçe", "English" };
         private static readonly int[] DefaultRowTabs = { 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2 };
-        private static readonly Color DefaultTabActiveColor = new Color32(242, 184, 75, 255);
-        private static readonly Color DefaultTabInactiveColor = new Color32(160, 150, 132, 255);
+        private static readonly Color DefaultTabActiveColor = new Color32(26, 16, 13, 255);
+        private static readonly Color DefaultTabInactiveColor = new Color32(228, 218, 200, 255);
         private readonly UnityEngine.UI.Selectable[] navBuffer = new UnityEngine.UI.Selectable[16];
         private int activeTab;
         private static readonly DifficultySetting[] DifficultyOrder =
@@ -107,7 +109,10 @@ namespace RetroFPS.UI.Menu
                 if (tabButtons.Length > 1 && tabButtons[1] != null) tabButtons[1].onClick.AddListener(SelectTab1);
                 if (tabButtons.Length > 2 && tabButtons[2] != null) tabButtons[2].onClick.AddListener(SelectTab2);
             }
+            if (!IsReduceMotionVisible && service.Current.ReduceMotion)
+                service.SetReduceMotion(false);
             if (HasTabs) SelectTab(0, moveFocus: false);
+            else if (!IsReduceMotionVisible && reduceMotion != null) reduceMotion.gameObject.SetActive(false);
         }
 
         private void PrewarmLanguageCaches()
@@ -223,7 +228,8 @@ namespace RetroFPS.UI.Menu
                 {
                     UnityEngine.UI.Selectable row = orderedSelectables[i];
                     if (row == null) continue;
-                    bool matches = ResolveRowTab(i, row) == activeTab;
+                    bool matches = ResolveRowTab(i, row) == activeTab
+                        && (IsReduceMotionVisible || row != reduceMotion);
                     if (row.gameObject.activeSelf != matches) row.gameObject.SetActive(matches);
                     if (matches && navCount < navBuffer.Length - 1) navBuffer[navCount++] = row;
                 }
@@ -246,8 +252,11 @@ namespace RetroFPS.UI.Menu
             }
 
             UiSkinCatalog skin = theme != null ? theme.Skin : null;
-            Color activeLabelColor = theme != null ? theme.GoldAccent : DefaultTabActiveColor;
-            Color inactiveLabelColor = theme != null ? theme.TextDim : DefaultTabInactiveColor;
+            bool hasLightActiveTab = skin != null && skin.ButtonTabActive != null;
+            Color activeLabelColor = hasLightActiveTab
+                ? DefaultTabActiveColor
+                : (theme != null ? theme.GoldAccent : DefaultTabActiveColor);
+            Color inactiveLabelColor = theme != null ? theme.Text : DefaultTabInactiveColor;
             for (int i = 0; i < tabButtons.Length; i++)
             {
                 bool isActive = i == activeTab;
@@ -389,7 +398,12 @@ namespace RetroFPS.UI.Menu
             windowMode.SetIndex((int)data.WindowMode);
             if (resolutions != null)
                 resolution.SetIndex(ResolutionOptions.FindNearestIndex(resolutions, data.ResolutionWidth, data.ResolutionHeight));
-            reduceMotion.SetIndex(data.ReduceMotion ? 1 : 0);
+            if (reduceMotion != null)
+            {
+                reduceMotion.SetIndex(data.ReduceMotion ? 1 : 0);
+                if (!IsReduceMotionVisible && reduceMotion.gameObject.activeSelf)
+                    reduceMotion.gameObject.SetActive(false);
+            }
             if (postProcessing != null) postProcessing.SetIndex(data.PostProcessing ? 1 : 0);
             int adjustment = Mathf.Clamp(Mathf.RoundToInt((data.Brightness + 1f) * 10f), 0, 20);
             if (brightness != null) brightness.SetValueWithoutNotify(adjustment);

@@ -203,7 +203,7 @@ namespace RetroFPS.Editor
 
         private static List<SpriteSpec> BuildAllSpriteSpecs()
         {
-            var specs = new List<SpriteSpec>(SingleSprites.Length + 104);
+            var specs = new List<SpriteSpec>(SingleSprites.Length + 133);
             specs.AddRange(SingleSprites);
 
             AddSequenceSpecs(specs, "cardBackFrames", @"Skill Cards- Flip Animations\Back Face Flip\Back Face Flip B\F-U_CardB_BackFlip{0:D2}.png", "Cards/F-U_CardB_BackFlip{0:D2}.png", 1, 4);
@@ -211,7 +211,7 @@ namespace RetroFPS.Editor
             AddSequenceSpecs(specs, "cardBlankBlue", @"Skill Cards- Flip Animations\Skills face flip - Blank\F-U_Blank Blue CardFlip{0:D2}.png", "Cards/F-U_Blank Blue CardFlip{0:D2}.png", 1, 4);
             AddSequenceSpecs(specs, "cardBlankYellow", @"Skill Cards- Flip Animations\Skills face flip - Blank\F-U_Blank Yellow CardFlip{0:D2}.png", "Cards/F-U_Blank Yellow CardFlip{0:D2}.png", 1, 4);
             AddSequenceSpecs(specs, "cardBlankPurple", @"Skill Cards- Flip Animations\Skills face flip - Blank\F-U_Blank Purple CardFlip{0:D2}.png", "Cards/F-U_Blank Purple CardFlip{0:D2}.png", 1, 4);
-            AddSequenceSpecs(specs, "cardIllustrations", @"Skill Cards- Flip Animations\Skills face flip - Solo Images\Single frames\F_U_Card_Ability{0:D2}_Flip04.png", "Cards/F_U_Card_Ability{0:D2}_Flip04.png", 1, 36);
+            AddSequenceSpecs(specs, "cardIllustrations", @"Skill Cards- Flip Animations\Skills face flip - Solo Images\Single frames\F_U_Card_Ability{0:D2}_Flip04.png", "Cards/F_U_Card_Ability{0:D2}_Flip04.png", 1, 65);
 
             AddSequenceSpecs(specs, "skillIconsGold", @"Skill Icons\Gold\F_UI_Skill{0:D2}.png", "Icons/SkillGold/F_UI_Skill{0:D2}.png", 1, 16);
             AddSequenceSpecs(specs, "skillIconsRed", @"Skill Icons\Red\F_UI_Skill{0:D2}.png", "Icons/SkillRed/F_UI_Skill{0:D2}.png", 1, 16);
@@ -465,7 +465,7 @@ namespace RetroFPS.Editor
                 SerializedProperty arrayProp = serialized.FindProperty(kvp.Key);
                 if (arrayProp == null) continue;
                 List<Sprite> list = kvp.Value;
-                if (!overwriteAssigned && arrayProp.arraySize > 0)
+                if (!overwriteAssigned && arrayProp.arraySize == list.Count)
                 {
                     bool allAssigned = true;
                     for (int i = 0; i < arrayProp.arraySize; i++)

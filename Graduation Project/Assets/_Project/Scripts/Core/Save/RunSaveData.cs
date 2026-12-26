@@ -47,6 +47,7 @@ namespace RetroFPS.Save
 
         [SerializeField] private int schemaVersion = CurrentSchemaVersion;
         [SerializeField] private int seed;
+        [SerializeField] private int towerOath;
         [SerializeField] private int floorIndex;
         [SerializeField] private int phase;
         [SerializeField] private int rerollsRemaining;
@@ -90,6 +91,7 @@ namespace RetroFPS.Save
         public int SchemaVersion { get => schemaVersion; internal set => schemaVersion = value; }
         /// <summary>Seed.</summary>
         public int Seed { get => seed; internal set => seed = value; }
+        public int TowerOath { get => towerOath; internal set => towerOath = value; }
         /// <summary>Floor index.</summary>
         public int FloorIndex { get => floorIndex; internal set => floorIndex = value; }
         /// <summary>Phase.</summary>

@@ -21,6 +21,7 @@ MonoBehaviour:
   rarity: 1
   archetype: 0
   requiresUnlock: 0
+  artIndex: 7
   modifiers:
   - stat: 1
     op: 0

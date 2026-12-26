@@ -295,8 +295,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "BA\u015ELA"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 45ee561779485b341b091ccb3377a443, type: 2}
-  m_sharedMaterial: {fileID: 4787331089862401927, guid: 45ee561779485b341b091ccb3377a443, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 348c45cf0bc4b6749b3c40462e8de910, type: 2}
+  m_sharedMaterial: {fileID: 6145358536597764240, guid: 348c45cf0bc4b6749b3c40462e8de910, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

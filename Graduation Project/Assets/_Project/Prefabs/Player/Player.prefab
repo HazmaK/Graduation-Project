@@ -945,6 +945,7 @@ MonoBehaviour:
   pauseRuntime: {fileID: 2672204519215826301}
   cardOfferView: {fileID: 6678087122986490641}
   activeCardsView: {fileID: 2739863212822722961}
+  showWaveInfoInHud: 0
 --- !u!114 &6592472749984716966
 MonoBehaviour:
   m_ObjectHideFlags: 0

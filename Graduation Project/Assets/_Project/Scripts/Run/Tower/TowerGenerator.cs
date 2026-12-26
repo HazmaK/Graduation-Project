@@ -37,8 +37,12 @@ namespace RetroFPS.Run.Tower
             private readonly List<TowerPlacedModule> modules = new List<TowerPlacedModule>();
             private readonly List<TowerSocketConnection> edges = new List<TowerSocketConnection>();
             private readonly TowerModuleSpec[] sides;
+            private readonly TowerModuleSpec[] services;
+            private readonly TowerModuleSpec[] oathFork;
+            private int oathAfter;
             private readonly List<float[]> weightsByDepth = new List<float[]>();
             private int retries;
+            private int floorIndex;
             private bool retryPending;
 
             internal Search(TowerGeneratorSettings settings, TowerModuleSet set, RunRandom rng)
@@ -48,18 +52,30 @@ namespace RetroFPS.Run.Tower
                 this.rng = rng;
                 var rooms = new List<TowerModuleSpec>(set.SideShrines);
                 rooms.AddRange(set.SideArmories);
+                services = rooms.ToArray();
                 rooms.AddRange(set.SideBonusArenas);
                 sides = rooms.ToArray();
+                // This authored, split-and-rejoin passage opts the demo catalog into its route contract.
+                // Leave synthetic and legacy catalogs (and floors with no spare flat slot) independent.
+                if (settings.ArenaCount < 2 || settings.MinClimbTransitions >= settings.ArenaCount) return;
+                foreach (var spec in set.FlatTransitions)
+                {
+                    if (spec.ModuleId != "Trans_OathFork" || !(spec.Weight > 0f)) continue;
+                    oathFork = new[] { spec };
+                    break;
+                }
             }
 
             internal TowerFloorLayout Build(int floor, int seed)
             {
+                floorIndex = floor;
                 for (int attempt = 0; attempt < settings.MaxLayoutAttempts; attempt++)
                 {
                     modules.Clear();
                     edges.Clear();
                     retries = settings.MaxBacktrackRetries;
                     retryPending = false;
+                    oathAfter = oathFork != null ? rng.Range(1, settings.ArenaCount) : -1;
                     if (TrySpine(set.Entrances, 0, 0) && AttachBranches())
                         return new TowerFloorLayout(floor, seed, modules.ToArray(), edges.ToArray());
                 }
@@ -90,6 +106,9 @@ namespace RetroFPS.Run.Tower
 
                 var flat = set.FlatTransitions;
                 var up = set.ClimbTransitions;
+                if (arenas == oathAfter) return TrySpine(oathFork, arenas, climbs);
+                // Do not spend the last available climb slot on an optional flat connector.
+                if (arenas < oathAfter) remaining--;
                 if (up.Length == 0 && flat.Length == 0) return TrySpine(set.Arenas, arenas, climbs);
                 if (up.Length == 0) return TrySpine(flat, arenas, climbs);
                 if (flat.Length == 0 || remaining <= settings.MinClimbTransitions - climbs)
@@ -116,7 +135,7 @@ namespace RetroFPS.Run.Tower
                     weights[pick] = 0f;
                     TowerModuleSpec spec = pool[pick];
                     if (index == 0)
-                        modules.Add(new TowerPlacedModule(0, spec, Vector3.zero, 0, -1, true, -1));
+                        modules.Add(new TowerPlacedModule(0, spec, Vector3.zero, 0, null, true, -1));
                     else if (!TryAttach(spec, index - 1, socket, true,
                                  spec.Kind == TowerModuleKind.Arena ? arenas : -1))
                     {
@@ -141,10 +160,16 @@ namespace RetroFPS.Run.Tower
                     weightsByDepth[depth] = weights = new float[pool.Length];
 
                 bool preferNew = pool == set.Arenas && !settings.AllowRepeatArenas;
-                bool hasNew = false;
+                var previous = preferNew ? LastArena() : null;
+                int fewestUses = int.MaxValue;
                 for (int i = 0; i < pool.Length; i++)
                 {
                     TowerModuleSpec spec = pool[i];
+                    if (pool != oathFork && spec.ModuleId == "Trans_OathFork")
+                    {
+                        weights[i] = 0f;
+                        continue;
+                    }
                     int uses = 0;
                     if (preferNew || spec.MaxPerFloor > 0)
                         for (int j = 0; j < modules.Count; j++)
@@ -153,13 +178,34 @@ namespace RetroFPS.Run.Tower
                     bool exhausted = spec.MaxPerFloor > 0 && uses >= spec.MaxPerFloor;
                     bool invalidClimb = spec.Kind == TowerModuleKind.TransitionClimb && spec.ElevationDelta <= 0f;
                     float weight = exhausted || invalidClimb || !(spec.Weight > 0f) ? 0f : spec.Weight;
-                    // Mark repeats until we know whether the pool still has fresh choices.
-                    weights[i] = preferNew && uses > 0 ? -weight : weight;
-                    if (weights[i] > 0f) hasNew = true;
+                    if (preferNew && weight > 0f)
+                    {
+                        // Balance later floors in rounds. Break ties in favour of a different room.
+                        int priority = uses * 2 + (previous?.ModuleId == spec.ModuleId ? 1 : 0);
+                        if (priority < fewestUses)
+                        {
+                            Array.Clear(weights, 0, i);
+                            fewestUses = priority;
+                        }
+                        if (priority > fewestUses) weight = 0f;
+                    }
+                    if (pool == set.Arenas && floorIndex == 0)
+                    {
+                        // Introduce the open pit before favouring the more vertical layouts.
+                        int cleared = modules[modules.Count - 1].CompletedArenas;
+                        if (spec.ModuleId == "Arena_Pit" && cleared == 0) weight *= 4f;
+                        if (spec.ModuleId == "Arena_Bridge" && cleared < 2) weight *= cleared == 0 ? .25f : .65f;
+                    }
+                    weights[i] = weight;
                 }
-                if (preferNew && !hasNew)
-                    for (int i = 0; i < pool.Length; i++) weights[i] = -weights[i];
                 return weights;
+            }
+
+            private TowerModuleSpec LastArena()
+            {
+                for (int i = modules.Count - 1; i >= 0; i--)
+                    if (modules[i].ArenaOrder >= 0) return modules[i].Spec;
+                return null;
             }
 
             private bool TryAttach(TowerModuleSpec spec, int parentIndex, int socket, bool spine, int order)
@@ -170,7 +216,7 @@ namespace RetroFPS.Run.Tower
                 int turns = entry.LocalOutwardDir.QuarterTurnsTo(parent.GetSocketWorldDir(socket).Opposite());
                 Vector3 position = parent.GetSocketWorldPosition(socket) -
                     TowerDirExtensions.RotateVectorCW(entry.LocalPosition, turns);
-                var child = new TowerPlacedModule(modules.Count, spec, position, turns, parentIndex, spine, order);
+                var child = new TowerPlacedModule(modules.Count, spec, position, turns, parent, spine, order);
                 for (int i = 0; i < modules.Count; i++)
                 {
                     if (i == parentIndex && spec.Kind == TowerModuleKind.WallCap) continue;
@@ -201,27 +247,143 @@ namespace RetroFPS.Run.Tower
                 }
                 var branches = openings.ToArray();
                 rng.Shuffle(branches, branches.Length);
-                int minimum = Math.Min(settings.MinSideRooms, branches.Length);
-                int target = rng.Range(minimum, Math.Min(settings.MaxSideRooms, branches.Length) + 1);
+                int eligible = 0;
+                foreach (var door in branches)
+                    if (modules[door.parent].CompletedArenas > 0) eligible++;
+
+                // A fork can serve two destinations from one main-path socket.
+                int minimum = Math.Min(settings.MinSideRooms, eligible);
+                int target = minimum;
+                while (target < settings.MaxSideRooms && target < eligible + 1 &&
+                       rng.Chance(settings.SideBranchChance)) target++;
+
+                // In the demo the optional trial is the single source of keys. Never move it
+                // past the next fight just because another socket was geometrically convenient.
+                bool trial = oathFork != null && set.SideBonusArenas.Length > 0 && settings.MaxSideRooms > 0;
+                bool fork = target >= (trial ? 3 : 2) && rng.Chance(floorIndex == 0 ? .5f : .75f);
                 int placed = 0;
-                foreach (var branch in branches)
+                if (trial)
                 {
-                    if (placed < target && sides.Length > 0 &&
-                        (placed < minimum || rng.Chance(settings.SideBranchChance)) &&
-                        TryBranch(sides, branch.parent, branch.socket))
-                    {
-                        placed++;
-                        continue;
-                    }
-                    if (set.WallCaps.Length > 0 && !TryBranch(set.WallCaps, branch.parent, branch.socket))
-                        return false;
+                    if (fork && rng.Chance(.5f) &&
+                        TryDestination(branches, 1, set.SideBonusArenas, set.SideShrines, exact: true))
+                        placed = 2;
+                    else if (TryDestination(branches, 1, set.SideBonusArenas, exact: true))
+                        placed = 1;
+                    else return false;
                 }
-                return sides.Length == 0 || placed >= minimum;
+
+                var pool = trial ? services : sides;
+                bool lateFork = fork && target - placed >= 2 && TryDestination(branches,
+                    settings.ArenaCount - 1, trial ? services : set.SideBonusArenas, services, earliest: 2);
+                if (lateFork) placed += 2;
+                while (placed < target && pool.Length > 0)
+                {
+                    // Space independent discoveries along the route, not around the entrance.
+                    int stage = placed == 0 || (lateFork && placed == 2) ? 1 :
+                        Mathf.CeilToInt(settings.ArenaCount * (placed + 1f) / target);
+                    if (!TryDestination(branches, stage, pool, earliest: trial ? 2 : 1)) break;
+                    placed++;
+                }
+                if (sides.Length > 0 && placed < minimum) return false;
+
+                // Only unoccupied sockets can host secrets. Arena walls take precedence.
+                if (set.SideSecrets.Length > 0 && !TrySecret(branches, true)) TrySecret(branches, false);
+
+                foreach (var door in branches)
+                    if (door.parent >= 0 && !Cap(door.parent, door.socket)) return false;
+                return true;
             }
+
+            private bool TryDestination((int parent, int socket)[] doors, int stage, TowerModuleSpec[] pool,
+                TowerModuleSpec[] second = null, int earliest = 1, bool exact = false)
+            {
+                stage = Mathf.Clamp(stage, earliest, Math.Max(earliest, settings.ArenaCount));
+                int searchRange = exact ? 1 : settings.ArenaCount;
+                for (int distance = 0; distance < searchRange; distance++)
+                {
+                    for (int i = 0; i < doors.Length; i++)
+                    {
+                        var (parent, socket) = doors[i];
+                        if (parent < 0) continue;
+                        int cleared = modules[parent].CompletedArenas;
+                        if (cleared < earliest || Math.Abs(cleared - stage) != distance) continue;
+
+                        bool usePassage = second != null || rng.Chance(.55f);
+                        bool attached = usePassage && TryPassage(parent, socket, pool, second);
+                        if (!attached && (second != null || !TryBranch(pool, parent, socket))) continue;
+                        doors[i] = (-1, -1);
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            private bool TryPassage(int parent, int socket, TowerModuleSpec[] destination,
+                TowerModuleSpec[] second)
+            {
+                // Keep this frame's weights separate from leaf and cap choices.
+                var pool = set.FlatTransitions;
+                float[] weights = PrepareWeights(pool, 1);
+                int junction = modules.Count;
+                while (true)
+                {
+                    int pick = rng.WeightedIndex(weights, pool.Length);
+                    if (pick < 0) return false;
+                    weights[pick] = 0f;
+                    var spec = pool[pick];
+                    if (spec.MainExitSocketIndex < 0 ||
+                        spec.HasSocketRole(TowerSocketRole.SideBranch) != (second != null) ||
+                        !TryAttach(spec, parent, socket, false, -1)) continue;
+
+                    bool complete = TryBranch(destination, junction, spec.MainExitSocketIndex);
+                    bool servicePlaced = false;
+                    for (int i = 0; complete && i < spec.Sockets.Length; i++)
+                    {
+                        if (spec.Sockets[i].Role != TowerSocketRole.SideBranch) continue;
+                        complete = servicePlaced ? Cap(junction, i) : TryBranch(second, junction, i);
+                        servicePlaced = true;
+                    }
+                    if (complete) return true;
+                    // Do not leak a dead-end passage, a reward, or an edge from a rejected fork.
+                    modules.RemoveRange(junction, modules.Count - junction);
+                    edges.RemoveRange(junction - 1, edges.Count - junction + 1);
+                }
+            }
+
+            private bool TrySecret((int parent, int socket)[] doors, bool arena)
+            {
+                for (int i = 0; i < doors.Length; i++)
+                {
+                    var (parent, socket) = doors[i];
+                    if (parent < 0 || modules[parent].CompletedArenas == 0 ||
+                        (modules[parent].Spec.Kind == TowerModuleKind.Arena) != arena) continue;
+                    if (!TryBranch(set.SideSecrets, parent, socket)) continue;
+                    doors[i] = (-1, -1);
+                    return true;
+                }
+                return false;
+            }
+
+            private bool Cap(int parent, int socket) =>
+                set.WallCaps.Length == 0 || TryBranch(set.WallCaps, parent, socket);
 
             private bool TryBranch(TowerModuleSpec[] pool, int parent, int socket)
             {
                 float[] weights = PrepareWeights(pool, 0);
+                if (pool == sides || pool == services)
+                {
+                    int cleared = modules[parent].CompletedArenas;
+                    for (int i = 0; i < pool.Length; i++)
+                    {
+                        TowerModuleKind kind = pool[i].Kind;
+                        if (kind == TowerModuleKind.SideBonusArena)
+                            weights[i] *= cleared < 2 ? .15f : floorIndex == 0 ? 1.25f : 2f;
+                        else if (kind == TowerModuleKind.SideArmory)
+                            weights[i] *= cleared < 2 ? .3f : 2f;
+                        for (int j = modules.Count - 1; j >= 0 && !modules[j].IsMainSpine; j--)
+                            if (modules[j].Spec.Kind == kind) weights[i] *= .05f;
+                    }
+                }
                 while (true)
                 {
                     int pick = rng.WeightedIndex(weights, pool.Length);

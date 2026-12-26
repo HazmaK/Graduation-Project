@@ -71,8 +71,8 @@ MonoBehaviour:
   torchAlphaMax: 1
   torchFrequency: 1.5
   reducedTorchAlpha: 0.92
-  titleFont: {fileID: 11400000, guid: e24018835ca37c34b84fbb8699423400, type: 2}
-  uiFont: {fileID: 11400000, guid: 45ee561779485b341b091ccb3377a443, type: 2}
+  titleFont: {fileID: 11400000, guid: 348c45cf0bc4b6749b3c40462e8de910, type: 2}
+  uiFont: {fileID: 11400000, guid: 348c45cf0bc4b6749b3c40462e8de910, type: 2}
   fallbackFont: {fileID: 11400000, guid: cb29cc6af354a3742bd6eb326077e473, type: 2}
   skin: {fileID: 11400000, guid: 7ecde1ab906ca554d92d344fbdf10f00, type: 2}
   brassBorder: {r: 0.7137255, g: 0.5568628, b: 0.30588236, a: 1}

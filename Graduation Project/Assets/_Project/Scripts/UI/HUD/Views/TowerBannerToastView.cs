@@ -30,6 +30,8 @@ namespace RetroFPS.UI.HUD
         private bool _showing;
         private float _timer;
         private bool _subscribed;
+        private bool _choosing;
+        private Vector2 _subtitleSize;
 
         /// <summary>Wires serialized UI references from editor builders.</summary>
         public void Configure(CanvasGroup cg, TMP_Text title, TMP_Text subtitle)
@@ -67,6 +69,7 @@ namespace RetroFPS.UI.HUD
             if (_subscribed) return;
             _subscribed = true;
             RunEvents.OnTowerBannerRequested += HandleBannerRequested;
+            RunEvents.OnTowerChoiceChanged += ShowChoice;
         }
 
         private void Unsubscribe()
@@ -74,6 +77,30 @@ namespace RetroFPS.UI.HUD
             if (!_subscribed) return;
             _subscribed = false;
             RunEvents.OnTowerBannerRequested -= HandleBannerRequested;
+            RunEvents.OnTowerChoiceChanged -= ShowChoice;
+            if (_choosing) ShowChoice(null, null);
+        }
+
+        private void ShowChoice(string left, string right)
+        {
+            if (left == null)
+            {
+                if (!_choosing) return;
+                _choosing = false;
+                if (subtitleText != null) subtitleText.rectTransform.sizeDelta = _subtitleSize;
+                ShowNext();
+                return;
+            }
+            if (titleText != null) titleText.text = "DÜŞMAN ETKİLERİ • Diğer yol kapanır";
+            if (subtitleText != null)
+            {
+                var rect = subtitleText.rectTransform;
+                if (!_choosing) _subtitleSize = rect.sizeDelta;
+                rect.sizeDelta = new Vector2(_subtitleSize.x, 34);
+                subtitleText.text = left + "\n" + right;
+            }
+            _choosing = _showing = true;
+            if (canvasGroup != null) canvasGroup.alpha = 1f;
         }
 
         private void ClearQueue()
@@ -144,7 +171,7 @@ namespace RetroFPS.UI.HUD
 
         private void Update()
         {
-            if (!_showing) return;
+            if (!_showing || _choosing) return;
 
             _timer += Time.unscaledDeltaTime;
             float fadeIn = Mathf.Max(0.01f, fadeInDuration);

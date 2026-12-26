@@ -154,13 +154,13 @@ namespace RetroFPS.Tests
             Assert.AreSame(backFrames[0], cardBodyImage.sprite);
             Assert.AreEqual(0f, faceContentGroup.alpha, 0.0001f);
 
-            view.TickEntrance(0.10f, reduceMotion: false, out _);
+            view.TickEntrance(0.55f, reduceMotion: false, out _);
             Assert.AreEqual(0f, faceContentGroup.alpha, 0.0001f);
 
-            view.TickEntrance(0.15f, reduceMotion: false, out _);
+            view.TickEntrance(0.45f, reduceMotion: false, out _);
             Assert.Greater(faceContentGroup.alpha, 0f);
 
-            view.TickEntrance(0.20f, reduceMotion: false, out _);
+            view.TickEntrance(0.35f, reduceMotion: false, out _);
             Assert.AreSame(faceFrames[1], cardBodyImage.sprite);
             Assert.AreEqual(1f, faceContentGroup.alpha, 0.0001f);
             Assert.AreEqual(Vector3.one, view.transform.localScale);

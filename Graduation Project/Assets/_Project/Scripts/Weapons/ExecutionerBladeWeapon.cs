@@ -491,9 +491,14 @@ namespace RetroFPS.Weapons
                 GameLayers.PlayerAttackMask, QueryTriggerInteraction.Ignore);
             if (wallCount == _visibilityHits.Length) return;
             float clipDistance = lungeSweepDistance;
+            RaycastHit firstWall = default;
             for (int i = 0; i < wallCount; i++)
-                if (IsWorldGeometry(_visibilityHits[i].collider))
-                    clipDistance = Mathf.Min(clipDistance, _visibilityHits[i].distance);
+            {
+                RaycastHit hit = _visibilityHits[i];
+                if (hit.distance > clipDistance || !IsWorldGeometry(hit.collider)) continue;
+                firstWall = hit;
+                clipDistance = hit.distance;
+            }
 
             int count = Physics.SphereCastNonAlloc(origin, lungeSweepRadius, direction,
                 _lungeHitsBuffer, lungeSweepDistance, GameLayers.PlayerAttackMask, QueryTriggerInteraction.Ignore);
@@ -531,6 +536,9 @@ namespace RetroFPS.Weapons
                     TriggerBloodHarvest(point);
                 }
             }
+            // Keep the original occluder for the entire sweep, even when the lunge opens it.
+            if (firstWall.collider != null && BladeSecretWall.TryGet(firstWall.collider, out var seal))
+                seal.BreakSeal(firstWall.point, firstWall.normal, playImpact: true);
             if (killed)
             {
                 _altState.ResetLungeCooldown(chainResetCooldown);
@@ -616,12 +624,28 @@ namespace RetroFPS.Weapons
             BeginTargets();
             bool hitEnemy = false;
             bool bloodTempest = MechanicalCardEffects.HasBloodTempest;
+            Vector3 sightOrigin = center + Vector3.up * slamSightHeight;
+            BladeSecretWall nearestSeal = null;
+            Vector3 sealPoint = default;
+            float nearestSqr = float.PositiveInfinity;
             for (int i = 0; i < count; i++)
             {
                 Collider col = _overlapBuffer[i];
                 if (IsSelf(col)) continue;
+                if (BladeSecretWall.TryGet(col, out var seal))
+                {
+                    Vector3 surface = col.ClosestPoint(sightOrigin);
+                    float sqr = (surface - sightOrigin).sqrMagnitude;
+                    if (sqr < nearestSqr && HasWorldVisibility(sightOrigin, surface, col))
+                    {
+                        nearestSqr = sqr;
+                        nearestSeal = seal;
+                        sealPoint = surface;
+                    }
+                    continue;
+                }
                 Vector3 point = col.bounds.center;
-                if (!HasWorldVisibility(center + Vector3.up * slamSightHeight, point)) continue;
+                if (!HasWorldVisibility(sightOrigin, point)) continue;
                 CombatTargetLookup.Binding binding = CombatTargetLookup.Get(col);
                 IDamageable target = ResolveDamageOwner(binding.Entity);
                 if (!AcceptTarget(target, binding.Enemy)) continue;
@@ -648,6 +672,8 @@ namespace RetroFPS.Weapons
                 knockback.y = slamKnockbackUp;
                 if (target is IStunnable stunnable) stunnable.Stun(impact.StunDuration, knockback * slamKnockbackSpeed);
             }
+            if (nearestSeal != null)
+                nearestSeal.BreakSeal(sealPoint, (sightOrigin - sealPoint).normalized, playImpact: false);
             // Gore (blood pool + bone gibs) only when the slam actually lands on an enemy, never on empty ground.
             if (hitEnemy && CombatVFXManager.Instance != null)
                 CombatVFXManager.Instance.SpawnFleshGibs(center, Vector3.up, slamGibCount);
@@ -709,7 +735,7 @@ namespace RetroFPS.Weapons
             return binding.Entity == null && binding.Enemy == null;
         }
 
-        private bool HasWorldVisibility(Vector3 origin, Vector3 point)
+        private bool HasWorldVisibility(Vector3 origin, Vector3 point, Collider destination = null)
         {
             Vector3 direction = point - origin;
             float distance = direction.magnitude;
@@ -718,7 +744,7 @@ namespace RetroFPS.Weapons
                 GameLayers.PlayerAttackMask, QueryTriggerInteraction.Ignore);
             if (count == _visibilityHits.Length) return false;
             for (int i = 0; i < count; i++)
-                if (IsWorldGeometry(_visibilityHits[i].collider)) return false;
+                if (_visibilityHits[i].collider != destination && IsWorldGeometry(_visibilityHits[i].collider)) return false;
             return true;
         }
     }

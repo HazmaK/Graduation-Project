@@ -21,8 +21,8 @@ MonoBehaviour:
   bannerFadeOutMs: 300
   bannerMergeWindowMs: 500
   plateAlpha: 0.9
-  safeInsetPercent: 5
-  hudScale: 1
+  safeInsetPercent: 4.5
+  hudScale: 1.15
   lowPulseHz: 1
   deathFadeMs: 400
   cooldownFillSteps: 20

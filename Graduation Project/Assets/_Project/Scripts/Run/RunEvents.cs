@@ -35,6 +35,8 @@ namespace RetroFPS.Run
 
         /// <summary>Requests a floor or encounter announcement.</summary>
         public static event Action<string, string> OnTowerBannerRequested;
+        public static event Action<string, string> OnTowerChoiceChanged;
+        public static void ShowTowerChoice(string left, string right) => OnTowerChoiceChanged?.Invoke(left, right);
 
         /// <summary>Publishes the Tower title and supporting text to HUD listeners.</summary>
         public static void RaiseTowerBanner(string title, string subtitle) =>
@@ -496,6 +498,7 @@ namespace RetroFPS.Run
             OnFloorCleared = null;
             OnFloorContinued = null;
             OnTowerBannerRequested = null;
+            OnTowerChoiceChanged = null;
             _isFloorSummaryOpen = false;
             _lastFloorSummary = default;
             _isCardOfferOpen = false;

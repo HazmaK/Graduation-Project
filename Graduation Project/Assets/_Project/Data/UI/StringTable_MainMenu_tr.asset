@@ -177,7 +177,8 @@ MonoBehaviour:
     value: "Kat {0} \u2022 {1} Kart \u2022 {2}"
     en: "Floor {0} \u2022 {1} Cards \u2022 {2}"
   - key: menu.new_game_prompt
-    value: "Mevcut ko\u015Fu kayd\u0131n silinecek ve yeni bir ko\u015Fu ba\u015Flat\u0131lacak. Emin misin?"
+    value: "Mevcut ko\u015Fu kayd\u0131n silinecek ve yeni bir ko\u015Fu ba\u015Flat\u0131lacak.
+      Emin misin?"
     en: Your active run save will be deleted and a new run will begin. Are you sure?
   - key: meta.altar.title
     value: "KEFARET SUNA\u011EI"
@@ -325,8 +326,10 @@ MonoBehaviour:
     value: "Kor F\xFCnyesi"
     en: Ember Detonator
   - key: meta.rune.arbalest_ember_fan.desc
-    value: "Arbalet sa\u011F t\u0131k\u0131 +1 ok harcar; S\xFCper Patlama +1.5m geni\u015Fler, +35 hasar verir ve Sunder yayar."
-    en: Arbalest alt-fire costs +1 bolt; Super Detonation gains +1.5m radius, +35 damage, and spreads Sunder.
+    value: "Arbalet sa\u011F t\u0131k\u0131 +1 ok harcar; S\xFCper Patlama +1.5m
+      geni\u015Fler, +35 hasar verir ve Sunder yayar."
+    en: Arbalest alt-fire costs +1 bolt; Super Detonation gains +1.5m radius, +35
+      damage, and spreads Sunder.
   - key: meta.rune.blade_wide_sunder.name
     value: "K\u0131l\u0131\xE7: Geni\u015F Yar\u0131k"
     en: 'Blade: Wide Sunder'
@@ -437,3 +440,6 @@ MonoBehaviour:
   - key: meta.bounty.reflect_killer.desc
     value: "Yans\u0131t\u0131lan mermiyle 5 d\xFC\u015Fman \xF6ld\xFCr"
     en: Kill 5 enemies with reflected shots
+  - key: menu.start_new_save
+    value: "YEN\u0130 KAYIT"
+    en: NEW SAVE

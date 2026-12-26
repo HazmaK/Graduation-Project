@@ -101,8 +101,8 @@ MonoBehaviour:
     value: "GER\xC7EK \xD6L\xDCM"
     en: TRUE DEATH
   - key: hud.truedeath.restart
-    value: TEKRAR DENE
-    en: TRY AGAIN
+    value: "YEN\u0130 KO\u015EU"
+    en: NEW RUN
   - key: hud.weapon.RepeaterArbalest
     value: ARBALET
     en: ARBALEST
@@ -646,8 +646,10 @@ MonoBehaviour:
     value: "Kor F\xFCnyesi"
     en: Ember Detonator
   - key: meta.rune.arbalest_ember_fan.desc
-    value: "Arbalet sa\u011F t\u0131k\u0131 +1 ok harcar; S\xFCper Patlama +1.5m geni\u015Fler, +35 hasar verir ve Sunder yayar."
-    en: Arbalest alt-fire costs +1 bolt; Super Detonation gains +1.5m radius, +35 damage, and spreads Sunder.
+    value: "Arbalet sa\u011F t\u0131k\u0131 +1 ok harcar; S\xFCper Patlama +1.5m
+      geni\u015Fler, +35 hasar verir ve Sunder yayar."
+    en: Arbalest alt-fire costs +1 bolt; Super Detonation gains +1.5m radius, +35
+      damage, and spreads Sunder.
   - key: meta.rune.blade_wide_sunder.name
     value: "K\u0131l\u0131\xE7: Geni\u015F Yar\u0131k"
     en: 'Blade: Wide Sunder'
@@ -1090,11 +1092,20 @@ MonoBehaviour:
     value: '[E] TAKAS ET: {0}'
     en: '[E] SWAP RELIC: {0}'
   - key: hud.prompt.locked_open
-    value: "[E] K\u0130L\u0130TL\u0130 KASAYI A\xC7 (1 ANAHTAR)"
-    en: '[E] OPEN LOCKED VAULT (1 KEY)'
+    value: "[E] YAD\u0130G\xC2R VE 8 RUH CEVHER\u0130 (1 ANAHTAR)"
+    en: '[E] RELIC AND 8 SOUL SHARDS (1 KEY)'
   - key: hud.prompt.locked_need_key
-    value: "K\u0130L\u0130TL\u0130 KASA \u2014 KEM\u0130K ANAHTAR GEREKL\u0130"
-    en: "LOCKED VAULT \u2014 BONE KEY REQUIRED"
+    value: "YAD\u0130G\xC2R SANDI\u011EI \u2014 KEM\u0130K ANAHTAR GEREKL\u0130"
+    en: "RELIC VAULT \u2014 BONE KEY REQUIRED"
+  - key: hud.prompt.supplies_open
+    value: "[E] CAN, CEPHANE VE 6 RUH CEVHER\u0130 (1 ANAHTAR)"
+    en: '[E] HEALTH, AMMO AND 6 SOUL SHARDS (1 KEY)'
+  - key: hud.prompt.supplies_need_key
+    value: "\u0130KMAL SANDI\u011EI \u2014 KEM\u0130K ANAHTAR GEREKL\u0130"
+    en: "SUPPLY CACHE \u2014 BONE KEY REQUIRED"
+  - key: hud.prompt.secret_open
+    value: "[E] G\u0130ZL\u0130 ERZA\u011EI AL (+5 RUH CEVHER\u0130)"
+    en: '[E] TAKE HIDDEN SUPPLIES (+5 SOUL SHARDS)'
   - key: hud.prompt.cursed_open
-    value: "[E] LANETL\u0130 SANDI\u011EI A\xC7 (PUSU R\u0130SK\u0130!)"
-    en: '[E] OPEN CURSED CHEST (AMBUSH RISK!)'
+    value: "[E] 3 EL\u0130T\u0130 YEN (+14 RUH CEVHER\u0130 VE YAD\u0130G\xC2R)"
+    en: '[E] DEFEAT 3 ELITES (+14 SOUL SHARDS AND RELIC)'
