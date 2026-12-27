@@ -28,19 +28,19 @@ namespace RetroFPS.Editor
         private const string NormalTorchPrefabPath = "Assets/_Project/Prefabs/Level/Torch_Gauntlet.prefab";
         private const string RedTorchPrefabPath = "Assets/_Project/Prefabs/Level/Torch_Gauntlet_Red.prefab";
 
-        private const float WallThickness = 0.6f;
-        private const float SlabThickness = 0.5f;
-        private const float DoorWidth = TowerDoorSocket.StandardWidth;
-        private const float DoorHeight = TowerDoorSocket.StandardHeight;
+        internal const float WallThickness = 0.6f;
+        internal const float SlabThickness = 0.5f;
+        internal const float DoorWidth = TowerDoorSocket.StandardWidth;
+        internal const float DoorHeight = TowerDoorSocket.StandardHeight;
 
-        private enum TorchStyle
+        internal enum TorchStyle
         {
             Normal,
             BossCorridor,
             BossArena
         }
 
-        private struct TowerMaterials
+        internal struct TowerMaterials
         {
             public Material Floor;
             public Material Wall;
@@ -54,7 +54,7 @@ namespace RetroFPS.Editor
             public Material Gate;
         }
 
-        private readonly struct WallOpening
+        internal readonly struct WallOpening
         {
             public readonly char Side;
             public readonly float CenterAlongWall;
@@ -1396,7 +1396,7 @@ namespace RetroFPS.Editor
         // ───────────────────────────── SHELL & GEOMETRY HELPERS ─────────────────────────────
 
         // Stone ribs and thin inlays are visual only. Keep the collision profile smooth.
-        private static void Arch(Transform parent, float halfSpan, float top, float z, TowerMaterials m)
+        internal static void Arch(Transform parent, float halfSpan, float top, float z, TowerMaterials m)
         {
             float rise = Mathf.Min(halfSpan * .52f, top * .34f);
             float spring = top - rise;
@@ -1415,7 +1415,7 @@ namespace RetroFPS.Editor
             Cube(parent, "Keystone", new Vector3(0, top, z), new Vector3(.8f, .8f, 1), m.Trim, false, 2);
         }
 
-        private static void Seal(Transform parent, float radius, float z, Material material)
+        internal static void Seal(Transform parent, float radius, float z, Material material)
         {
             for (int i = 0; i < 8; i++)
             {
@@ -1425,13 +1425,13 @@ namespace RetroFPS.Editor
             }
         }
 
-        private static void Deck(Transform parent, float x, float z, float w, float d, float y, TowerMaterials m)
+        internal static void Deck(Transform parent, float x, float z, float w, float d, float y, TowerMaterials m)
         {
             Cube(parent, "Bastion", new Vector3(x, y / 2, z), new Vector3(w, y, d), m.Plat, true, 2);
             Cube(parent, "Cornice", new Vector3(x, y - .18f, z), new Vector3(w + .08f, .24f, d + .08f), m.Trim, false, 2);
         }
 
-        private static void Pier(Transform parent, float x, float z, float height, TowerMaterials m)
+        internal static void Pier(Transform parent, float x, float z, float height, TowerMaterials m)
         {
             BuildPillar(parent, "Obelisk", x, z, height, 2, m.Pillar, true);
             Cube(parent, "Crown", new Vector3(x, height - .35f, z), new Vector3(2.4f, .6f, 2.4f), m.Trim, false, 2);
@@ -1539,7 +1539,7 @@ namespace RetroFPS.Editor
         }
 
 
-        private static void BuildShell(Transform visual, float width, float height, float depth,
+        internal static void BuildShell(Transform visual, float width, float height, float depth,
             in TowerMaterials mats, WallOpening[] openings)
         {
             Cube(visual, "Floor", new Vector3(0f, -SlabThickness * 0.5f, 0f),
@@ -1620,7 +1620,7 @@ namespace RetroFPS.Editor
             }
         }
 
-        private static void BuildDoorFrame(Transform visual, char side, float centerAlongWall, float floorY,
+        internal static void BuildDoorFrame(Transform visual, char side, float centerAlongWall, float floorY,
             float width, float depth, Material trimMat)
         {
             bool alongX = side == 'N' || side == 'S';
@@ -1636,13 +1636,13 @@ namespace RetroFPS.Editor
             Cube(visual, "DoorLintel_" + side, lintelPos, lintelSize, trimMat, false, 2f);
         }
 
-        private static void BuildPillar(Transform parent, string name, float x, float z, float height, float size,
+        internal static void BuildPillar(Transform parent, string name, float x, float z, float height, float size,
             Material mat, bool collider)
         {
             Cube(parent, name, new Vector3(x, height * 0.5f, z), new Vector3(size, height, size), mat, collider, 2f);
         }
 
-        private static void BuildRamp(Transform parent, string name, Vector3 startBottom, Vector3 endTop,
+        internal static void BuildRamp(Transform parent, string name, Vector3 startBottom, Vector3 endTop,
             float width, Material mat)
         {
             Vector3 horiz = new Vector3(endTop.x - startBottom.x, 0f, endTop.z - startBottom.z);
@@ -1671,7 +1671,7 @@ namespace RetroFPS.Editor
             socket.Configure(role);
         }
 
-        private static void AddTorch(Transform parent, Vector3 localPos, float yaw, TorchStyle style, in TowerMaterials mats)
+        internal static void AddTorch(Transform parent, Vector3 localPos, float yaw, TorchStyle style, in TowerMaterials mats)
         {
             string prefabPath = style == TorchStyle.Normal ? NormalTorchPrefabPath : RedTorchPrefabPath;
             GameObject torchPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
@@ -1775,7 +1775,7 @@ namespace RetroFPS.Editor
             return torchGo;
         }
 
-        private static void AddChandelier(Transform parent, Vector3 ringPos, float ceilingBottomY, float radius,
+        internal static void AddChandelier(Transform parent, Vector3 ringPos, float ceilingBottomY, float radius,
             float lightRange, float lightIntensity, TorchStyle style, in TowerMaterials mats)
         {
             GameObject chandelierGo = new GameObject("Chandelier_" + parent.childCount);
@@ -1830,7 +1830,7 @@ namespace RetroFPS.Editor
             ApplyFlickerProperties(flicker, lightIntensity, flickerAmp, col, emberCol, true, 4.5f, 7.5f);
         }
 
-        private static void AddJumpPad(Transform parent, string name, Vector3 localPos, float yaw,
+        internal static void AddJumpPad(Transform parent, string name, Vector3 localPos, float yaw,
             Vector3 localLaunchVelocity, in TowerMaterials mats)
         {
             GameObject padGo = new GameObject(name);
@@ -1859,7 +1859,7 @@ namespace RetroFPS.Editor
             pad.Configure(localLaunchVelocity, 0.35f);
         }
 
-        private static void AddHookAnchor(Transform parent, string name, Vector3 localPos,
+        internal static void AddHookAnchor(Transform parent, string name, Vector3 localPos,
             float ceilingBottomY, in TowerMaterials mats)
         {
             GameObject anchorGo = new GameObject(name);
@@ -1930,21 +1930,21 @@ namespace RetroFPS.Editor
             return root;
         }
 
-        private static Transform Child(Transform parent, string name)
+        internal static Transform Child(Transform parent, string name)
         {
             Transform t = new GameObject(name).transform;
             t.SetParent(parent, false);
             return t;
         }
 
-        private static Transform CreateAnchor(Transform parent, string name, Vector3 localPos)
+        internal static Transform CreateAnchor(Transform parent, string name, Vector3 localPos)
         {
             Transform t = Child(parent, name);
             t.localPosition = localPos;
             return t;
         }
 
-        private static GameObject Cube(Transform parent, string name, Vector3 localPos, Vector3 size, Material mat,
+        internal static GameObject Cube(Transform parent, string name, Vector3 localPos, Vector3 size, Material mat,
             bool collider, float tileMeters)
         {
             GameObject go = new GameObject(name);
@@ -2010,7 +2010,7 @@ namespace RetroFPS.Editor
             }
         }
 
-        private static TowerMaterials LoadMaterials()
+        internal static TowerMaterials LoadMaterials()
         {
             Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? lit;

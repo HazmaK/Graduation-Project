@@ -165,7 +165,11 @@ MonoBehaviour:
   fireRate: 0.95
   range: 42
   spreadAngle: 5.8
-  airborneKnockback: 5.2
+  airborneKnockback: 13.5
+  groundedKnockback: 5
+  fallLaunchUpwardSpeed: 8.5
+  fallLaunchDownwardThreshold: 0.25
+  maxUpwardLaunchHeight: 3.5
   hookRange: 32
   hookPullSpeed: 29
   hookCooldown: 0.3

@@ -443,3 +443,30 @@ MonoBehaviour:
   - key: menu.start_new_save
     value: "YEN\u0130 KAYIT"
     en: NEW SAVE
+  - key: menu.tutorial
+    value: "E\u011E\u0130T\u0130M"
+    en: TUTORIAL
+  - key: menu.tutorial_prompt
+    value: "E\u011Fitim alan\u0131n\u0131 (S\u0131nav Avlusu) oynamak ister misin?"
+    en: Play the Proving Grounds tutorial first?
+  - key: menu.tutorial_yes
+    value: "E\u011E\u0130T\u0130ME G\u0130R"
+    en: PLAY TUTORIAL
+  - key: menu.tutorial_no
+    value: "KULEYE G\u0130R"
+    en: ENTER TOWER
+  - key: pause.skip_tutorial
+    value: "E\u011E\u0130T\u0130M\u0130 GE\xC7"
+    en: SKIP TUTORIAL
+  - key: pause.skip_tutorial_prompt
+    value: "E\u011Fitimden \xE7\u0131k\u0131p Kule'ye girmek istiyor musun?"
+    en: Skip training and enter the Tower?
+  - key: settings.tutorial_hints
+    value: "\u0130PU\xC7LARI"
+    en: HINTS
+  - key: settings.reset_hints
+    value: "\u0130PU\xC7LARINI SIFIRLA"
+    en: RESET HINTS
+  - key: settings.reset_hints_done
+    value: SIFIRLANDI
+    en: RESET

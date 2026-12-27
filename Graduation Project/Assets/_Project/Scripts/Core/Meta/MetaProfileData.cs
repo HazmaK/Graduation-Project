@@ -12,6 +12,9 @@ namespace RetroFPS.Meta
         public const int MetaSourceId = 2000;
 
         [SerializeField] private int schemaVersion = CurrentSchemaVersion;
+        [SerializeField] private bool tutorialPrompted;
+        [SerializeField] private bool tutorialCompleted;
+        [SerializeField] private int seenTutorialHintsMask;
         [SerializeField] private int soulShards;
         [SerializeField] private int totalSoulShardsEarned;
         [SerializeField] private int totalRuns;
@@ -74,6 +77,8 @@ namespace RetroFPS.Meta
         /// <summary>Repairs deserialized storage, retaining known upgrades and clamping invalid values.</summary>
         public void EnsureValid()
         {
+            seenTutorialHintsMask &= Tutorial.TutorialHintCatalog.AllValidMask;
+            if (tutorialCompleted) tutorialPrompted = true;
             if (schemaVersion != CurrentSchemaVersion) schemaVersion = CurrentSchemaVersion;
             soulShards = Math.Max(0, soulShards);
             totalSoulShardsEarned = Math.Max(0, totalSoulShardsEarned);
@@ -100,6 +105,50 @@ namespace RetroFPS.Meta
                 if (WeaponRuneCatalog.GetWeaponSlotIndex(rune) != i || !IsRuneUnlocked(rune))
                     equippedRunes[i] = (int)WeaponRuneId.None;
             }
+        }
+
+        /// <summary>Whether the tutorial invitation has been shown.</summary>
+        public bool TutorialPrompted => tutorialPrompted;
+        /// <summary>Whether the player finished training.</summary>
+        public bool TutorialCompleted => tutorialCompleted;
+        /// <summary>Discovery hints already shown on this profile.</summary>
+        public int SeenTutorialHintsMask => seenTutorialHintsMask;
+
+        /// <summary>Records the first invitation.</summary>
+        public bool MarkTutorialPrompted()
+        {
+            if (tutorialPrompted) return false;
+            tutorialPrompted = true;
+            return true;
+        }
+
+        /// <summary>Records completion and suppresses future invitations.</summary>
+        public bool MarkTutorialCompleted()
+        {
+            if (tutorialCompleted && tutorialPrompted) return false;
+            tutorialCompleted = tutorialPrompted = true;
+            return true;
+        }
+
+        /// <summary>Checks whether a known hint has already appeared.</summary>
+        public bool HasSeenTutorialHint(Tutorial.TutorialHintId id) =>
+            (seenTutorialHintsMask & Tutorial.TutorialHintCatalog.GetBit(id)) != 0;
+
+        /// <summary>Records a valid hint once per profile.</summary>
+        public bool TryMarkTutorialHintSeen(Tutorial.TutorialHintId id)
+        {
+            int bit = Tutorial.TutorialHintCatalog.GetBit(id);
+            if (bit == 0 || (seenTutorialHintsMask & bit) != 0) return false;
+            seenTutorialHintsMask |= bit;
+            return true;
+        }
+
+        /// <summary>Clears discovery history while preserving tutorial completion.</summary>
+        public bool ResetTutorialHints()
+        {
+            if (seenTutorialHintsMask == 0) return false;
+            seenTutorialHintsMask = 0;
+            return true;
         }
 
         void ISerializationCallbackReceiver.OnBeforeSerialize() => EnsureValid();

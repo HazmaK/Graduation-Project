@@ -271,7 +271,13 @@ namespace RetroFPS.Pause
             leaveSceneName = newRun
                 ? (runDirector != null ? runDirector.TowerSceneName : SceneManager.GetActiveScene().name)
                 : "MainMenu";
-            if ((newRun && runDirector != null && !runDirector.CanRestartRunFromPause)
+            if (newRun && RetroFPS.Tutorial.TutorialEvents.IsInTutorial)
+            {
+                leaveSceneName = Application.CanStreamedLevelBeLoaded(RetroFPS.Tutorial.TutorialEvents.FallbackTowerSceneName)
+                    ? RetroFPS.Tutorial.TutorialEvents.FallbackTowerSceneName
+                    : RetroFPS.Tutorial.TutorialEvents.ResolveNextGameplayScene();
+            }
+            if ((newRun && !RetroFPS.Tutorial.TutorialEvents.IsInTutorial && runDirector != null && !runDirector.CanRestartRunFromPause)
                 || string.IsNullOrEmpty(leaveSceneName) || !Application.CanStreamedLevelBeLoaded(leaveSceneName))
             {
                 SceneLeaveFailed?.Invoke();
@@ -313,7 +319,7 @@ namespace RetroFPS.Pause
         public void StartNewRun()
         {
             if (service == null || !service.IsLeaving || loadIssued || !leavingForNewRun) return;
-            RetroFPS.Save.RunSaveRuntime.Delete();
+            if (!RetroFPS.Tutorial.TutorialEvents.IsInTutorial) RetroFPS.Save.RunSaveRuntime.Delete();
             loadIssued = true;
             LoadDestinationAsync();
         }
@@ -332,13 +338,14 @@ namespace RetroFPS.Pause
                 }
                 if (HitstopManager.Instance != null) HitstopManager.Instance.CancelForSceneLeave();
                 service.CompleteSceneLeave(normalFixedDeltaTime, leavingForNewRun);
-                if (leavingForNewRun && runDirector != null)
+                if (leavingForNewRun && !RetroFPS.Tutorial.TutorialEvents.IsInTutorial && runDirector != null)
                 {
                     if (!await runDirector.RestartRunFromPause() && this != null && ownsService) RecoverSceneLeave();
                     return;
                 }
                 AsyncOperation operation = SceneManager.LoadSceneAsync(leaveSceneName, LoadSceneMode.Single);
                 if (operation == null) { RecoverSceneLeave(); return; }
+                if (RetroFPS.Tutorial.TutorialEvents.IsInTutorial) RetroFPS.Tutorial.TutorialEvents.ExitTutorial();
                 await operation;
             }
             catch (Exception)

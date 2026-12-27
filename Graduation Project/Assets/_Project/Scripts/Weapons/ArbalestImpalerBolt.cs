@@ -12,6 +12,12 @@ namespace RetroFPS.Weapons
     /// <summary>A pooled, shootable stake that follows its host without inheriting its hitboxes.</summary>
     public sealed class ArbalestImpalerBolt : MonoBehaviour, IDamageable, IImpalerStake
     {
+        /// <summary>Raised when an impaler bolt detonates; bool indicates super-detonation.</summary>
+        public static event System.Action<bool> OnImpalerDetonated;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => OnImpalerDetonated = null;
+
         private readonly Collider[] _blastHits = new Collider[32];
         private readonly IDamageable[] _blastTargets = new IDamageable[16];
         private readonly IEncounterEnemy[] _enemies = new IEncounterEnemy[16];
@@ -212,6 +218,7 @@ namespace RetroFPS.Weapons
             }
             if (superDetonate && _ammo != null) _ammo.AddAmmo(AmmoType.Bolts, _weapon.SuperAmmoRefund);
             Feedback(origin, superDetonate);
+            OnImpalerDetonated?.Invoke(superDetonate);
             for (int i = 0; i < chains; i++)
             {
                 _chain[i].Detonate(true);

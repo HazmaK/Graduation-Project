@@ -32,6 +32,8 @@ namespace RetroFPS.Editor
                 EditorUtility.SetDirty(strings);
                 AssetDatabase.SaveAssetIfDirty(strings);
             }
+            UpsertTutorialMenuStrings(strings);
+            AssetDatabase.SaveAssetIfDirty(strings);
             UseSharedPresentation(theme, strings);
             if (!AssetDatabase.IsValidFolder("Assets/_Project/Prefabs/UI/Shared"))
                 AssetDatabase.CreateFolder("Assets/_Project/Prefabs/UI", "Shared");
@@ -100,7 +102,7 @@ namespace RetroFPS.Editor
         }
         private static UnityEngine.UI.Selectable[] Ordered(Transform panel)
         {
-            string[] names = { "Language", "Difficulty", "Slider0", "Slider1", "Slider2", "Slider3", "Slider4", "Cycle0", "Cycle1", "Cycle2", "Cycle3", "Slider5", "Slider6", "Back" };
+            string[] names = { "Language", "Difficulty", "Slider0", "Slider1", "Slider2", "Slider3", "Slider4", "Cycle0", "Cycle1", "Cycle2", "Cycle3", "Slider5", "Slider6", "TutorialHints", "ResetHints", "Back" };
             var order = new UnityEngine.UI.Selectable[names.Length];
             for (int i = 0; i < order.Length; i++)
                 order[i] = panel.Find("Content/" + names[i]).GetComponent<UnityEngine.UI.Selectable>();
@@ -276,7 +278,12 @@ namespace RetroFPS.Editor
             MenuSlider brightness = EnsureRow(content, "Slider5", "MenuSliderRow", "settings.brightness").GetComponent<MenuSlider>();
             MenuSlider screenEffects = EnsureRow(content, "Slider6", "MenuSliderRow", "settings.screen_effects").GetComponent<MenuSlider>();
             MenuCycleRow difficulty = EnsureRow(content, "Difficulty", "MenuCycleRow", "settings.difficulty").GetComponent<MenuCycleRow>();
+            MenuCycleRow tutorialHints = EnsureRow(content, "TutorialHints", "MenuCycleRow", "settings.tutorial_hints").GetComponent<MenuCycleRow>();
+            UnityEngine.UI.Button resetHints = EnsureResetHintsButton(content);
             Set(view, "difficulty", difficulty);
+            Set(view, "tutorialHintsRow", tutorialHints);
+            Set(view, "resetHintsButton", resetHints);
+            Set(view, "resetHintsLabel", resetHints.transform.Find("Label").GetComponent<TMP_Text>());
             brightness.minValue = 0; brightness.maxValue = 20; brightness.wholeNumbers = true;
             screenEffects.minValue = 0; screenEffects.maxValue = 10; screenEffects.wholeNumbers = true;
             Set(view, "postProcessing", postProcessing);
@@ -284,9 +291,9 @@ namespace RetroFPS.Editor
             Set(view, "screenEffects", screenEffects); Set(view, "screenEffectsValue", screenEffects.transform.Find("Value").GetComponent<TMP_Text>());
 
             var order = Ordered(root.transform);
-            int[] rowTabs = { 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2 };
+            int[] rowTabs = { 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2, 0, 0 };
             // Place Cycle2 (ReduceMotion) at the bottom of Display so hiding it leaves zero vertical gap.
-            float[] centers = { 204f, 282f, 204f, 282f, 360f, 438f, 360f, 204f, 282f, 594f, 360f, 438f, 516f, 716f };
+            float[] centers = { 204f, 282f, 204f, 282f, 360f, 438f, 360f, 204f, 282f, 594f, 360f, 438f, 516f, 438f, 516f, 716f };
 
             for (int i = 0; i < order.Length; i++)
             {
@@ -297,10 +304,19 @@ namespace RetroFPS.Editor
 
                 if (i < order.Length - 1)
                 {
-                    rect.anchoredPosition = new Vector2(10f, -centers[i]);
-                    Size(rect, 980f, 68f);
-                    if (order[i] is MenuSlider) RefreshSliderRowVisuals(row.gameObject, skin);
-                    else if (order[i] is MenuCycleRow) RefreshCycleRowVisuals(row.gameObject, skin);
+                    if (order[i] == resetHints)
+                    {
+                        rect.anchoredPosition = new Vector2(240f, -centers[i]);
+                        Size(rect, 520f, 56f);
+                        RefreshButtonVisuals(row.gameObject, skin, 26f, secondary: true);
+                    }
+                    else
+                    {
+                        rect.anchoredPosition = new Vector2(10f, -centers[i]);
+                        Size(rect, 980f, 68f);
+                        if (order[i] is MenuSlider) RefreshSliderRowVisuals(row.gameObject, skin);
+                        else if (order[i] is MenuCycleRow) RefreshCycleRowVisuals(row.gameObject, skin);
+                    }
                 }
                 else
                 {
@@ -311,6 +327,9 @@ namespace RetroFPS.Editor
             }
 
             difficulty.transform.SetSiblingIndex(content.Find("Language").GetSiblingIndex() + 1);
+            int slider4Idx = content.Find("Slider4").GetSiblingIndex();
+            tutorialHints.transform.SetSiblingIndex(slider4Idx + 1);
+            resetHints.transform.SetSiblingIndex(tutorialHints.transform.GetSiblingIndex() + 1);
             int sibling = content.Find("Cycle2").GetSiblingIndex() + 1;
             postProcessing.transform.SetSiblingIndex(sibling);
             brightness.transform.SetSiblingIndex(sibling + 1);
@@ -323,6 +342,19 @@ namespace RetroFPS.Editor
             SetIntArray(view, "rowTabs", rowTabs);
             Wrap(order);
             SetArray(view, "orderedSelectables", order);
+        }
+
+        private static UnityEngine.UI.Button EnsureResetHintsButton(Transform content)
+        {
+            Transform existing = content.Find("ResetHints");
+            GameObject go = existing != null ? existing.gameObject : Instantiate("MenuButton", content);
+            go.name = "ResetHints";
+            TMP_Text label = go.transform.Find("Label").GetComponent<TMP_Text>();
+            LocalizedText stale = label.GetComponent<LocalizedText>();
+            if (stale != null) Object.DestroyImmediate(stale, true);
+            label.text = strings != null && strings.ContainsKey("settings.reset_hints")
+                ? strings.Get("settings.reset_hints", LanguageSetting.Turkish) : "RESET HINTS";
+            return go.GetComponent<UnityEngine.UI.Button>();
         }
 
         private static void RefreshFocusBandAndSigil(GameObject row, UiSkinCatalog skin, out UnityEngine.UI.Image focusBand)

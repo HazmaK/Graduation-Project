@@ -365,6 +365,7 @@ namespace RetroFPS.Tests
             public void SetBrightness(float value) { }
             public void SetScreenEffects(float value) { }
             public void SetLanguage(LanguageSetting language) { }
+            public void SetShowTutorialHints(bool value) { }
             public void SetDifficulty(DifficultySetting difficulty) { }
             public void RequestDisplay(WindowModeSetting mode, int width, int height) { }
             public void ConfirmDisplay() { }

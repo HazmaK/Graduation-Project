@@ -84,6 +84,8 @@ namespace RetroFPS
         private StatSheet _statSheet;
         private float _previousMaxHealth;
 
+        /// <summary>When true (e.g. Tutorial), damage cannot reduce health below 1 or trigger death.</summary>
+        public bool PreventDeath { get; set; }
         public float CurrentHealth => _currentHealth;
         public float MaxHealth => Mathf.Max(1f, PlayerStats.Get(StatId.MaxHealth, maxHealth));
         public float BaseMaxHealth => maxHealth;
@@ -227,7 +229,7 @@ namespace RetroFPS
             }
 
             amount = PlayerStats.Get(StatId.DamageTaken, amount) * Combat.GameDifficulty.Current.PlayerDamageTaken;
-            _currentHealth = Mathf.Max(0f, _currentHealth - amount);
+            _currentHealth = Mathf.Max(PreventDeath ? 1f : 0f, _currentHealth - amount);
             _timeSinceLastDamage = 0f;
 
             // 3. Darbe Geri Bildirimi & Game Feel (Vignette, Hit Indicator, Flinch, Hurt Audio)
@@ -243,7 +245,7 @@ namespace RetroFPS
             OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
             OnDamageTaken?.Invoke(amount);
 
-            if (_currentHealth <= 0f && !_isDead)
+            if (!PreventDeath && _currentHealth <= 0f && !_isDead)
             {
                 Die();
             }
@@ -259,13 +261,13 @@ namespace RetroFPS
 #endif
             if (_isDead || (_movement != null && _movement.IsInvincible)) return false;
             amount = PlayerStats.Get(StatId.DamageTaken, amount) * Combat.GameDifficulty.Current.PlayerDamageTaken;
-            _currentHealth = Mathf.Max(0f, _currentHealth - amount);
+            _currentHealth = Mathf.Max(PreventDeath ? 1f : 0f, _currentHealth - amount);
             _timeSinceLastDamage = 0f;
             if (_damageFeedback != null) _damageFeedback.OnPlayerDamaged(amount, hitPoint, hitNormal, null);
             else if (_look != null) _look.AddTrauma(0.35f);
             OnHealthChanged?.Invoke(_currentHealth, MaxHealth);
             OnDamageTaken?.Invoke(amount);
-            if (_currentHealth <= 0f && !_isDead) Die();
+            if (!PreventDeath && _currentHealth <= 0f && !_isDead) Die();
             return true;
         }
 

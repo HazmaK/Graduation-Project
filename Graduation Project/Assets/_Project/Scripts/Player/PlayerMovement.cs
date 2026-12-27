@@ -87,6 +87,8 @@ namespace RetroFPS
 
         // Grapple Hook (Kanca ile Çekilme) durumları
         private bool _isGrappling;
+        private GrappleMode _grappleMode;
+        private GrappleSwingState _swingState;
         private Vector3 _grappleTargetPoint;
         private Transform _grappleTargetTransform;
         private Vector3 _grappleTargetOffset;
@@ -136,6 +138,8 @@ namespace RetroFPS
         public bool IsCrouching => _isCrouching;
         public bool IsDashing => _isDashing;
         public bool IsGrappling => _isGrappling;
+        /// <summary>True while swinging from a level anchor.</summary>
+        public bool IsSwingGrappling => _isGrappling && _grappleMode == GrappleMode.Swing;
         public bool IsLunging => _isLunging;
         /// <summary>Base FOV kick shared by lunge and its additional chain-reset feedback.</summary>
         public float LungeFov => lungeFov;
@@ -237,8 +241,7 @@ namespace RetroFPS
         public void TeleportTo(Vector3 position, Quaternion rotation)
         {
             if (_isSliding) StopSlide();
-            _isGrappling = false;
-            _grappleTargetTransform = null;
+            ClearGrapple();
             _isLunging = false;
             _onLungeFinished = null;
             _isMeteorSlamming = false;
@@ -299,12 +302,14 @@ namespace RetroFPS
             _velocity = new Vector3(_velocity.x + worldVelocity.x, worldVelocity.y, _velocity.z + worldVelocity.z);
         }
 
-        public void AddImpulse(Vector3 worldVelocity)
+        /// <summary>Adds an external velocity impulse; optionally cancels downward fall speed before an upward launch.</summary>
+        public void AddImpulse(Vector3 worldVelocity, bool cancelDownwardVelocity = false)
         {
             if (_isDashing || _isGrappling || _isLunging || _isMeteorSlamming) return;
 
-            // Ground adhesion is artificial downward speed, not momentum to cancel a launch.
-            if (_isGrounded && worldVelocity.y > 0f && _velocity.y < 0f) _velocity.y = 0f;
+            // Ground adhesion or downward fall speed should not swallow an intentional upward launch.
+            if (worldVelocity.y > 0f && _velocity.y < 0f && (_isGrounded || cancelDownwardVelocity))
+                _velocity.y = 0f;
             _velocity += worldVelocity;
             if (_isGrounded && worldVelocity.y > 0f)
             {
@@ -734,13 +739,15 @@ namespace RetroFPS
 
         #region Grapple Hook (Kanca ile Çekilme)
         /// <summary>
-        /// Kanca hedefe saplandığında oyuncuyu hedefe doğru yüksek hızla çeker.
+        /// Starts an enemy pull or a steerable level-anchor swing.
         /// </summary>
-        public void StartGrapple(Vector3 targetPoint, float speed = 28f, Transform targetTransform = null)
+        public void StartGrapple(Vector3 targetPoint, float speed = 28f, Transform targetTransform = null,
+            GrappleMode mode = GrappleMode.Pull)
         {
             _isMeteorSlamming = false;
             _onMeteorLanded = null;
             _isGrappling = true;
+            _grappleMode = mode;
             _grappleTargetPoint = targetPoint;
             _grappleTargetTransform = targetTransform;
             _grappleTargetOffset = (targetTransform != null) ? (targetPoint - targetTransform.position) : Vector3.zero;
@@ -750,10 +757,15 @@ namespace RetroFPS
             if (_isSliding) StopSlide();
             _isDashing = false;
 
-            if (_look != null)
+            if (mode == GrappleMode.Swing)
             {
-                _look.DoFovKick(10f);
+                _isGrounded = false;
+                _coyoteTimer = 0f;
+                _jumpBufferTimer = 0f;
+                _swingState = GrappleSwingSolver.Begin(transform.position + Vector3.up, targetPoint,
+                    SwingCameraForward, _velocity, GrappleSwingConfig.Default, out _velocity);
             }
+            if (_look != null) _look.DoFovKick(10f);
         }
 
         /// <summary>
@@ -763,13 +775,16 @@ namespace RetroFPS
         {
             if (!_isGrappling) return;
 
-            _isGrappling = false;
-            _grappleTargetTransform = null;
-            _grappleTargetOffset = Vector3.zero;
+            bool wasSwing = IsSwingGrappling;
+            ClearGrapple();
 
             if (!keepMomentum)
             {
                 _velocity = Vector3.zero;
+            }
+            else if (wasSwing)
+            {
+                _velocity = GrappleSwingSolver.ComputeManualReleaseVelocity(_velocity, GrappleSwingConfig.Default);
             }
             else
             {
@@ -783,8 +798,58 @@ namespace RetroFPS
             OnGrappleEnded?.Invoke();
         }
 
+        private void ClearGrapple()
+        {
+            _isGrappling = false;
+            _grappleTargetTransform = null;
+            _grappleTargetOffset = Vector3.zero;
+            _grappleMode = GrappleMode.Pull;
+        }
+
+        private Vector3 SwingCameraForward => _look != null && _look.PlayerCam != null
+            ? _look.PlayerCam.transform.forward : transform.forward;
+
+        private void ExecuteSwingGrapple()
+        {
+            Vector3 forward = SwingCameraForward;
+            if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+            {
+                Vector3 launch = GrappleSwingSolver.ComputeJumpCancelVelocity(_velocity, forward,
+                    _swingState.SwingForward, jumpForce, GrappleSwingConfig.Default);
+                _jumpBufferTimer = 0f;
+                ClearGrapple();
+                _velocity = launch;
+                OnGrappleEnded?.Invoke();
+                OnJumped?.Invoke();
+                if (_look != null) _look.DoFovKick(14f);
+                return;
+            }
+
+            forward.y = 0f;
+            forward = forward.sqrMagnitude > 0.0001f ? forward.normalized : _swingState.SwingForward;
+            Vector3 steer = _inputVector.sqrMagnitude > 0.01f
+                ? forward * _inputVector.y + Vector3.Cross(Vector3.up, forward) * _inputVector.x
+                : forward;
+            GrappleSwingStepResult result = GrappleSwingSolver.Step(ref _swingState, transform.position + Vector3.up,
+                GrappleTargetPoint, _velocity, steer, Time.deltaTime, GrappleSwingConfig.Default);
+            if (result.ShouldAutoRelease)
+            {
+                ClearGrapple();
+                _velocity = result.AutoReleaseVelocity;
+                OnGrappleEnded?.Invoke();
+                if (_look != null) _look.DoFovKick(12f);
+                return;
+            }
+            _velocity = result.Velocity;
+        }
+
         private void ExecuteGrapple()
         {
+            if (_grappleMode == GrappleMode.Swing)
+            {
+                ExecuteSwingGrapple();
+                return;
+            }
             _grappleTimer += Time.deltaTime;
 
             Vector3 currentTarget = GrappleTargetPoint;
@@ -832,7 +897,7 @@ namespace RetroFPS
 
             if (_isSliding) StopSlide();
             _isDashing = false;
-            _isGrappling = false;
+            ClearGrapple();
             _isMeteorSlamming = false;
             _onMeteorLanded = null;
 
@@ -877,7 +942,7 @@ namespace RetroFPS
 
             if (_isSliding) StopSlide();
             _isDashing = false;
-            _isGrappling = false;
+            ClearGrapple();
             _isLunging = false;
             _isInvincible = false;
             _onLungeFinished = null;

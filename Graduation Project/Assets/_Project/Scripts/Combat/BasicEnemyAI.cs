@@ -374,12 +374,16 @@ namespace RetroFPS
             GetOrCreateGlintClip();
         }
 
+        internal GhoulAttackLoop AttackLoop => _attack;
+        private GhoulAnimation _animation;
+
         private void Awake()
         {
             EnsureBaseStatsCached();
             if (navSettings == null) navSettings = new EnemyNavSettings();
             var q = new UnityNavMeshQuery();
             _nav = new EnemyNavigator(q, navSettings, new MeleeUnreachableResponse(q, navSettings));
+            _animation = GetComponent<GhoulAnimation>();
             _attack = new GhoulAttackLoop(attackSettings);
             _attack.Glint += OnAttackGlint;
             _attack.StrikeStarted += OnAttackStrikeStarted;
@@ -492,7 +496,14 @@ namespace RetroFPS
                     _deathAnimTimer += Time.deltaTime;
 
                     // 1. Aşama (0 - 0.45s): Fiziksel geriye yıkılma ve zemin teması
-                    if (_deathAnimTimer <= 0.45f)
+                    if (_animation != null)
+                    {
+                        float sink = Mathf.Clamp01((_deathAnimTimer - GhoulAnimation.FallSeconds) / 0.75f);
+                        transform.position = _deathStartPos - Vector3.up * (1.6f * sink);
+                        if (sink >= 1f && _deathAnimTimer - Time.deltaTime < GhoulAnimation.FallSeconds + 0.75f)
+                            SetRenderersActive(false);
+                    }
+                    else if (_deathAnimTimer <= 0.45f)
                     {
                         float t = Mathf.SmoothStep(0f, 1f, _deathAnimTimer / 0.45f);
                         transform.rotation = Quaternion.Slerp(_deathStartRot, _deathTargetRot, t);
@@ -528,7 +539,7 @@ namespace RetroFPS
 
             _attack.TickCooldowns(Time.deltaTime);
             UpdateTimers();
-            _visualTilt = Mathf.Lerp(_visualTilt, _targetVisualTilt, Time.deltaTime * 12f);
+            _visualTilt = _animation != null ? 0f : Mathf.Lerp(_visualTilt, _targetVisualTilt, Time.deltaTime * 12f);
 
             // Yeniden doğuş organik pop / yaylanma efekti
             if (_respawnPopTimer > 0f)
@@ -1350,7 +1361,7 @@ namespace RetroFPS
 
             _currentHealth -= amount;
             _flashTimer = isCritical ? 0.12f : 0.06f;
-            _squashTimer = 0.18f;
+            if (_animation == null) _squashTimer = 0.18f;
             SetColor(isCritical ? criticalHitFlashColor : hitFlashColor);
 
             // Hasar alındığında oyuncuya kilitlen ve yakındaki müttefikleri savaşa çağır!

@@ -11,6 +11,18 @@ namespace RetroFPS.Weapons
     /// <summary>Slot 2 melee driver: buffered combo, projectile cutting, execution lunge and height-scaled slam.</summary>
     public class ExecutionerBladeWeapon : WeaponBase
     {
+        /// <summary>Raised when Executioner's Lunge is executed.</summary>
+        public static event System.Action OnBladeLungeExecuted;
+        /// <summary>Raised when Meteor Slam impacts the ground; bool indicates whether at least one enemy was hit.</summary>
+        public static event System.Action<bool> OnMeteorSlamLandedEvent;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetTutorialWeaponEvents()
+        {
+            OnBladeLungeExecuted = null;
+            OnMeteorSlamLandedEvent = null;
+        }
+
         [Header("Blade Feel")]
         [SerializeField, Min(0f)] private float lightSlashWindup = 0.045f;
         [SerializeField] private float slashRollPunch = 2.2f;
@@ -482,6 +494,7 @@ namespace RetroFPS.Weapons
             bool airbornePlayer = aerialHarvest && !_movement.IsGrounded;
             _movement.StartLunge(direction, lungeSpeed, lungeDuration, null, false);
             _bladeLungeActive = true;
+            OnBladeLungeExecuted?.Invoke();
             if (enableProjectileSlice)
                 SliceNearbyProjectiles(cam.transform.position, cam.transform.forward, lungeSliceRadius, lungeSliceHalfAngle);
 
@@ -677,6 +690,7 @@ namespace RetroFPS.Weapons
             // Gore (blood pool + bone gibs) only when the slam actually lands on an enemy, never on empty ground.
             if (hitEnemy && CombatVFXManager.Instance != null)
                 CombatVFXManager.Instance.SpawnFleshGibs(center, Vector3.up, slamGibCount);
+            OnMeteorSlamLandedEvent?.Invoke(hitEnemy);
         }
 
         private static float DamageMultiplier()

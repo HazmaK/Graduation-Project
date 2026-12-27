@@ -67,6 +67,7 @@ namespace RetroFPS.Settings
             cachedHeight = height;
             cachedResolution = resolutionWritten ? resolution
                 : width.ToString(CultureInfo.InvariantCulture) + "x" + height.ToString(CultureInfo.InvariantCulture);
+            int hints = preferences.GetInt("showTutorialHints", defaults.ShowTutorialHints ? 1 : 0);
             int motion = preferences.GetInt("reduceMotion", defaults.ReduceMotion ? 1 : 0);
             int postProcessing = preferences.GetInt("postProcessing", defaults.PostProcessing ? 1 : 0);
             return new GameSettingsData(
@@ -81,7 +82,8 @@ namespace RetroFPS.Settings
                 postProcessing == 0 ? false : postProcessing == 1 ? true : defaults.PostProcessing,
                 preferences.GetFloat("brightness", defaults.Brightness),
                 preferences.GetFloat("screenEffects", defaults.ScreenEffects),
-                (DifficultySetting)preferences.GetInt("difficulty", (int)defaults.Difficulty));
+                (DifficultySetting)preferences.GetInt("difficulty", (int)defaults.Difficulty),
+                hints == 0 ? false : hints == 1 ? true : defaults.ShowTutorialHints);
         }
 
         /// <inheritdoc/>
@@ -111,6 +113,7 @@ namespace RetroFPS.Settings
             preferences.SetFloat("brightness", data.Brightness);
             preferences.SetFloat("screenEffects", data.ScreenEffects);
             preferences.SetString("language", LanguageDefaults.ToCode(data.Language));
+            preferences.SetInt("showTutorialHints", data.ShowTutorialHints ? 1 : 0);
             preferences.SetInt("difficulty", (int)data.Difficulty);
         }
 

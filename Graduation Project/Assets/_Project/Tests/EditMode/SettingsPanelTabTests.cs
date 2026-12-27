@@ -231,6 +231,8 @@ namespace RetroFPS.Tests
             so.FindProperty("windowMode").objectReferenceValue = windowMode;
             so.FindProperty("resolution").objectReferenceValue = resolution;
             so.FindProperty("reduceMotion").objectReferenceValue = reduceMotion;
+            SerializedProperty showReduceProp = so.FindProperty("showReduceMotionRow");
+            if (showReduceProp != null) showReduceProp.boolValue = true;
             so.FindProperty("postProcessing").objectReferenceValue = postProcessing;
             so.FindProperty("brightness").objectReferenceValue = brightness;
             so.FindProperty("screenEffects").objectReferenceValue = screenEffects;

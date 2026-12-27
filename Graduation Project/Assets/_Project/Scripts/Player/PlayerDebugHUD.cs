@@ -140,6 +140,7 @@ namespace RetroFPS
         private const string StateCrouch = "STATE: <color=#FFCC00>CROUCH WALK</color>";
         private const string StateAir = "STATE: <color=#55FF55>AIR (BHOP)</color>";
         private const string StateGrapple = "STATE: <color=#FF4488>GRAPPLING (MEAT HOOK)</color>";
+        private const string StateSwingGrapple = "STATE: <color=#44DDFF>GRAPPLING (SWING)</color>";
 
         private readonly StringBuilder _sb = new StringBuilder(512);
 
@@ -723,7 +724,7 @@ namespace RetroFPS
                 // Hareket Durumu
                 string stateLabel = StateGround;
                 if (_movement.IsDashing) stateLabel = StateDash;
-                else if (_movement.IsGrappling) stateLabel = StateGrapple;
+                else if (_movement.IsGrappling) stateLabel = _movement.IsSwingGrappling ? StateSwingGrapple : StateGrapple;
                 else if (_movement.IsLunging) stateLabel = "STATE: <color=#FF3366>SWORD LUNGE</color>";
                 else if (_movement.IsMeteorSlamming) stateLabel = "STATE: <color=#FF8800>METEOR SLAM</color>";
                 else if (_movement.IsSliding) stateLabel = StateSlide;

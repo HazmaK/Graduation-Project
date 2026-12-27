@@ -1109,3 +1109,119 @@ MonoBehaviour:
   - key: hud.prompt.cursed_open
     value: "[E] 3 EL\u0130T\u0130 YEN (+14 RUH CEVHER\u0130 VE YAD\u0130G\xC2R)"
     en: '[E] DEFEAT 3 ELITES (+14 SOUL SHARDS AND RELIC)'
+  - key: hud.hint.kefaret_altar.title
+    value: "KEFARET SUNA\u011EI"
+    en: PENANCE ALTAR
+  - key: hud.hint.kefaret_altar.body
+    value: "Ruh Cevheri harcayarak kal\u0131c\u0131 g\xFC\xE7lendirmeler, kartlar
+      ve silah r\xFCnleri a\xE7."
+    en: Spend Soul Shards to unlock permanent upgrades, relics, and weapon runes.
+  - key: hud.hint.curse_cards.title
+    value: "L\xDCTUF VE LANET KARTLARI"
+    en: BOON & CURSE CARDS
+  - key: hud.hint.curse_cards.body
+    value: "Her kart g\xFC\xE7l\xFC bir L\xFCtuf ve bir Lanet bedeli ta\u015F\u0131r
+      \u2014 setleri biriktir."
+    en: "Each card pairs a Boon with a Curse price \u2014 stack matching archetypes."
+  - key: hud.hint.oath_fork.title
+    value: "YEM\u0130N AYRIMI"
+    en: OATH FORK
+  - key: hud.hint.oath_fork.body
+    value: "G\xFCvenli yolu ya da daha sert d\xFC\u015Fmanl\u0131 ve bol \xF6d\xFCll\xFC
+      Kan Yolunu se\xE7."
+    en: Choose the quiet passage or the Blood Path for fiercer foes and richer spoils.
+  - key: hud.hint.active_relic.title
+    value: "KAD\u0130M YAD\u0130G\xC2R [F]"
+    en: 'ACTIVE RELIC [F]'
+  - key: hud.hint.active_relic.body
+    value: "Etkinle\u015Ftirmek i\xE7in [F] bas; y\xFCk\xFCn\xFC sava\u015Farak yeniden
+      doldur."
+    en: Press [F] to unleash your relic; recharge it through combat.
+  - key: hud.hint.bone_key.title
+    value: "KEM\u0130K ANAHTAR VE SANDIK"
+    en: BONE KEY & RELIQUARY
+  - key: hud.hint.bone_key.body
+    value: "Kemik Anahtarlar\u0131 toplay\u0131p kilitli yadig\xE2r ve ikmal sand\u0131klar\u0131n\u0131
+      a\xE7."
+    en: Collect Bone Keys to unlock sealed reliquaries and supply caches.
+  - key: hud.hint.purification_shrine.title
+    value: "ARINDIRMA SUNA\u011EI"
+    en: PURIFICATION SHRINE
+  - key: hud.hint.purification_shrine.body
+    value: "Bir kart\u0131n lanetini ar\u0131nd\u0131r, l\xFCtfunu y\xFCcelt veya
+      can i\xE7in feda et."
+    en: Cleanse a card's curse, empower its boon, or sacrifice it for health.
+  - key: hud.hint.araf_second_chance.title
+    value: "ARAF: \u0130K\u0130NC\u0130 \u015EANS"
+    en: 'PURGATORY: SECOND CHANCE'
+  - key: hud.hint.araf_second_chance.body
+    value: "\xD6l\xFCmc\xFCl darbe seni Araf'a \xE7eker \u2014 geri d\xF6nmek i\xE7in
+      3 m\xFChr\xFC k\u0131r!"
+    en: "A fatal blow drags you into Purgatory \u2014 break 3 seals to return!"
+  - key: hud.tutorial.slide.title
+    value: KAYMA
+    en: SLIDE
+  - key: hud.tutorial.slide.body
+    value: "[C / CTRL] Al\xE7ak ge\xE7idin alt\u0131ndan kayarak ge\xE7"
+    en: '[C / CTRL] Slide underneath the low archway'
+  - key: hud.tutorial.dash.title
+    value: "ATILMA & \u0130RADE"
+    en: DASH & WILL
+  - key: hud.tutorial.dash.body
+    value: "[SPACE + SHIFT] Bo\u015Fluktan at\u0131l \u2014 \u0130rade harcar ve
+      k\u0131sa dokunulmazl\u0131k verir"
+    en: "[SPACE + SHIFT] Jump-dash across the chasm \u2014 spends Will for brief
+      invulnerability"
+  - key: hud.tutorial.jumppad.title
+    value: "SI\xC7RAMA PLAKASI"
+    en: JUMP PAD
+  - key: hud.tutorial.jumppad.body
+    value: "Zemindeki ta\u015F plakadan \xFCst kata f\u0131rlat\u0131l"
+    en: Step onto the rune pad to launch to the upper hall
+  - key: hud.tutorial.arbalest.title
+    value: "[1] ARBALET \u2022 KOR KAZI\u011EI"
+    en: "[1] ARBALEST \u2022 EMBER STAKE"
+  - key: hud.tutorial.arbalest.body
+    value: "Sa\u011F T\u0131k ile Kor Kaz\u0131\u011F\u0131 sapla, ard\u0131ndan
+      vurarak S\xFCper Patlama yapt\u0131r"
+    en: Right-Click to lodge an Ember Stake, then shoot it to Super-Detonate
+  - key: hud.tutorial.shotgun.title
+    value: "[3] POMPALI \u2022 KANCA"
+    en: "[3] SHOTGUN \u2022 MEAT HOOK"
+  - key: hud.tutorial.shotgun.body
+    value: "Sa\u011F T\u0131k ile kanca noktas\u0131na veya hedefe \xE7ekil, yak\u0131ndan
+      patlat"
+    en: Right-Click to grapple an anchor or target, then blast up close
+  - key: hud.tutorial.blade.title
+    value: "[2] CELLAT KILICI \u2022 M\xDCH\xDCR"
+    en: "[2] EXECUTIONER \u2022 SEAL"
+  - key: hud.tutorial.blade.body
+    value: "Sol T\u0131k: 3'l\xFC Kombo | Sa\u011F T\u0131k: H\xFCcum veya Havadan
+      \xC7ak\u0131lma ile \xE7atlak m\xFChr\xFC k\u0131r"
+    en: 'LMB: 3-Hit Combo | RMB: Lunge or Air Slam to shatter the cracked seal'
+  - key: hud.tutorial.parry.title
+    value: "[Q / ORTA TIK] KAR\u015EI H\xDCK\xDCM"
+    en: '[Q / MMB] COUNTER-VERDICT'
+  - key: hud.tutorial.parry.body
+    value: "D\xFC\u015Fman mermisini tam gelirken yans\u0131t \u2014 d\xFC\u015Fen
+      Can K\xFCrelerini topla"
+    en: "Reflect the enemy projectile just before impact \u2014 collect Health Orbs"
+  - key: hud.tutorial.parry_retry.title
+    value: "KAR\u015EI H\xDCK\xDCM DENEMES\u0130"
+    en: PARRY PRACTICE
+  - key: hud.tutorial.parry_retry.body
+    value: "Mermiyi [Q] veya Orta T\u0131k ile geri yans\u0131tmay\u0131 dene!"
+    en: Try reflecting the projectile back with [Q] or Middle Mouse!
+  - key: hud.tutorial.sanctum.title
+    value: SINAV TAMAMLANDI
+    en: TRIAL COMPLETE
+  - key: hud.tutorial.sanctum.body
+    value: "\u0130stedi\u011Fin kadar pratik yap veya Kule Kap\u0131s\u0131'ndan
+      [E] ile ana oyuna gir"
+    en: Practice freely or press [E] at the Tower Gate to enter the Tower
+  - key: hud.tutorial.portal.prompt
+    value: "[E] KULEYE G\u0130R"
+    en: '[E] ENTER THE TOWER'
+  - key: hud.tutorial.completed
+    value: TAMAMLANDI
+    en: COMPLETED

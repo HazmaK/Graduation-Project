@@ -327,5 +327,129 @@ namespace RetroFPS.Tests
             Assert.That(machine.IsContinuingRun, Is.False);
             Assert.That(machine.FocusTarget, Is.EqualTo(MenuFocusTarget.Continue));
         }
+
+        [Test]
+        public void FirstTimeStartOpensTutorialPromptAndAcceptStartsTutorial()
+        {
+            var machine = new MainMenuStateMachine(tutorialPrompted: false, tutorialSceneName: "Tutorial");
+            machine.Tick(0.6f);
+            Assert.That(machine.TutorialPrompted, Is.False);
+
+            Assert.That(machine.Start(), Is.True);
+            machine.Tick(0.08f);
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.TutorialPrompt));
+            Assert.That(machine.FocusTarget, Is.EqualTo(MenuFocusTarget.TutorialYes));
+            Assert.That(machine.TutorialPrompted, Is.False);
+
+            string startedScene = null;
+            Action<string> handler = scene => startedScene = scene;
+            MenuEvents.StartRequested += handler;
+            try
+            {
+                Assert.That(machine.AcceptTutorial(), Is.True);
+                machine.Tick(0.08f);
+                Assert.That(machine.State, Is.EqualTo(MainMenuState.Loading));
+                Assert.That(machine.TutorialPrompted, Is.True);
+                Assert.That(machine.IsStartingTutorial, Is.True);
+                Assert.That(machine.IsContinuingRun, Is.False);
+                Assert.That(startedScene, Is.EqualTo("Tutorial"));
+            }
+            finally { MenuEvents.StartRequested -= handler; }
+        }
+
+        [Test]
+        public void FirstTimeStartTutorialPromptDeclineStartsGameplayAndBackCancels()
+        {
+            var machine = new MainMenuStateMachine(sceneName: "ProceduralTower", tutorialPrompted: false);
+            machine.Tick(0.6f);
+
+            machine.Start();
+            machine.Tick(0.08f);
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.TutorialPrompt));
+
+            Assert.That(machine.Back(), Is.True);
+            machine.Tick(0.08f);
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.Root));
+            Assert.That(machine.FocusTarget, Is.EqualTo(MenuFocusTarget.Start));
+            Assert.That(machine.TutorialPrompted, Is.False);
+
+            machine.Start();
+            machine.Tick(0.08f);
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.TutorialPrompt));
+
+            string startedScene = null;
+            Action<string> handler = scene => startedScene = scene;
+            MenuEvents.StartRequested += handler;
+            try
+            {
+                Assert.That(machine.DeclineTutorial(), Is.True);
+                machine.Tick(0.08f);
+                Assert.That(machine.State, Is.EqualTo(MainMenuState.Loading));
+                Assert.That(machine.TutorialPrompted, Is.True);
+                Assert.That(machine.IsStartingTutorial, Is.False);
+                Assert.That(startedScene, Is.EqualTo("ProceduralTower"));
+            }
+            finally { MenuEvents.StartRequested -= handler; }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ConfirmNewGameRoutesToTutorialPromptOnlyWhenUnprompted(bool alreadyPrompted)
+        {
+            var machine = new MainMenuStateMachine(sceneName: "TestLevel_Gauntlet", hasActiveSave: true,
+                continueSceneName: "TestLevel_Araf", tutorialPrompted: alreadyPrompted);
+            machine.Tick(0.6f);
+            machine.Start();
+            machine.Tick(0.08f);
+            Assert.That(machine.State, Is.EqualTo(MainMenuState.NewGameConfirm));
+
+            string startedScene = null;
+            Action<string> handler = scene => startedScene = scene;
+            MenuEvents.StartRequested += handler;
+            try
+            {
+                Assert.That(machine.ConfirmNewGame(), Is.True);
+                machine.Tick(0.08f);
+                Assert.That(machine.HasActiveSave, Is.False);
+                if (alreadyPrompted)
+                {
+                    Assert.That(machine.State, Is.EqualTo(MainMenuState.Loading));
+                    Assert.That(startedScene, Is.EqualTo("TestLevel_Gauntlet"));
+                }
+                else
+                {
+                    Assert.That(machine.State, Is.EqualTo(MainMenuState.TutorialPrompt));
+                    Assert.That(machine.FocusTarget, Is.EqualTo(MenuFocusTarget.TutorialYes));
+                    Assert.That(startedScene, Is.Null);
+                }
+            }
+            finally { MenuEvents.StartRequested -= handler; }
+        }
+
+        [Test]
+        public void OpenTutorialStartsTutorialWithoutClearingActiveSaveAndLoadFailedResetsFlag()
+        {
+            var machine = new MainMenuStateMachine(hasActiveSave: true, continueSceneName: "TestLevel_Araf", tutorialPrompted: false);
+            machine.Tick(0.6f);
+
+            string startedScene = null;
+            Action<string> handler = scene => startedScene = scene;
+            MenuEvents.StartRequested += handler;
+            try
+            {
+                Assert.That(machine.OpenTutorial(), Is.True);
+                machine.Tick(0.08f);
+                Assert.That(machine.State, Is.EqualTo(MainMenuState.Loading));
+                Assert.That(machine.IsStartingTutorial, Is.True);
+                Assert.That(machine.HasActiveSave, Is.True);
+                Assert.That(startedScene, Is.EqualTo("Tutorial"));
+
+                machine.LoadFailed();
+                Assert.That(machine.IsStartingTutorial, Is.False);
+                Assert.That(machine.State, Is.EqualTo(MainMenuState.Root));
+                Assert.That(machine.FocusTarget, Is.EqualTo(MenuFocusTarget.Continue));
+            }
+            finally { MenuEvents.StartRequested -= handler; }
+        }
     }
 }

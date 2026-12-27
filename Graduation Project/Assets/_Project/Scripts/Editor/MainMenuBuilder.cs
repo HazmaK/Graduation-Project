@@ -19,7 +19,8 @@ namespace RetroFPS.Editor
     public static class MainMenuBuilder
     {
         private const string ScenePath = "Assets/Scenes/MainMenu.unity";
-        private const string GameplayPath = "Assets/Scenes/TestLevel_Gauntlet.unity";
+        private const string GameplayPath = "Assets/Scenes/ProceduralTower.unity";
+        private const string TutorialPath = "Assets/Scenes/Tutorial.unity";
         private const string Prefabs = "Assets/_Project/Prefabs/UI/MainMenu/";
         private const string Data = "Assets/_Project/Data/UI/";
         private const string Materials = "Assets/_Project/Art/Materials/UI/";
@@ -257,7 +258,27 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("meta.rune.shotgun_recoil_boost.desc", "Havada geri tepme itkisi +%65 artar; sa\u00e7ma da\u011f\u0131l\u0131m\u0131 +%15", "Airborne recoil impulse +65%; pellet spread +15%")
             };
             if (strings.UpsertEntries(meta)) EditorUtility.SetDirty(strings);
+            UpsertTutorialMenuStrings(strings);
             ApplyWillEnergyMetaCopy();
+        }
+
+        /// <summary>Upserts bilingual TR/EN menu, pause, and settings strings for the tutorial feature.</summary>
+        public static void UpsertTutorialMenuStrings(StringTable table)
+        {
+            if (table == null) return;
+            StringTable.Translation[] tutorial =
+            {
+                new StringTable.Translation("menu.tutorial", "E\u011e\u0130T\u0130M", "TUTORIAL"),
+                new StringTable.Translation("menu.tutorial_prompt", "E\u011fitim alan\u0131n\u0131 (S\u0131nav Avlusu) oynamak ister misin?", "Play the Proving Grounds tutorial first?"),
+                new StringTable.Translation("menu.tutorial_yes", "E\u011e\u0130T\u0130ME G\u0130R", "PLAY TUTORIAL"),
+                new StringTable.Translation("menu.tutorial_no", "KULEYE G\u0130R", "ENTER TOWER"),
+                new StringTable.Translation("pause.skip_tutorial", "E\u011e\u0130T\u0130M\u0130 GE\u00c7", "SKIP TUTORIAL"),
+                new StringTable.Translation("pause.skip_tutorial_prompt", "E\u011fitimden \u00e7\u0131k\u0131p Kule'ye girmek istiyor musun?", "Skip training and enter the Tower?"),
+                new StringTable.Translation("settings.tutorial_hints", "\u0130PU\u00c7LARI", "HINTS"),
+                new StringTable.Translation("settings.reset_hints", "\u0130PU\u00c7LARINI SIFIRLA", "RESET HINTS"),
+                new StringTable.Translation("settings.reset_hints_done", "SIFIRLANDI", "RESET")
+            };
+            if (table.UpsertEntries(tutorial)) EditorUtility.SetDirty(table);
         }
 
         private static void ApplyWillEnergyMetaCopy()
@@ -347,10 +368,12 @@ namespace RetroFPS.Editor
         {
             if (key == "menu.version_format" || key == "settings.percent_format") return int.MaxValue;
             if (key == "menu.title") return 16;
+            if (key == "menu.tutorial_prompt" || key == "pause.skip_tutorial_prompt") return 80;
+            if (key == "menu.tutorial_yes" || key == "menu.tutorial_no" || key == "pause.skip_tutorial") return 18;
             if (key == "menu.load_error" || key == "display.revert_title"
                 || key == "display.revert_countdown_format" || key == "quit.prompt") return 40;
             if (key == "display.keep" || key == "display.revert" || key == "quit.yes" || key == "quit.no") return 10;
-            if (key == "menu.start" || key == "menu.altar" || key == "menu.settings" || key == "menu.quit" || key == "settings.back") return 14;
+            if (key == "menu.start" || key == "menu.tutorial" || key == "menu.altar" || key == "menu.settings" || key == "menu.quit" || key == "settings.back") return 14;
             if (key.StartsWith("settings.window_mode.", StringComparison.Ordinal)
                 || key.StartsWith("language.", StringComparison.Ordinal) || key == "settings.on" || key == "settings.off") return 18;
             return key.StartsWith("settings.", StringComparison.Ordinal) ? 26 : int.MaxValue;
@@ -386,7 +409,7 @@ namespace RetroFPS.Editor
                     {
                         ValidateTextFit(label, "%100"); ValidateTextFit(label, "100%");
                     }
-                    else if (row == "Cycle0" || row == "Cycle2" || row == "Cycle3" || row == "Difficulty")
+                    else if (row == "Cycle0" || row == "Cycle2" || row == "Cycle3" || row == "Difficulty" || row == "TutorialHints")
                     {
                         string[] keys = row == "Difficulty" ? new[] { "settings.difficulty.super_easy",
                             "settings.difficulty.easy", "settings.difficulty.normal", "settings.difficulty.hard" }
@@ -400,6 +423,14 @@ namespace RetroFPS.Editor
                         }
                     }
                     else ValidateTextFit(label, "16384x16384");
+                }
+                else if (label.transform.parent != null && label.transform.parent.name == "ResetHints" && label.name == "Label")
+                {
+                    foreach (string key in new[] { "settings.reset_hints", "settings.reset_hints_done" })
+                    {
+                        ValidateTextFit(label, strings.Get(key, LanguageSetting.Turkish));
+                        ValidateTextFit(label, strings.Get(key, LanguageSetting.English));
+                    }
                 }
             }
         }
@@ -668,15 +699,19 @@ namespace RetroFPS.Editor
 
             RectTransform menu = Rect("MenuList", rootView);
             menu.anchorMin = menu.anchorMax = Vector2.zero; menu.pivot = Vector2.zero;
-            menu.anchoredPosition = new Vector2(0, 76); Size(menu, 560, 348);
+            menu.anchoredPosition = new Vector2(0, 76); Size(menu, 560, 412);
             var layout = menu.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            layout.spacing = 16; layout.childControlHeight = false; layout.childControlWidth = false;
+            layout.spacing = 12; layout.childControlHeight = false; layout.childControlWidth = false;
             layout.childForceExpandHeight = false; layout.childForceExpandWidth = false;
             var continueButton = EnsureContinueButton(menu);
             var start = Button(menu, "Start", "menu.start", 0, 0, 560);
+            Size((RectTransform)start.transform, 560, 64); ApplyButtonFramePpm(start, 64f);
+            var tutorial = EnsureTutorialButton(menu);
             var settings = Button(menu, "Settings", "menu.settings", 0, 0, 560);
+            Size((RectTransform)settings.transform, 560, 64); ApplyButtonFramePpm(settings, 64f);
             var quit = Button(menu, "Quit", "menu.quit", 0, 0, 560);
-            Wrap(new UnityEngine.UI.Selectable[] { continueButton, start, settings, quit });
+            Size((RectTransform)quit.transform, 560, 64); ApplyButtonFramePpm(quit, 64f);
+            Wrap(new UnityEngine.UI.Selectable[] { continueButton, start, tutorial, settings, quit });
 
             GameObject shared = (GameObject)PrefabUtility.InstantiatePrefab(SharedSettingsPanelBuilder.Build(), safe);
             shared.name = "SettingsPanel";
@@ -697,6 +732,7 @@ namespace RetroFPS.Editor
             var dimGroup = dim.gameObject.AddComponent<CanvasGroup>(); dimGroup.alpha = 0; dimGroup.blocksRaycasts = false;
             GameObject quitDialog = Instantiate("ConfirmDialog", dialogs); quitDialog.name = "QuitConfirm"; Centre((RectTransform)quitDialog.transform);
             EnsureNewGameDialog(dialogs);
+            EnsureTutorialDialog(dialogs);
             GameObject revert = Instantiate("ConfirmDialog", dialogs); revert.name = "RevertPrompt"; Centre((RectTransform)revert.transform);
             Localize(revert.transform.Find("Prompt").GetComponent<TMP_Text>(), "display.revert_title");
             Localize(revert.transform.Find("Affirmative/Label").GetComponent<TMP_Text>(), "display.keep");
@@ -943,6 +979,7 @@ namespace RetroFPS.Editor
         {
             GameObject root = new GameObject("MainMenuSystems");
             var controller = root.AddComponent<MainMenuController>(); Set(controller, "theme", theme); Set(controller, "strings", strings);
+            Set(controller, "gameplaySceneName", "ProceduralTower");
             var router = root.AddComponent<MenuInputRouter>(); Set(router, "controller", controller);
             Set(router, "cancel", ActionReference("Cancel")); Set(router, "rightClick", ActionReference("RightClick"));
             root.AddComponent<MenuLifecycle>();
@@ -966,19 +1003,30 @@ namespace RetroFPS.Editor
             Set(controller, "quitDialog", ui.Find("DialogLayer/QuitConfirm").GetComponent<ConfirmDialogView>());
             ConfirmDialogView newGameDialog = EnsureNewGameDialog(ui.Find("DialogLayer"));
             Set(controller, "newGameDialog", newGameDialog);
+            ConfirmDialogView tutorialDialog = EnsureTutorialDialog(ui.Find("DialogLayer"));
+            Set(controller, "tutorialDialog", tutorialDialog);
             Set(controller, "revertDialog", ui.Find("DialogLayer/RevertPrompt").GetComponent<ConfirmDialogView>());
             Set(controller, "settingsPanel", ui.Find("SafeArea/SettingsPanel").GetComponent<SettingsPanelView>());
             Set(controller, "fader", ui.Find("FadeLayer").GetComponent<ScreenFader>());
             Set(controller, "versionLabel", ui.Find("SafeArea/Version").GetComponent<TMP_Text>());
             Set(controller, "loadError", ui.Find("SafeArea/LoadError").GetComponent<TMP_Text>());
             RectTransform menuList = (RectTransform)ui.Find("SafeArea/Root/MenuList");
+            if (menuList.TryGetComponent(out UnityEngine.UI.VerticalLayoutGroup menuLayout))
+                menuLayout.spacing = 12f;
             UnityEngine.UI.Button continueButton = EnsureContinueButton(menuList);
             Set(controller, "continueItem", continueButton);
             Set(controller, "continueSummaryLabel", continueButton.transform.Find("Summary").GetComponent<TMP_Text>());
             var roots = new UnityEngine.UI.Selectable[3];
             string[] names = { "Start", "Settings", "Quit" };
-            for (int i = 0; i < roots.Length; i++) roots[i] = menuList.Find(names[i]).GetComponent<UnityEngine.UI.Button>();
-            Wrap(new UnityEngine.UI.Selectable[] { continueButton, roots[0], roots[1], roots[2] });
+            for (int i = 0; i < roots.Length; i++)
+            {
+                roots[i] = menuList.Find(names[i]).GetComponent<UnityEngine.UI.Button>();
+                Size((RectTransform)roots[i].transform, 560, 64);
+                ApplyButtonFramePpm((UnityEngine.UI.Button)roots[i], 64f);
+            }
+            UnityEngine.UI.Button tutorialButton = EnsureTutorialButton(menuList);
+            Set(controller, "tutorialItem", tutorialButton);
+            Wrap(new UnityEngine.UI.Selectable[] { continueButton, roots[0], tutorialButton, roots[1], roots[2] });
             SetArray(controller, "rootItems", roots);
             SettingsPanelView sharedSettings = ui.Find("SafeArea/SettingsPanel").GetComponent<SettingsPanelView>();
             SetArray(controller, "settingsItems", sharedSettings.OrderedSelectables);
@@ -1013,8 +1061,65 @@ namespace RetroFPS.Editor
                 : Label(continueButton.transform, "Summary", null, 22, 48, -19, 464, 28);
             summary.text = string.Empty;
             summary.gameObject.SetActive(false);
-            menuList.sizeDelta = new Vector2(menuList.sizeDelta.x, Mathf.Max(menuList.sizeDelta.y, 348f));
+            menuList.sizeDelta = new Vector2(menuList.sizeDelta.x, Mathf.Max(menuList.sizeDelta.y, 412f));
             return continueButton;
+        }
+
+        private static UnityEngine.UI.Button EnsureTutorialButton(RectTransform menuList)
+        {
+            Transform existing = menuList.Find("Tutorial");
+            UnityEngine.UI.Button tutorialButton = existing != null
+                ? existing.GetComponent<UnityEngine.UI.Button>()
+                : Button(menuList, "Tutorial", "menu.tutorial", 0, 0, 560, 38f);
+            Transform startT = menuList.Find("Start");
+            int targetIndex = startT != null ? startT.GetSiblingIndex() + 1 : 1;
+            tutorialButton.transform.SetSiblingIndex(targetIndex);
+            RectTransform rect = (RectTransform)tutorialButton.transform;
+            Size(rect, 560, 64);
+            ApplyButtonFramePpm(tutorialButton, 64f);
+            TMP_Text label = tutorialButton.transform.Find("Label").GetComponent<TMP_Text>();
+            label.rectTransform.anchoredPosition = new Vector2(76, 0);
+            Size(label.rectTransform, 408, 52);
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontStyle = FontStyles.Normal;
+            label.fontSizeMin = 24f;
+            label.fontSizeMax = 38f;
+            label.fontSize = 38f;
+            Localize(label, "menu.tutorial");
+            return tutorialButton;
+        }
+
+        private static ConfirmDialogView EnsureTutorialDialog(Transform dialogs)
+        {
+            Transform existing = dialogs.Find("TutorialPromptDialog");
+            GameObject dialog = existing != null ? existing.gameObject : Instantiate("ConfirmDialog", dialogs);
+            dialog.name = "TutorialPromptDialog";
+            var rect = (RectTransform)dialog.transform;
+            Centre(rect);
+            Size(rect, 860, 360);
+            Transform frameT = dialog.transform.Find("Frame");
+            if (frameT != null && frameT.TryGetComponent(out UnityEngine.UI.Image frame) && frame.sprite != null)
+                frame.pixelsPerUnitMultiplier = SafePanelPpm(frame.sprite, new Vector2(860f, 360f), 2f);
+            TMP_Text prompt = dialog.transform.Find("Prompt").GetComponent<TMP_Text>();
+            Localize(prompt, "menu.tutorial_prompt");
+            Size(prompt.rectTransform, 748, 130);
+            prompt.rectTransform.anchoredPosition = new Vector2(56, 78);
+            prompt.alignment = TextAlignmentOptions.Center;
+            prompt.textWrappingMode = TextWrappingModes.Normal;
+            prompt.enableAutoSizing = false;
+            prompt.fontSize = Mathf.Max(24f, theme.DialogPromptSize);
+            prompt.fontSizeMin = 24f;
+            Transform affirmative = dialog.transform.Find("Affirmative");
+            if (affirmative != null)
+            {
+                Localize(affirmative.Find("Label").GetComponent<TMP_Text>(), "menu.tutorial_yes");
+            }
+            Transform negative = dialog.transform.Find("Negative");
+            if (negative != null)
+            {
+                Localize(negative.Find("Label").GetComponent<TMP_Text>(), "menu.tutorial_no");
+            }
+            return dialog.GetComponent<ConfirmDialogView>();
         }
 
         private static ConfirmDialogView EnsureNewGameDialog(Transform dialogs)
@@ -1046,13 +1151,17 @@ namespace RetroFPS.Editor
         {
             var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(ScenePath, true) };
             bool hasGameplay = false;
+            bool hasTutorial = false;
+            bool tutorialExists = AssetDatabase.LoadAssetAtPath<SceneAsset>(TutorialPath) != null;
             foreach (EditorBuildSettingsScene scene in EditorBuildSettings.scenes)
             {
                 if (scene.path == ScenePath) continue;
                 bool gameplay = scene.path == GameplayPath; hasGameplay |= gameplay;
-                scenes.Add(new EditorBuildSettingsScene(scene.path, gameplay || scene.enabled));
+                bool tutorial = scene.path == TutorialPath; hasTutorial |= tutorial;
+                scenes.Add(new EditorBuildSettingsScene(scene.path, gameplay || (tutorial && tutorialExists) || scene.enabled));
             }
             if (!hasGameplay) scenes.Add(new EditorBuildSettingsScene(GameplayPath, true));
+            if (!hasTutorial && tutorialExists) scenes.Add(new EditorBuildSettingsScene(TutorialPath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 

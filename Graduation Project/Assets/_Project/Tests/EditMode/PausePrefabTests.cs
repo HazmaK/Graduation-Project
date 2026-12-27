@@ -268,7 +268,7 @@ namespace RetroFPS.Tests
                 Assert.That(content.Find("Cycle2").gameObject, Is.EqualTo(original[1]));
                 Assert.That(content.Find("Back").gameObject, Is.EqualTo(original[2]));
                 Assert.That(content.Find("Cycle3").gameObject, Is.EqualTo(addedCycle));
-                string[] names = { "Language", "Difficulty", "Slider0", "Slider1", "Slider2", "Slider3", "Slider4", "Cycle0", "Cycle1", "Cycle2", "Cycle3", "Slider5", "Slider6", "Back" };
+                string[] names = { "Language", "Difficulty", "Slider0", "Slider1", "Slider2", "Slider3", "Slider4", "Cycle0", "Cycle1", "Cycle2", "Cycle3", "Slider5", "Slider6", "TutorialHints", "ResetHints", "Back" };
                 Assert.That(view.OrderedSelectables.Length, Is.EqualTo(names.Length));
                 Assert.That(view.HasTabs, Is.True);
                 Assert.That(view.TabCount, Is.EqualTo(3));
@@ -357,7 +357,7 @@ namespace RetroFPS.Tests
                 Assert.That(dialog.Affirmative.navigation.selectOnUp, Is.EqualTo(dialog.Negative));
             }
             SettingsPanelView settings = pause.GetComponentInChildren<SettingsPanelView>(true);
-            Assert.That(settings.OrderedSelectables.Length, Is.EqualTo(14));
+            Assert.That(settings.OrderedSelectables.Length, Is.EqualTo(16));
             Assert.That(settings.OrderedSelectables[0].name, Is.EqualTo("Language"));
             Assert.That(settings.OrderedSelectables[settings.OrderedSelectables.Length - 1].navigation.selectOnDown, Is.EqualTo(settings.OrderedSelectables[0]));
         }

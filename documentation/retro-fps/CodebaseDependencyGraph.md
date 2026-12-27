@@ -124,6 +124,7 @@ flowchart TD
     WB -.->|Tüketim| AmmoInv
     WB -.->|Sağ Tık: 1 İrade| PE
     W3 -.->|StartGrapple / AddImpulse| PM
+    PM -->|GrappleMode.Swing via IHookAnchor| SwingSolver[GrappleSwingSolver]
     W1 & W2 & W3 -.->|AddViewPunch / AddTrauma| PL
     W2 -.->|StartLunge / StartMeteorSlam / ApplySpeedBoost| PM
     W2 -.->|BloodHarvest Leech| PH

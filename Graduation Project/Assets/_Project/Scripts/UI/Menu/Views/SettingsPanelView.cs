@@ -1,4 +1,5 @@
 using System.Globalization;
+using RetroFPS.Meta;
 using RetroFPS.Settings;
 using TMPro;
 using UnityEngine;
@@ -21,6 +22,9 @@ namespace RetroFPS.UI.Menu
         [SerializeField] private TMP_Text[] percentages;
         [SerializeField] private MenuCycleRow language;
         [SerializeField] private MenuCycleRow difficulty;
+        [SerializeField] private MenuCycleRow tutorialHintsRow;
+        [SerializeField] private UnityEngine.UI.Button resetHintsButton;
+        [SerializeField] private TMP_Text resetHintsLabel;
         [SerializeField] private MenuCycleRow windowMode;
         [SerializeField] private MenuCycleRow resolution;
         [SerializeField] private MenuCycleRow reduceMotion;
@@ -65,10 +69,13 @@ namespace RetroFPS.UI.Menu
         private string[] modeStrings;
         private string[] motionStrings;
         private readonly string[] languageStrings = { "Türkçe", "English" };
-        private static readonly int[] DefaultRowTabs = { 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2 };
+        private static readonly int[] DefaultRowTabs = { 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2, 0, 0 };
         private static readonly Color DefaultTabActiveColor = new Color32(26, 16, 13, 255);
         private static readonly Color DefaultTabInactiveColor = new Color32(228, 218, 200, 255);
-        private readonly UnityEngine.UI.Selectable[] navBuffer = new UnityEngine.UI.Selectable[16];
+        private readonly UnityEngine.UI.Selectable[] navBuffer = new UnityEngine.UI.Selectable[24];
+        private readonly string[] localeResetHints = new string[2];
+        private readonly string[] localeResetHintsDone = new string[2];
+        private float resetHintsFeedbackRemaining;
         private int activeTab;
         private static readonly DifficultySetting[] DifficultyOrder =
         {
@@ -103,6 +110,8 @@ namespace RetroFPS.UI.Menu
             if (brightness != null) brightness.onValueChanged.AddListener(BrightnessChanged);
             if (screenEffects != null) screenEffects.onValueChanged.AddListener(ScreenEffectsChanged);
             if (difficulty != null) difficulty.Changed += DifficultyChanged;
+            if (tutorialHintsRow != null) tutorialHintsRow.Changed += TutorialHintsChanged;
+            if (resetHintsButton != null) resetHintsButton.onClick.AddListener(ResetHintsClicked);
             if (tabButtons != null)
             {
                 if (tabButtons.Length > 0 && tabButtons[0] != null) tabButtons[0].onClick.AddListener(SelectTab0);
@@ -139,6 +148,19 @@ namespace RetroFPS.UI.Menu
                 WarmValue(reduceMotion, localeMotion[locale]);
                 if (postProcessing != null) WarmValue(postProcessing, localeMotion[locale]);
                 if (difficulty != null) WarmValue(difficulty, localeDifficulty[locale]);
+                if (tutorialHintsRow != null) WarmValue(tutorialHintsRow, localeMotion[locale]);
+                if (strings != null)
+                {
+                    localeResetHints[locale] = strings.ContainsKey("settings.reset_hints")
+                        ? strings.Get("settings.reset_hints", selected) : "RESET HINTS";
+                    localeResetHintsDone[locale] = strings.ContainsKey("settings.reset_hints_done")
+                        ? strings.Get("settings.reset_hints_done", selected) : "RESET";
+                    if (resetHintsLabel != null)
+                    {
+                        WarmSingle(resetHintsLabel, localeResetHints[locale]);
+                        WarmSingle(resetHintsLabel, localeResetHintsDone[locale]);
+                    }
+                }
                 if (brightnessValue != null) Warm(brightnessValue, adjustments);
                 if (screenEffectsValue != null) Warm(screenEffectsValue, percents);
             }
@@ -152,6 +174,12 @@ namespace RetroFPS.UI.Menu
             label.vertexBufferAutoSizeReduction = false;
             for (int i = 0; i < values.Length; i++) { label.text = values[i]; label.ForceMeshUpdate(true); }
         }
+        private static void WarmSingle(TMP_Text label, string value)
+        {
+            label.vertexBufferAutoSizeReduction = false;
+            label.text = value;
+            label.ForceMeshUpdate(true);
+        }
         private void RebuildLanguageCache(LanguageSetting selected)
         {
             if (hasLanguage && cachedLanguage == selected) return;
@@ -164,6 +192,7 @@ namespace RetroFPS.UI.Menu
             brightnessStrings = localeBrightness[locale];
             difficultyStrings = localeDifficulty[locale];
             if (difficulty != null) difficulty.SetOptions(difficultyStrings);
+            if (tutorialHintsRow != null) tutorialHintsRow.SetOptions(motionStrings);
             windowMode.SetOptions(modeStrings);
             reduceMotion.SetOptions(motionStrings);
             if (postProcessing != null) postProcessing.SetOptions(motionStrings);
@@ -196,6 +225,8 @@ namespace RetroFPS.UI.Menu
             if (brightness != null) brightness.onValueChanged.RemoveListener(BrightnessChanged);
             if (screenEffects != null) screenEffects.onValueChanged.RemoveListener(ScreenEffectsChanged);
             if (difficulty != null) difficulty.Changed -= DifficultyChanged;
+            if (tutorialHintsRow != null) tutorialHintsRow.Changed -= TutorialHintsChanged;
+            if (resetHintsButton != null) resetHintsButton.onClick.RemoveListener(ResetHintsClicked);
             if (tabButtons != null)
             {
                 if (tabButtons.Length > 0 && tabButtons[0] != null) tabButtons[0].onClick.RemoveListener(SelectTab0);
@@ -210,6 +241,7 @@ namespace RetroFPS.UI.Menu
         /// <summary>Reads the current live snapshot using cached display options.</summary>
         public void Open()
         {
+            resetHintsFeedbackRemaining = 0f;
             Refresh(service.Current);
             if (HasTabs) SelectTab(activeTab, moveFocus: false);
         }
@@ -330,6 +362,15 @@ namespace RetroFPS.UI.Menu
 
         private void Update()
         {
+            if (resetHintsFeedbackRemaining > 0f)
+            {
+                resetHintsFeedbackRemaining -= Time.unscaledDeltaTime;
+                if (resetHintsFeedbackRemaining <= 0f)
+                {
+                    resetHintsFeedbackRemaining = 0f;
+                    UpdateResetHintsLabel(service != null ? service.Current.Language : GameSettings.Current.Language);
+                }
+            }
             if (!HasTabs || !CanEdit || group == null || !group.interactable) return;
             Keyboard kb = Keyboard.current;
             Gamepad pad = Gamepad.current;
@@ -349,7 +390,8 @@ namespace RetroFPS.UI.Menu
         private int ResolveRowTab(int rowIndex, UnityEngine.UI.Selectable row)
         {
             if (rowTabs != null && (uint)rowIndex < (uint)rowTabs.Length) return rowTabs[rowIndex];
-            if (row == language || row == difficulty || (sliders != null && sliders.Length > 4 && row == sliders[4]))
+            if (row == language || row == difficulty || row == tutorialHintsRow || row == resetHintsButton
+                || (sliders != null && sliders.Length > 4 && row == sliders[4]))
                 return 0;
             if (sliders != null && sliders.Length >= 4 && (row == sliders[0] || row == sliders[1] || row == sliders[2] || row == sliders[3]))
                 return 1;
@@ -390,6 +432,8 @@ namespace RetroFPS.UI.Menu
             RebuildLanguageCache(data.Language);
             language.SetIndex(data.Language == LanguageSetting.Turkish ? 0 : 1);
             if (difficulty != null) difficulty.SetIndex(DifficultyToIndex(data.Difficulty));
+            if (tutorialHintsRow != null) tutorialHintsRow.SetIndex(data.ShowTutorialHints ? 1 : 0);
+            UpdateResetHintsLabel(data.Language);
             SetSlider(0, data.MasterVolume);
             SetSlider(1, data.MusicVolume);
             SetSlider(2, data.SfxVolume);
@@ -480,6 +524,28 @@ namespace RetroFPS.UI.Menu
         {
             if (CanEdit) service.SetPostProcessing(index != 0);
             else Refresh(service.Current);
+        }
+        private void TutorialHintsChanged(int index)
+        {
+            if (CanEdit) service.SetShowTutorialHints(index != 0);
+            else Refresh(service.Current);
+        }
+        private void ResetHintsClicked()
+        {
+            if (!CanEdit) return;
+            MetaRuntime.LoadIfNeeded();
+            MetaRuntime.Profile.ResetTutorialHints();
+            MetaRuntime.Save();
+            MenuEvents.RaiseUiAudio(UiAudioEventType.Confirm);
+            resetHintsFeedbackRemaining = 1.8f;
+            UpdateResetHintsLabel(service != null ? service.Current.Language : GameSettings.Current.Language);
+        }
+        private void UpdateResetHintsLabel(LanguageSetting language)
+        {
+            if (resetHintsLabel == null) return;
+            int locale = language == LanguageSetting.Turkish ? 0 : 1;
+            string text = resetHintsFeedbackRemaining > 0f ? localeResetHintsDone[locale] : localeResetHints[locale];
+            if (!string.IsNullOrEmpty(text)) resetHintsLabel.text = text;
         }
         private void BrightnessChanged(float value)
         {

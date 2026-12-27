@@ -2,6 +2,8 @@ using System.Reflection;
 using NUnit.Framework;
 using RetroFPS.Combat;
 using UnityEditor;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 using UnityEngine;
 
 namespace RetroFPS.Tests.EditMode
@@ -10,7 +12,7 @@ namespace RetroFPS.Tests.EditMode
     public sealed class GhoulPrefabTests
     {
         private const string PrefabPath = "Assets/_Project/Prefabs/Enemies/Enemy_Ghoul_Stalker.prefab";
-        private const string ModelPath = "Assets/_Project/Art/Models/Enemies/Ghoul/Ghoul_Enemy.fbx";
+        private const string ModelPath = "Assets/_Project/Art/Models/Enemies/Ghoul/ZombieIdle.fbx";
         private const string TextureDirectory = "Assets/_Project/Art/Textures/Enemies/Ghoul/";
         private const string MaterialDirectory = "Assets/_Project/Art/Materials/Enemies/Ghoul/";
         private static readonly string[] LegacyNames =
@@ -39,9 +41,11 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(PrefabUtility.GetCorrespondingObjectFromOriginalSource(model.gameObject),
                 Is.SameAs(AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath)));
             AssertVisual(_prefab);
-            string[] meshNames = { "Ghoul_Body", "Ghoul_Mantle", "Ghoul_Shroud", "Ghoul_Shackles" };
+            string[] meshNames = { "Cube", "Cube.001", "Cube.002", "Cylinder" };
             string[] materialNames = { "Mat_Ghoul_BoneEmber", "Mat_Ghoul_Mantle", "Mat_Ghoul_Shroud", "Mat_Ghoul_WornIron" };
-            Color expectedBaseColor = new Color(0.78f, 0.78f, 0.78f, 1f);
+            Texture2D atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureDirectory + "Ghoul_Color_256.png");
+            Assert.That(atlas, Is.Not.Null);
+            Assert.That(atlas.filterMode, Is.EqualTo(FilterMode.Point));
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < meshNames.Length; i++)
             {
@@ -52,8 +56,8 @@ namespace RetroFPS.Tests.EditMode
                 Assert.That(material, Is.Not.Null);
                 Assert.That(AssetDatabase.GetAssetPath(material), Is.EqualTo(MaterialDirectory + materialNames[i] + ".mat"));
                 Assert.That(material.shader.name, Is.EqualTo("Universal Render Pipeline/Lit"));
-                Assert.That(material.GetTexture("_BaseMap"), Is.Null);
-                Assert.That(material.GetColor("_BaseColor"), Is.EqualTo(expectedBaseColor));
+                Assert.That(material.GetTexture("_BaseMap"), Is.SameAs(atlas));
+                Assert.That(material.GetColor("_BaseColor"), Is.EqualTo(Color.white));
                 Assert.That(material.GetFloat("_Metallic"), Is.EqualTo(0f).Within(0.0001f));
                 Assert.That(material.GetFloat("_Smoothness"), Is.EqualTo(0.2f).Within(0.0001f));
                 Assert.That(material.GetTexture("_EmissionMap"), Is.Null);
@@ -183,31 +187,98 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(data.FindProperty("targetEntityComponent").objectReferenceValue, Is.SameAs(ai));
         }
 
+        [Test]
+        public void GhoulAnimations_BindToSkeletonAndRunInPlace()
+        {
+            var view = new SerializedObject(_prefab.GetComponent<GhoulAnimation>());
+            var animator = (Animator)view.FindProperty("animator").objectReferenceValue;
+            Assert.That(animator.applyRootMotion, Is.False);
+            Assert.That(view.FindProperty("strideSpeed").floatValue, Is.InRange(3f, 7f));
+            foreach (string key in new[] { "idle", "run", "attack", "hit", "death" })
+            {
+                var clip = (AnimationClip)view.FindProperty(key).objectReferenceValue;
+                Assert.That(clip, Is.Not.Null, key);
+                Assert.That(clip.isLooping, Is.EqualTo(key == "idle" || key == "run"), key);
+                foreach (var binding in AnimationUtility.GetCurveBindings(clip))
+                    if (binding.type == typeof(Transform))
+                        Assert.That(animator.transform.Find(binding.path), Is.Not.Null, binding.path);
+                if (key != "run") continue;
+                var z = AnimationUtility.GetEditorCurve(clip,
+                    EditorCurveBinding.FloatCurve("mixamorig:Hips", typeof(Transform), "m_LocalPosition.z"));
+                Assert.That(z.Evaluate(clip.length), Is.EqualTo(z.Evaluate(0f)).Within(0.001f));
+            }
+        }
+
+        [Test]
+        public void MovingAttack_UsesRunningLegsAndKeepsAttackSpine()
+        {
+            GameObject instance = Object.Instantiate(_prefab);
+            GhoulAnimation view = instance.GetComponent<GhoulAnimation>();
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var type = typeof(GhoulAnimation);
+            try
+            {
+                type.GetMethod("Awake", flags).Invoke(view, null);
+                type.GetMethod("OnEnable", flags).Invoke(view, null);
+                var graph = (PlayableGraph)type.GetField("_graph", flags).GetValue(view);
+                var mixer = (AnimationMixerPlayable)type.GetField("_mixer", flags).GetValue(view);
+                var inputs = (AnimationClipPlayable[])type.GetField("_inputs", flags).GetValue(view);
+                var step = type.GetMethod("UpdateFootwork", flags);
+                object attack = System.Enum.Parse(step.GetParameters()[0].ParameterType, "Attack");
+                Transform hips = instance.transform.Find("Visual/Ghoul_Model/mixamorig:Hips");
+                Transform spine = hips.Find("mixamorig:Spine");
+                Transform leg = hips.Find("mixamorig:LeftUpLeg");
+                mixer.SetInputWeight(0, 0f);
+                mixer.SetInputWeight(2, 1f);
+                inputs[2].SetTime(1.4);
+                graph.Evaluate(0);
+                Quaternion torso = spine.localRotation;
+                Quaternion planted = leg.localRotation;
+                step.Invoke(view, new[] { attack, 0.4f, 0.1f });
+                graph.Evaluate(0);
+                Quaternion first = leg.localRotation;
+                step.Invoke(view, new[] { attack, 0.4f, 0.1f });
+                graph.Evaluate(0);
+                Assert.That(Quaternion.Angle(first, leg.localRotation), Is.GreaterThan(1f));
+                Assert.That(Quaternion.Angle(torso, spine.localRotation), Is.LessThan(0.1f));
+                step.Invoke(view, new[] { attack, 0f, 0.1f });
+                graph.Evaluate(0);
+                Assert.That(Quaternion.Angle(planted, leg.localRotation), Is.LessThan(0.1f));
+            }
+            finally
+            {
+                type.GetMethod("OnDestroy", flags).Invoke(view, null);
+                Object.DestroyImmediate(instance);
+            }
+        }
+
         private static void AssertModelBounds(Transform visual, Transform model)
         {
             // Read mesh vertices independently of the builder's bounds calculation.
             Bounds bounds = default;
             bool initialized = false;
-            foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>(true))
+            Mesh mesh = new Mesh();
+            try
             {
-                Assert.That(filter.sharedMesh, Is.Not.Null, filter.name);
-                Matrix4x4 matrix = visual.worldToLocalMatrix * filter.transform.localToWorldMatrix;
-                foreach (Vector3 vertex in filter.sharedMesh.vertices)
+                foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
-                    Vector3 point = matrix.MultiplyPoint3x4(vertex);
-                    if (!initialized)
+                    Assert.That(skin.bones, Is.Not.Empty);
+                    skin.BakeMesh(mesh);
+                    foreach (Vector3 vertex in mesh.vertices)
                     {
-                        bounds = new Bounds(point, Vector3.zero);
+                        Vector3 point = visual.InverseTransformPoint(skin.transform.position + skin.transform.rotation * vertex);
+                        if (!initialized) bounds = new Bounds(point, Vector3.zero);
+                        else bounds.Encapsulate(point);
                         initialized = true;
                     }
-                    else bounds.Encapsulate(point);
                 }
             }
+            finally { Object.DestroyImmediate(mesh); }
             Assert.That(initialized, Is.True);
             Assert.That(bounds.size.y, Is.EqualTo(2.20f).Within(0.001f));
             Assert.That(bounds.min.y, Is.EqualTo(0f).Within(0.001f));
-            Assert.That(bounds.center.x, Is.EqualTo(0f).Within(0.001f));
-            Assert.That(bounds.center.z, Is.EqualTo(0f).Within(0.001f));
+            Assert.That(model.localPosition.x, Is.Zero);
+            Assert.That(model.localPosition.z, Is.Zero);
         }
     }
 }

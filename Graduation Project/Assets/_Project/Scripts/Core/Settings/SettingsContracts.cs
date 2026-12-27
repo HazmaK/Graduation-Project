@@ -27,6 +27,8 @@ namespace RetroFPS.Settings
         void SetLanguage(LanguageSetting language);
         /// <summary>Changes difficulty immediately and stages committed persistence.</summary>
         void SetDifficulty(DifficultySetting difficulty);
+        /// <summary>Enables or disables discovery hints.</summary>
+        void SetShowTutorialHints(bool value);
         /// <summary>Previews display values without committing them.</summary>
         void RequestDisplay(WindowModeSetting mode, int width, int height);
         /// <summary>Commits the preview and flushes persistence.</summary>

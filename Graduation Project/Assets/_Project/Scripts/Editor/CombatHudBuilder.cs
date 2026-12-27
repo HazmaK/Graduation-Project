@@ -478,7 +478,49 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("hud.prompt.supplies_open", "[E] CAN, CEPHANE VE 6 RUH CEVHERİ (1 ANAHTAR)", "[E] HEALTH, AMMO AND 6 SOUL SHARDS (1 KEY)"),
                 new StringTable.Translation("hud.prompt.supplies_need_key", "İKMAL SANDIĞI — KEMİK ANAHTAR GEREKLİ", "SUPPLY CACHE — BONE KEY REQUIRED"),
                 new StringTable.Translation("hud.prompt.secret_open", "[E] GİZLİ ERZAĞI AL (+5 RUH CEVHERİ)", "[E] TAKE HIDDEN SUPPLIES (+5 SOUL SHARDS)"),
-                new StringTable.Translation("hud.prompt.cursed_open", "[E] 3 ELİTİ YEN (+14 RUH CEVHERİ VE YADİGÂR)", "[E] DEFEAT 3 ELITES (+14 SOUL SHARDS AND RELIC)")
+                new StringTable.Translation("hud.prompt.cursed_open", "[E] 3 ELİTİ YEN (+14 RUH CEVHERİ VE YADİGÂR)", "[E] DEFEAT 3 ELITES (+14 SOUL SHARDS AND RELIC)"),
+                new StringTable.Translation("hud.hint.kefaret_altar.title", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
+                new StringTable.Translation("hud.hint.kefaret_altar.body", "Ruh Cevheri harcayarak kal\u0131c\u0131 g\u00fc\u00e7lendirmeler, kartlar ve silah r\u00fcnleri a\u00e7.", "Spend Soul Shards to unlock permanent upgrades, relics, and weapon runes."),
+                new StringTable.Translation("hud.hint.curse_cards.title", "L\u00dcTUF VE LANET KARTLARI", "BOON & CURSE CARDS"),
+                new StringTable.Translation("hud.hint.curse_cards.body", "Her kart g\u00fc\u00e7l\u00fc bir L\u00fctuf ve bir Lanet bedeli ta\u015f\u0131r \u2014 setleri biriktir.", "Each card pairs a Boon with a Curse price \u2014 stack matching archetypes."),
+                new StringTable.Translation("hud.hint.oath_fork.title", "YEM\u0130N AYRIMI", "OATH FORK"),
+                new StringTable.Translation("hud.hint.oath_fork.body", "G\u00fcvenli yolu ya da daha sert d\u00fc\u015fmanl\u0131 ve bol \u00f6d\u00fcll\u00fc Kan Yolunu se\u00e7.", "Choose the quiet passage or the Blood Path for fiercer foes and richer spoils."),
+                new StringTable.Translation("hud.hint.active_relic.title", "KAD\u0130M YAD\u0130G\u00c2R [F]", "ACTIVE RELIC [F]"),
+                new StringTable.Translation("hud.hint.active_relic.body", "Etkinle\u015ftirmek i\u00e7in [F] bas; y\u00fck\u00fcn\u00fc sava\u015farak yeniden doldur.", "Press [F] to unleash your relic; recharge it through combat."),
+                new StringTable.Translation("hud.hint.bone_key.title", "KEM\u0130K ANAHTAR VE SANDIK", "BONE KEY & RELIQUARY"),
+                new StringTable.Translation("hud.hint.bone_key.body", "Kemik Anahtarlar\u0131 toplay\u0131p kilitli yadig\u00e2r ve ikmal sand\u0131klar\u0131n\u0131 a\u00e7.", "Collect Bone Keys to unlock sealed reliquaries and supply caches."),
+                new StringTable.Translation("hud.hint.purification_shrine.title", "ARINDIRMA SUNA\u011eI", "PURIFICATION SHRINE"),
+                new StringTable.Translation("hud.hint.purification_shrine.body", "Bir kart\u0131n lanetini ar\u0131nd\u0131r, l\u00fctfunu y\u00fccelt veya can i\u00e7in feda et.", "Cleanse a card's curse, empower its boon, or sacrifice it for health."),
+                new StringTable.Translation("hud.hint.araf_second_chance.title", "ARAF: \u0130K\u0130NC\u0130 \u015eANS", "PURGATORY: SECOND CHANCE"),
+                new StringTable.Translation("hud.hint.araf_second_chance.body", "\u00d6l\u00fcmc\u00fcl darbe seni Araf'a \u00e7eker \u2014 geri d\u00f6nmek i\u00e7in 3 m\u00fchr\u00fc k\u0131r!", "A fatal blow drags you into Purgatory \u2014 break 3 seals to return!"),
+                new StringTable.Translation("hud.tutorial.slide.title", "KAYMA", "SLIDE"),
+                new StringTable.Translation("hud.tutorial.slide.body", "[C / CTRL] Al\u00e7ak ge\u00e7idin alt\u0131ndan kayarak ge\u00e7", "[C / CTRL] Slide underneath the low archway"),
+                new StringTable.Translation("hud.tutorial.dash.title", "ATILMA & \u0130RADE", "DASH & WILL"),
+                new StringTable.Translation("hud.tutorial.dash.body", "[SPACE + SHIFT] Bo\u015fluktan at\u0131l \u2014 \u0130rade harcar ve k\u0131sa dokunulmazl\u0131k verir", "[SPACE + SHIFT] Jump-dash across the chasm \u2014 spends Will for brief invulnerability"),
+                new StringTable.Translation("hud.tutorial.jumppad.title", "SI\u00c7RAMA PLAKASI", "JUMP PAD"),
+                new StringTable.Translation("hud.tutorial.jumppad.body", "Zemindeki ta\u015f plakadan \u00fcst kata f\u0131rlat\u0131l", "Step onto the rune pad to launch to the upper hall"),
+                new StringTable.Translation("hud.tutorial.arbalest.title", "[1] ARBALET \u2022 KOR KAZI\u011eI", "[1] ARBALEST \u2022 EMBER STAKE"),
+                new StringTable.Translation("hud.tutorial.arbalest.body", "Sa\u011f T\u0131k ile Kor Kaz\u0131\u011f\u0131 sapla, ard\u0131ndan vurarak S\u00fcper Patlama yapt\u0131r", "Right-Click to lodge an Ember Stake, then shoot it to Super-Detonate"),
+                new StringTable.Translation("hud.tutorial.arbalest_retry.title", "KOR KAZI\u011eI DENEMES\u0130", "EMBER STAKE PRACTICE"),
+                new StringTable.Translation("hud.tutorial.arbalest_retry.body", "Sa\u011f T\u0131k ile Kor Kaz\u0131\u011f\u0131 saplay\u0131p ate\u015f ederek S\u00fcper Patlama yapt\u0131r!", "Right-Click to stick an Ember Stake, then shoot it to Super-Detonate!"),
+                new StringTable.Translation("hud.tutorial.blade_lunge.title", "[2] CELLAT KILICI \u2022 H\u00dcCUM", "[2] EXECUTIONER \u2022 LUNGE"),
+                new StringTable.Translation("hud.tutorial.blade_lunge.body", "Sol T\u0131k: 3'l\u00fc Kombo | Sa\u011f T\u0131k ile d\u00fc\u015fmanlara H\u00fccum (Lunge) at!", "LMB: 3-Hit Combo | Right-Click to Lunge straight through enemies!"),
+                new StringTable.Translation("hud.tutorial.blade_slam.title", "[2] LUNGE + METEOR SLAM", "[2] LUNGE + METEOR SLAM"),
+                new StringTable.Translation("hud.tutorial.blade_slam.body", "S\u0131\u00e7rama plakas\u0131yla veya yukar\u0131 H\u00fccumla havalan, a\u015fa\u011f\u0131 bak\u0131p Sa\u011f T\u0131kla d\u00fc\u015fmanlara \u00e7ak\u0131l!", "Launch via Jump Pad or upward Lunge, look down and Right-Click to Slam!"),
+                new StringTable.Translation("hud.tutorial.shotgun.title", "[3] POMPALI \u2022 KANCA", "[3] SHOTGUN \u2022 MEAT HOOK"),
+                new StringTable.Translation("hud.tutorial.shotgun.body", "Sa\u011f T\u0131k ile kanca noktas\u0131na veya hedefe \u00e7ekil, yak\u0131ndan patlat", "Right-Click to grapple an anchor or target, then blast up close"),
+                new StringTable.Translation("hud.tutorial.shotgun_retry.title", "ET KANCASI DENEMES\u0130", "MEAT HOOK PRACTICE"),
+                new StringTable.Translation("hud.tutorial.shotgun_retry.body", "Pompal\u0131 [3] ile Sa\u011f T\u0131k at\u0131p d\u00fc\u015fmana kancayla \u00e7ekilerek yak\u0131ndan vur!", "Use Shotgun [3] Right-Click to Meat Hook an enemy, then blast them!"),
+                new StringTable.Translation("hud.tutorial.blade.title", "[2] CELLAT KILICI \u2022 M\u00dcH\u00dcR", "[2] EXECUTIONER \u2022 SEAL"),
+                new StringTable.Translation("hud.tutorial.blade.body", "Sol T\u0131k: 3'l\u00fc Kombo | Sa\u011f T\u0131k: H\u00fccum veya Havadan \u00c7ak\u0131lma ile \u00e7atlak m\u00fchr\u00fc k\u0131r", "LMB: 3-Hit Combo | RMB: Lunge or Air Slam to shatter the cracked seal"),
+                new StringTable.Translation("hud.tutorial.parry.title", "[Q / ORTA TIK] KAR\u015eI H\u00dcK\u00dcM", "[Q / MMB] COUNTER-VERDICT"),
+                new StringTable.Translation("hud.tutorial.parry.body", "D\u00fc\u015fman mermisini tam gelirken yans\u0131t \u2014 d\u00fc\u015fen Can K\u00fcrelerini topla", "Reflect the enemy projectile just before impact \u2014 collect Health Orbs"),
+                new StringTable.Translation("hud.tutorial.parry_retry.title", "KAR\u015eI H\u00dcK\u00dcM DENEMES\u0130", "PARRY PRACTICE"),
+                new StringTable.Translation("hud.tutorial.parry_retry.body", "Mermiyi [Q] veya Orta T\u0131k ile geri yans\u0131tmay\u0131 dene!", "Try reflecting the projectile back with [Q] or Middle Mouse!"),
+                new StringTable.Translation("hud.tutorial.sanctum.title", "SINAV TAMAMLANDI", "TRIAL COMPLETE"),
+                new StringTable.Translation("hud.tutorial.sanctum.body", "\u0130stedi\u011fin kadar pratik yap veya Kule Kap\u0131s\u0131'ndan [E] ile ana oyuna gir", "Practice freely or press [E] at the Tower Gate to enter the Tower"),
+                new StringTable.Translation("hud.tutorial.portal.prompt", "[E] KULEYE G\u0130R", "[E] ENTER THE TOWER"),
+                new StringTable.Translation("hud.tutorial.completed", "TAMAMLANDI", "COMPLETED")
             };
             if (strings.UpsertEntries(defaults)) EditorUtility.SetDirty(strings);
             ApplyEnglishCopyV1();
@@ -758,6 +800,8 @@ namespace RetroFPS.Editor
             BuildPurificationShrineModal(purifyModal, canvasRect, purifyPromptRoot, purifyPromptLabel, guard);
             RectTransform statsSidebar = Rect("RunStatsSidebarLayer", canvasRect); Stretch(statsSidebar);
             BuildRunStatsSidebar(statsSidebar, canvasRect);
+            RectTransform tutorialOverlay = Rect("TutorialHintOverlay", canvasRect); Stretch(tutorialOverlay);
+            BuildTutorialHintOverlay(tutorialOverlay);
             RectTransform floorSummary = Rect("FloorSummaryLayer", canvasRect); Stretch(floorSummary);
             RectTransform floorSummaryContent = BuildFloorSummary(floorSummary, canvasRect, gameplay, guard);
             RectTransform death = Rect("DeathLayer", canvasRect); Stretch(death);
@@ -2255,6 +2299,52 @@ namespace RetroFPS.Editor
             SerializedProperty prop = so.FindProperty(property);
             prop.arraySize = values.Length;
             for (int i = 0; i < values.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+        }
+
+        private static void BuildTutorialHintOverlay(RectTransform overlay)
+        {
+            Canvas overlayCanvas = Component<Canvas>(overlay.gameObject);
+            overlayCanvas.overrideSorting = true;
+            overlayCanvas.sortingOrder = 160;
+
+            CanvasGroup overlayGroup = Component<CanvasGroup>(overlay.gameObject);
+            overlayGroup.alpha = 1f;
+            overlayGroup.interactable = false;
+            overlayGroup.blocksRaycasts = false;
+
+            Sprite plateSprite = Skin != null ? Skin.PanelHudPlate : null;
+            RectTransform plate = OrnatePlate("TutorialHintPlate", overlay, new Vector2(680f, 92f), plateSprite, 5f);
+            plate.anchorMin = plate.anchorMax = plate.pivot = new Vector2(0.5f, 0f);
+            plate.anchoredPosition = new Vector2(0f, 24f);
+
+            CanvasGroup cg = Component<CanvasGroup>(plate.gameObject);
+            cg.alpha = 0f;
+            cg.interactable = false;
+            cg.blocksRaycasts = false;
+
+            UnityEngine.UI.Image plateImg = plate.GetComponent<UnityEngine.UI.Image>();
+            UnityEngine.UI.Image accent = Image("Accent", plate, null, Palette.GoldAccent, 12f, 10f, 4f, 72f);
+
+            TMP_Text title = Label("Title", plate, null, 22f, 26f, 8f, 636f, 30f);
+            title.font = Palette.TitleFont;
+            title.color = Palette.GoldAccent;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 16f;
+            title.fontSizeMax = 22f;
+            HudShadow(title);
+
+            TMP_Text body = Label("Body", plate, null, 18f, 26f, 40f, 636f, 44f);
+            body.font = Palette.UiFont;
+            body.color = Palette.Text;
+            body.textWrappingMode = TextWrappingModes.Normal;
+            body.enableAutoSizing = true;
+            body.fontSizeMin = 14f;
+            body.fontSizeMax = 18f;
+            HudShadow(body);
+
+            TutorialHintToastView view = Component<TutorialHintToastView>(overlay.gameObject);
+            view.Configure(cg, plateImg, accent, title, body, strings, theme);
+            overlay.SetAsLastSibling();
         }
 
         private static void WirePlayerPrefab(GameObject player)

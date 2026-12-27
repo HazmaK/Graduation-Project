@@ -32,6 +32,7 @@ namespace RetroFPS.Settings
         [SerializeField] private float screenEffects;
         [SerializeField] private LanguageSetting language;
         [SerializeField] private DifficultySetting difficulty;
+        [SerializeField] private bool showTutorialHints;
 
         /// <summary>Global audio gain.</summary>
         public float MasterVolume => masterVolume;
@@ -61,6 +62,8 @@ namespace RetroFPS.Settings
         public LanguageSetting Language => language;
         /// <summary>Selected difficulty; Normal reproduces the untuned game.</summary>
         public DifficultySetting Difficulty => difficulty;
+        /// <summary>Whether gameplay discovery hints may appear.</summary>
+        public bool ShowTutorialHints => showTutorialHints;
 
         /// <summary>Creates a settings snapshot; use Clamp before applying untrusted data.</summary>
         public GameSettingsData(float masterVolume, float musicVolume, float sfxVolume,
@@ -74,7 +77,7 @@ namespace RetroFPS.Settings
             float uiVolume, float mouseSensitivity, WindowModeSetting windowMode,
             int resolutionWidth, int resolutionHeight, bool reduceMotion, LanguageSetting language,
             bool postProcessing = true, float brightness = 0f, float screenEffects = 1f,
-            DifficultySetting difficulty = DifficultySetting.Normal)
+            DifficultySetting difficulty = DifficultySetting.Normal, bool showTutorialHints = true)
         {
             this.masterVolume = masterVolume;
             this.musicVolume = musicVolume;
@@ -90,6 +93,7 @@ namespace RetroFPS.Settings
             this.screenEffects = screenEffects;
             this.language = language;
             this.difficulty = difficulty;
+            this.showTutorialHints = showTutorialHints;
         }
 
         /// <summary>Creates first-boot defaults using the supplied desktop size.</summary>
@@ -116,7 +120,7 @@ namespace RetroFPS.Settings
                 resolutionWidth > 0 && resolutionHeight > 0 ? resolutionHeight : defaults.ResolutionHeight,
                 reduceMotion, LanguageDefaults.IsValid(language) ? language : defaults.Language,
                 postProcessing, SignedUnit(brightness, defaults.Brightness), Unit(screenEffects, defaults.ScreenEffects),
-                DifficultyDefaults.IsValid(difficulty) ? difficulty : defaults.Difficulty);
+                DifficultyDefaults.IsValid(difficulty) ? difficulty : defaults.Difficulty, showTutorialHints);
         }
 
         internal static float Unit(float value, float fallback)
@@ -140,20 +144,27 @@ namespace RetroFPS.Settings
         {
             return new GameSettingsData(masterVolume, musicVolume, sfxVolume, uiVolume,
                 mouseSensitivity, windowMode, resolutionWidth, resolutionHeight, reduceMotion, language,
-                enabled, adjustment, intensity, difficulty);
+                enabled, adjustment, intensity, difficulty, showTutorialHints);
         }
 
         internal GameSettingsData WithDisplay(WindowModeSetting mode, int width, int height)
         {
             return new GameSettingsData(masterVolume, musicVolume, sfxVolume, uiVolume,
-                mouseSensitivity, mode, width, height, reduceMotion, language, postProcessing, brightness, screenEffects, difficulty);
+                mouseSensitivity, mode, width, height, reduceMotion, language, postProcessing, brightness, screenEffects, difficulty, showTutorialHints);
         }
 
         internal GameSettingsData WithDifficulty(DifficultySetting selected)
         {
             return new GameSettingsData(masterVolume, musicVolume, sfxVolume, uiVolume,
                 mouseSensitivity, windowMode, resolutionWidth, resolutionHeight, reduceMotion, language,
-                postProcessing, brightness, screenEffects, selected);
+                postProcessing, brightness, screenEffects, selected, showTutorialHints);
+        }
+
+        internal GameSettingsData WithShowTutorialHints(bool enabled)
+        {
+            GameSettingsData copy = this;
+            copy.showTutorialHints = enabled;
+            return copy;
         }
     }
 }

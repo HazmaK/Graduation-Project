@@ -47,6 +47,7 @@ tags:
 - **Savaş HUD'u:** [[CombatHudArchitecture]]
 - **Oyun İçi Duraklatma:** [[PauseMenu]]
 - **Dengeli Gotik UI & Değiştirilebilir Skin Sistemi:** [[UiRedesignAndSkinSystem]]
+- **2 Katmanlı Eğitim & Keşif İpucu Sistemi:** [[TutorialSystem]]
 
 ## İlişkiler (Sinaptik Ağ Bağlantıları)
 - [[START_HERE_AI_CONSTITUTION]] ➔ `governs_architecture`

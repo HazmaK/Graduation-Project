@@ -3,20 +3,22 @@ using System;
 namespace RetroFPS.UI.Menu
 {
     /// <summary>The menu's mutually exclusive input contexts.</summary>
-    public enum MainMenuState { FirstLoad, Root, Settings, RevertPrompt, QuitConfirm, Loading, Altar, NewGameConfirm }
+    public enum MainMenuState { FirstLoad, Root, Settings, RevertPrompt, QuitConfirm, Loading, Altar, NewGameConfirm, TutorialPrompt }
     /// <summary>Logical focus destinations; views map them to selectable objects.</summary>
-    public enum MenuFocusTarget { None, Start, Settings, Quit, MasterVolume, WindowMode, Resolution, Revert, No, Language, NewRun, Altar, AltarFirstUpgrade, Continue, NewGameNo }
+    public enum MenuFocusTarget { None, Start, Settings, Quit, MasterVolume, WindowMode, Resolution, Revert, No, Language, NewRun, Altar, AltarFirstUpgrade, Continue, NewGameNo, Tutorial, TutorialYes, TutorialNo }
 
     /// <summary>Caller-driven menu logic. Accepted buttons act after their 80 ms press feedback.</summary>
     public sealed class MainMenuStateMachine
     {
-        private enum Pending { None, Settings, Quit, Start, Back, Keep, Revert, ConfirmQuit, Altar, Continue, NewGameConfirm, ConfirmNewGame }
+        private enum Pending { None, Settings, Quit, Start, Back, Keep, Revert, ConfirmQuit, Altar, Continue, NewGameConfirm, ConfirmNewGame, Tutorial, TutorialPrompt, AcceptTutorial, DeclineTutorial }
         private readonly float firstLoadSeconds;
         private readonly float pressSeconds;
         private readonly string sceneName;
         private readonly string continueSceneName;
+        private readonly string tutorialSceneName;
         private readonly RevertCountdown countdown = new RevertCountdown();
         private bool hasActiveSave;
+        private bool tutorialPrompted;
         private float firstLoadElapsed;
         private float pressRemaining;
         private Pending pending;
@@ -31,21 +33,28 @@ namespace RetroFPS.UI.Menu
         public bool HasLoadError { get; private set; }
         /// <summary>Gets whether an active run save is available to continue.</summary>
         public bool HasActiveSave => hasActiveSave;
+        /// <summary>Gets whether the first-run tutorial prompt has already been resolved.</summary>
+        public bool TutorialPrompted => tutorialPrompted;
         /// <summary>Gets whether the latest start request is continuing an active run.</summary>
         public bool IsContinuingRun { get; private set; }
+        /// <summary>Gets whether the latest start request is entering the tutorial scene.</summary>
+        public bool IsStartingTutorial { get; private set; }
         /// <summary>Gets the display confirmation countdown.</summary>
         public RevertCountdown Countdown => countdown;
         /// <summary>Reports Keep (true) or Revert (false) to the settings adapter.</summary>
         public event Action<bool> DisplayResolved;
         /// <summary>Creates a machine with injected transition timings and gameplay scene.</summary>
         public MainMenuStateMachine(bool reduceMotion = false, float firstLoadSeconds = 0.6f, float pressSeconds = 0.08f,
-            string sceneName = "TestLevel_Gauntlet", bool hasActiveSave = false, string continueSceneName = null)
+            string sceneName = "TestLevel_Gauntlet", bool hasActiveSave = false, string continueSceneName = null,
+            bool tutorialPrompted = true, string tutorialSceneName = "Tutorial")
         {
             this.firstLoadSeconds = MenuTween.ResolveDuration(firstLoadSeconds, reduceMotion, true);
             this.pressSeconds = Math.Max(0f, pressSeconds);
             this.sceneName = sceneName;
             this.hasActiveSave = hasActiveSave;
             this.continueSceneName = string.IsNullOrEmpty(continueSceneName) ? sceneName : continueSceneName;
+            this.tutorialPrompted = tutorialPrompted;
+            this.tutorialSceneName = string.IsNullOrEmpty(tutorialSceneName) ? "Tutorial" : tutorialSceneName;
         }
         /// <summary>Advances first-load, button feedback, and display expiry without engine time.</summary>
         public void Tick(float deltaSeconds)
@@ -75,22 +84,57 @@ namespace RetroFPS.UI.Menu
                 case Pending.Altar: Change(MainMenuState.Altar, MenuFocusTarget.AltarFirstUpgrade); break;
                 case Pending.Quit: Change(MainMenuState.QuitConfirm, MenuFocusTarget.No); break;
                 case Pending.NewGameConfirm: Change(MainMenuState.NewGameConfirm, MenuFocusTarget.NewGameNo); break;
+                case Pending.TutorialPrompt: Change(MainMenuState.TutorialPrompt, MenuFocusTarget.TutorialYes); break;
                 case Pending.Continue:
                     HasLoadError = false;
                     IsContinuingRun = true;
+                    IsStartingTutorial = false;
                     Change(MainMenuState.Loading, MenuFocusTarget.None);
                     MenuEvents.RaiseStartRequested(continueSceneName);
                     break;
                 case Pending.Start:
                     HasLoadError = false;
                     IsContinuingRun = false;
+                    IsStartingTutorial = false;
                     Change(MainMenuState.Loading, MenuFocusTarget.None);
                     MenuEvents.RaiseStartRequested(sceneName);
+                    break;
+                case Pending.Tutorial:
+                    HasLoadError = false;
+                    IsContinuingRun = false;
+                    IsStartingTutorial = true;
+                    Change(MainMenuState.Loading, MenuFocusTarget.None);
+                    MenuEvents.RaiseStartRequested(tutorialSceneName);
                     break;
                 case Pending.ConfirmNewGame:
                     hasActiveSave = false;
                     HasLoadError = false;
                     IsContinuingRun = false;
+                    if (!tutorialPrompted)
+                    {
+                        IsStartingTutorial = false;
+                        Change(MainMenuState.TutorialPrompt, MenuFocusTarget.TutorialYes);
+                    }
+                    else
+                    {
+                        IsStartingTutorial = false;
+                        Change(MainMenuState.Loading, MenuFocusTarget.None);
+                        MenuEvents.RaiseStartRequested(sceneName);
+                    }
+                    break;
+                case Pending.AcceptTutorial:
+                    tutorialPrompted = true;
+                    HasLoadError = false;
+                    IsContinuingRun = false;
+                    IsStartingTutorial = true;
+                    Change(MainMenuState.Loading, MenuFocusTarget.None);
+                    MenuEvents.RaiseStartRequested(tutorialSceneName);
+                    break;
+                case Pending.DeclineTutorial:
+                    tutorialPrompted = true;
+                    HasLoadError = false;
+                    IsContinuingRun = false;
+                    IsStartingTutorial = false;
                     Change(MainMenuState.Loading, MenuFocusTarget.None);
                     MenuEvents.RaiseStartRequested(sceneName);
                     break;
@@ -99,6 +143,7 @@ namespace RetroFPS.UI.Menu
                     else if (State == MainMenuState.QuitConfirm) Change(MainMenuState.Root, MenuFocusTarget.Quit);
                     else if (State == MainMenuState.Altar) Change(MainMenuState.Root, MenuFocusTarget.Altar);
                     else if (State == MainMenuState.NewGameConfirm) Change(MainMenuState.Root, MenuFocusTarget.Start);
+                    else if (State == MainMenuState.TutorialPrompt) Change(MainMenuState.Root, MenuFocusTarget.Start);
                     else ResolveDisplay(false);
                     break;
                 case Pending.Keep: ResolveDisplay(true); break;
@@ -112,12 +157,23 @@ namespace RetroFPS.UI.Menu
         public bool OpenAltar() => Queue(Pending.Altar, MainMenuState.Root);
         /// <summary>Requests ÇIKIŞ from the root, defaulting to HAYIR.</summary>
         public bool OpenQuitConfirm() => Queue(Pending.Quit, MainMenuState.Root);
+        /// <summary>Requests entering the Proving Grounds tutorial from the root without altering active save state.</summary>
+        public bool OpenTutorial() => Queue(Pending.Tutorial, MainMenuState.Root);
         /// <summary>Requests continuing the active saved run after the press feedback.</summary>
         public bool Continue() => hasActiveSave && Queue(Pending.Continue, MainMenuState.Root);
-        /// <summary>Requests one gameplay start (or overwrite confirmation when a save exists) after press feedback.</summary>
-        public bool Start() => Queue(hasActiveSave ? Pending.NewGameConfirm : Pending.Start, MainMenuState.Root);
+        /// <summary>Requests one gameplay start (or overwrite/tutorial prompt) after press feedback.</summary>
+        public bool Start()
+        {
+            Pending action = hasActiveSave ? Pending.NewGameConfirm
+                : (!tutorialPrompted ? Pending.TutorialPrompt : Pending.Start);
+            return Queue(action, MainMenuState.Root);
+        }
         /// <summary>Confirms starting a new run from the overwrite dialog.</summary>
         public bool ConfirmNewGame() => Queue(Pending.ConfirmNewGame, MainMenuState.NewGameConfirm);
+        /// <summary>Accepts the first-time tutorial prompt and starts the tutorial scene.</summary>
+        public bool AcceptTutorial() => Queue(Pending.AcceptTutorial, MainMenuState.TutorialPrompt);
+        /// <summary>Declines the first-time tutorial prompt and starts the gameplay scene.</summary>
+        public bool DeclineTutorial() => Queue(Pending.DeclineTutorial, MainMenuState.TutorialPrompt);
         /// <summary>Requests quit from the confirmation dialog.</summary>
         public bool ConfirmQuit() => Queue(Pending.ConfirmQuit, MainMenuState.QuitConfirm);
         /// <summary>Requests Back; root and locked contexts are no-ops.</summary>
@@ -125,7 +181,7 @@ namespace RetroFPS.UI.Menu
         {
             if (State != MainMenuState.Settings && State != MainMenuState.QuitConfirm
                 && State != MainMenuState.RevertPrompt && State != MainMenuState.Altar
-                && State != MainMenuState.NewGameConfirm) return false;
+                && State != MainMenuState.NewGameConfirm && State != MainMenuState.TutorialPrompt) return false;
             return Queue(Pending.Back, State);
         }
         /// <summary>Opens a display prompt, superseding a pending Settings press and remembering its row.</summary>
@@ -157,6 +213,7 @@ namespace RetroFPS.UI.Menu
             pending = Pending.None;
             HasLoadError = true;
             IsContinuingRun = false;
+            IsStartingTutorial = false;
             Change(MainMenuState.Root, hasActiveSave ? MenuFocusTarget.Continue : MenuFocusTarget.Start);
             MenuEvents.RaiseUiAudio(UiAudioEventType.Error);
         }

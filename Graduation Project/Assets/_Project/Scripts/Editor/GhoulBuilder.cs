@@ -10,7 +10,7 @@ namespace RetroFPS.Editor
     public static class GhoulBuilder
     {
         private const string PrefabPath = "Assets/_Project/Prefabs/Enemies/Enemy_Ghoul_Stalker.prefab";
-        private const string ModelPath = "Assets/_Project/Art/Models/Enemies/Ghoul/Ghoul_Enemy.fbx";
+        private const string ModelPath = "Assets/_Project/Art/Models/Enemies/Ghoul/ZombieIdle.fbx";
         private const string TextureDirectory = "Assets/_Project/Art/Textures/Enemies/Ghoul";
         private const string MaterialDirectory = "Assets/_Project/Art/Materials/Enemies/Ghoul";
         private static readonly string[] ArtNames =
@@ -27,6 +27,7 @@ namespace RetroFPS.Editor
             if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) == null)
                 throw new InvalidOperationException("The existing Ghoul prefab is required.");
 
+            PrepareAnimations();
             GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
             try
             {
@@ -48,7 +49,7 @@ namespace RetroFPS.Editor
 
             var importer = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
             if (importer == null) throw new InvalidOperationException("Missing Ghoul model at " + ModelPath);
-            // Keep the rig/animation import settings available for the future animated model.
+
             if (importer.addCollider)
             {
                 importer.addCollider = false;
@@ -59,12 +60,11 @@ namespace RetroFPS.Editor
 
             Shader lit = Shader.Find("Universal Render Pipeline/Lit");
             if (lit == null) throw new InvalidOperationException("Ghoul requires the URP Lit shader.");
-            // Keep Ghoul_Albedo/Ghoul_Ember in project assets, but leave materials untextured neutral grey/white for now.
-            Color untexturedGrey = new Color(0.78f, 0.78f, 0.78f, 1f);
-            Material bone = EnsureMaterial("Mat_Ghoul_BoneEmber", lit, untexturedGrey, null, 0f, 0.2f, null);
-            Material mantle = EnsureMaterial("Mat_Ghoul_Mantle", lit, untexturedGrey, null, 0f, 0.2f, null);
-            Material shroud = EnsureMaterial("Mat_Ghoul_Shroud", lit, untexturedGrey, null, 0f, 0.2f, null);
-            Material iron = EnsureMaterial("Mat_Ghoul_WornIron", lit, untexturedGrey, null, 0f, 0.2f, null);
+            Texture2D atlas = EnsureTexture("Ghoul_Color_256");
+            Material bone = EnsureMaterial("Mat_Ghoul_BoneEmber", lit, Color.white, atlas, 0f, 0.2f);
+            Material mantle = EnsureMaterial("Mat_Ghoul_Mantle", lit, Color.white, atlas, 0f, 0.2f);
+            Material shroud = EnsureMaterial("Mat_Ghoul_Shroud", lit, Color.white, atlas, 0f, 0.2f);
+            Material iron = EnsureMaterial("Mat_Ghoul_WornIron", lit, Color.white, atlas, 0f, 0.2f);
 
             Transform visual = Child(root.transform, "Visual");
             Pose(visual, Vector3.zero);
@@ -104,9 +104,9 @@ namespace RetroFPS.Editor
             {
                 Material material = renderer.name switch
                 {
-                    "Ghoul_Mantle" => mantle,
-                    "Ghoul_Shroud" => shroud,
-                    "Ghoul_Shackles" => iron,
+                    "Cube.001" => mantle,
+                    "Cube.002" => shroud,
+                    "Cylinder" => iron,
                     _ => bone
                 };
                 Material[] slots = renderer.sharedMaterials;
@@ -121,9 +121,10 @@ namespace RetroFPS.Editor
             ghoulModel.localScale = modelAsset.transform.localScale;
             Bounds bounds = ModelBounds(visual, renderers);
             if (bounds.size.y <= 0.0001f) throw new InvalidOperationException("Ghoul model has no measurable height.");
-            ghoulModel.localScale *= 2.20f / bounds.size.y;
-            bounds = ModelBounds(visual, renderers);
-            ghoulModel.localPosition = new Vector3(-bounds.center.x, -bounds.min.y, -bounds.center.z);
+            float scale = 2.20f / bounds.size.y;
+            ghoulModel.localScale *= scale;
+            // Keep the skeleton origin over the controller, independent of the idle arm pose.
+            ghoulModel.localPosition = Vector3.down * (bounds.min.y * scale);
             RecordOverrides(ghoulModel);
 
             Transform hitboxes = Child(root.transform, "Hitboxes");
@@ -150,6 +151,26 @@ namespace RetroFPS.Editor
             Pose(sockets, Vector3.zero);
             Pose(Child(sockets, "Socket_Head"), new Vector3(0f, 1.94f, 0.26f));
             Pose(Child(sockets, "Socket_DeathFx"), new Vector3(0f, 1.10f, 0f));
+
+            Animator animator = Ensure<Animator>(ghoulModel.gameObject);
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            RecordOverrides(animator);
+            var view = new SerializedObject(Ensure<GhoulAnimation>(root));
+            Transform skull = Array.Find(ghoulModel.GetComponentsInChildren<Transform>(true), t => t.name == "mixamorig:Head");
+            if (skull == null) throw new InvalidOperationException("Missing Ghoul head bone.");
+            view.FindProperty("animator").objectReferenceValue = animator;
+            view.FindProperty("lowerBody").objectReferenceValue = LowerBodyMask(modelAsset.transform);
+            view.FindProperty("head").objectReferenceValue = skull;
+            view.FindProperty("headBox").objectReferenceValue = head;
+            view.FindProperty("headSocket").objectReferenceValue = sockets.Find("Socket_Head");
+            view.FindProperty("idle").objectReferenceValue = Clip("Idle");
+            view.FindProperty("run").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AnimationClip>(DirectoryPath + "GhoulRunInPlace.anim");
+            view.FindProperty("attack").objectReferenceValue = Clip("Attack");
+            view.FindProperty("hit").objectReferenceValue = Clip("ReactionHit");
+            view.FindProperty("death").objectReferenceValue = Clip("Death");
+            view.FindProperty("strideSpeed").floatValue = RunSpeed() * scale;
+            view.ApplyModifiedPropertiesWithoutUndo();
 
             CharacterController controller = Ensure<CharacterController>(root);
             controller.height = 2.25f;
@@ -262,48 +283,111 @@ namespace RetroFPS.Editor
             return true;
         }
 
+        private const string DirectoryPath = "Assets/_Project/Art/Models/Enemies/Ghoul/";
+        private static readonly string[] Clips = { "Idle", "Running", "Attack", "ReactionHit", "Death" };
+
+        private static AvatarMask LowerBodyMask(Transform model)
+        {
+            const string path = DirectoryPath + "GhoulLowerBody.mask";
+            var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(path);
+            if (mask != null) return mask;
+
+            mask = new AvatarMask();
+            mask.AddTransformPath(model, true);
+            for (int i = 0; i < mask.transformCount; i++)
+            {
+                string bone = mask.GetTransformPath(i);
+                mask.SetTransformActive(i, bone == "mixamorig:Hips" ||
+                    bone.StartsWith("mixamorig:Hips/mixamorig:LeftUpLeg", StringComparison.Ordinal) ||
+                    bone.StartsWith("mixamorig:Hips/mixamorig:RightUpLeg", StringComparison.Ordinal));
+            }
+            AssetDatabase.CreateAsset(mask, path);
+            return mask;
+        }
+
+        private static void PrepareAnimations()
+        {
+            foreach (string name in Clips)
+            {
+                string path = DirectoryPath + "Zombie" + name + ".fbx";
+                var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+                if (importer == null) throw new InvalidOperationException("Missing " + path);
+                var clips = importer.defaultClipAnimations;
+                if (clips.Length != 1) throw new InvalidOperationException("Expected one take in " + path);
+                clips[0].name = name;
+                clips[0].loopTime = name == "Idle" || name == "Running";
+                importer.clipAnimations = clips;
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.importLights = importer.importCameras = importer.addCollider = false;
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.SaveAndReimport();
+            }
+
+            // Preserve hip sway and vertical bounce, subtract only forward travel.
+            AnimationClip source = Clip("Running");
+            var binding = EditorCurveBinding.FloatCurve("mixamorig:Hips", typeof(Transform), "m_LocalPosition.z");
+            AnimationCurve curve = AnimationUtility.GetEditorCurve(source, binding);
+            float speed = RunSpeed();
+            Keyframe[] keys = curve.keys;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                keys[i].value -= keys[i].time * speed;
+                keys[i].inTangent -= speed;
+                keys[i].outTangent -= speed;
+            }
+            const string pathRun = DirectoryPath + "GhoulRunInPlace.anim";
+            AnimationClip run = AssetDatabase.LoadAssetAtPath<AnimationClip>(pathRun);
+            if (run == null)
+            {
+                run = new AnimationClip();
+                AssetDatabase.CreateAsset(run, pathRun);
+            }
+            EditorUtility.CopySerialized(source, run);
+            run.name = "GhoulRunInPlace";
+            AnimationUtility.SetEditorCurve(run, binding, new AnimationCurve(keys));
+            AssetDatabase.SaveAssetIfDirty(run);
+        }
+
+        private static float RunSpeed()
+        {
+            AnimationClip source = Clip("Running");
+            var binding = EditorCurveBinding.FloatCurve("mixamorig:Hips", typeof(Transform), "m_LocalPosition.z");
+            AnimationCurve curve = AnimationUtility.GetEditorCurve(source, binding);
+            return (curve.Evaluate(source.length) - curve.Evaluate(0)) / source.length;
+        }
+
+        private static AnimationClip Clip(string name)
+        {
+            string path = DirectoryPath + "Zombie" + name + ".fbx";
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
+                if (asset is AnimationClip clip && !clip.name.StartsWith("__")) return clip;
+            throw new InvalidOperationException("Missing animation in " + path);
+        }
+
         private static Bounds ModelBounds(Transform visual, Renderer[] renderers)
         {
-            if (renderers.Length == 0) throw new InvalidOperationException("No renderers in " + ModelPath);
-            Bounds result = default;
-            bool initialized = false;
-            foreach (Renderer renderer in renderers)
+            var mesh = new Mesh();
+            try
             {
-                Matrix4x4 matrix = visual.worldToLocalMatrix * renderer.transform.localToWorldMatrix;
-                MeshFilter filter = renderer.GetComponent<MeshFilter>();
-                Mesh mesh = filter != null ? filter.sharedMesh : null;
-                if (mesh != null && mesh.vertexCount > 0)
+                Bounds bounds = default;
+                bool first = true;
+                foreach (SkinnedMeshRenderer skin in renderers)
                 {
-                    Vector3[] vertices = mesh.vertices;
-                    for (int i = 0; i < vertices.Length; i++)
+                    skin.BakeMesh(mesh);
+                     // Baked vertices already include the FBX mesh scale.
+                    Matrix4x4 matrix = visual.worldToLocalMatrix *
+                        Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
+                    foreach (Vector3 vertex in mesh.vertices)
                     {
-                        Vector3 point = matrix.MultiplyPoint3x4(vertices[i]);
-                        if (!initialized)
-                        {
-                            result = new Bounds(point, Vector3.zero);
-                            initialized = true;
-                        }
-                        else result.Encapsulate(point);
+                        Vector3 point = matrix.MultiplyPoint3x4(vertex);
+                        if (first) bounds = new Bounds(point, Vector3.zero);
+                        else bounds.Encapsulate(point);
+                        first = false;
                     }
-                    continue;
                 }
-
-                Bounds bounds = renderer.localBounds;
-                Vector3 min = bounds.min;
-                Vector3 max = bounds.max;
-                for (int i = 0; i < 8; i++)
-                {
-                    Vector3 corner = matrix.MultiplyPoint3x4(new Vector3(
-                        (i & 1) == 0 ? min.x : max.x, (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z));
-                    if (!initialized)
-                    {
-                        result = new Bounds(corner, Vector3.zero);
-                        initialized = true;
-                    }
-                    else result.Encapsulate(corner);
-                }
+                return bounds;
             }
-            return result;
+            finally { Object.DestroyImmediate(mesh); }
         }
 
         private static void RecordOverrides(Object target)

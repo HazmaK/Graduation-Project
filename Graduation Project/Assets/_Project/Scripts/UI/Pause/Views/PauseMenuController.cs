@@ -1,4 +1,5 @@
 using RetroFPS.Settings;
+using RetroFPS.Tutorial;
 using RetroFPS.UI.HUD;
 using RetroFPS.UI.Menu;
 using TMPro;
@@ -39,6 +40,8 @@ namespace RetroFPS.Pause
         private bool needsFocus, loadIssued, initialized;
         private int screenWidth, screenHeight;
         private Rect screenSafe;
+        private TMP_Text newRunLabel;
+        private LocalizedText newRunLocalized;
 
         /// <summary>Current presentation state.</summary>
         public PauseMenuState State => machine != null ? machine.State : PauseMenuState.Closed;
@@ -102,6 +105,11 @@ namespace RetroFPS.Pause
             ((UnityEngine.UI.Button)rootItems[1]).onClick.AddListener(OpenNewRun);
             ((UnityEngine.UI.Button)rootItems[2]).onClick.AddListener(OpenSettings);
             ((UnityEngine.UI.Button)rootItems[3]).onClick.AddListener(OpenMainMenu);
+            if (rootItems != null && rootItems.Length > 1 && rootItems[1] != null)
+            {
+                newRunLocalized = rootItems[1].GetComponentInChildren<LocalizedText>(true);
+                newRunLabel = rootItems[1].GetComponentInChildren<TMP_Text>(true);
+            }
             ((UnityEngine.UI.Button)settingsItems[settingsItems.Length - 1]).onClick.AddListener(Back);
             mainMenuDialog.Affirmative.onClick.AddListener(ConfirmSceneLeave);
             mainMenuDialog.Negative.onClick.AddListener(Back);
@@ -143,6 +151,10 @@ namespace RetroFPS.Pause
             WarmCopy(loadError, "pause.new_run_load_error");
             WarmCopy(sceneLeavePrompt, "pause.main_menu_prompt");
             WarmCopy(sceneLeavePrompt, "pause.new_run_prompt");
+            if (strings.ContainsKey("pause.skip_tutorial_prompt"))
+                WarmCopy(sceneLeavePrompt, "pause.skip_tutorial_prompt");
+            if (newRunLabel != null && strings.ContainsKey("pause.skip_tutorial"))
+                WarmCopy(newRunLabel, "pause.skip_tutorial");
             RefreshLanguage(GameSettings.Current);
         }
         private void WarmCopy(TMP_Text label, string key)
@@ -160,8 +172,27 @@ namespace RetroFPS.Pause
         }
         private void RefreshCopy(LanguageSetting language)
         {
+            bool inTutorial = TutorialEvents.IsInTutorial;
             loadError.text = strings.Get(machine.LoadErrorKey, language);
-            sceneLeavePrompt.text = strings.Get(machine.ConfirmPromptKey, language);
+            string promptKey = inTutorial && machine.State == PauseMenuState.ConfirmNewRun
+                && strings.ContainsKey("pause.skip_tutorial_prompt")
+                ? "pause.skip_tutorial_prompt"
+                : machine.ConfirmPromptKey;
+            sceneLeavePrompt.text = strings.Get(promptKey, language);
+            if (newRunLocalized != null)
+            {
+                string buttonKey = inTutorial && strings.ContainsKey("pause.skip_tutorial")
+                    ? "pause.skip_tutorial"
+                    : "pause.new_run";
+                newRunLocalized.SetKey(buttonKey);
+            }
+            else if (newRunLabel != null)
+            {
+                string buttonKey = inTutorial && strings.ContainsKey("pause.skip_tutorial")
+                    ? "pause.skip_tutorial"
+                    : "pause.new_run";
+                newRunLabel.text = strings.Get(buttonKey, language);
+            }
         }
         private void BindEventSystem()
         {

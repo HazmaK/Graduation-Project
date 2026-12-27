@@ -155,6 +155,8 @@ namespace RetroFPS.Combat
 
         /// <summary>Current timed phase.</summary>
         public GhoulAttackPhase Phase => _phase;
+        private float _phaseDuration;
+        public float PhaseProgress => _phaseDuration > 0f ? Mathf.Clamp01(1f - _remaining / _phaseDuration) : 0f;
         /// <summary>Attack owning the current phase.</summary>
         public GhoulAttackKind Kind => _phase == GhoulAttackPhase.None ? GhoulAttackKind.None
             : (_phase == GhoulAttackPhase.ClawWindup || _phase == GhoulAttackPhase.ClawStrike
@@ -341,7 +343,7 @@ namespace RetroFPS.Combat
         private void Enter(GhoulAttackPhase phase, float duration)
         {
             _phase = phase;
-            _remaining = Mathf.Max(0f, duration);
+            _phaseDuration = _remaining = Mathf.Max(0f, duration);
             _glinted = false;
             _hit = false;
             PhaseChanged?.Invoke(phase);

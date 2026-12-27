@@ -1,6 +1,8 @@
 using System.Globalization;
+using RetroFPS.Meta;
 using RetroFPS.Save;
 using RetroFPS.Settings;
+using RetroFPS.Tutorial;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -19,10 +21,12 @@ namespace RetroFPS.UI.Menu
         [SerializeField] private CanvasGroup dimGroup;
         [SerializeField] private UnityEngine.UI.Selectable[] rootItems;
         [SerializeField] private UnityEngine.UI.Selectable continueItem;
+        [SerializeField] private UnityEngine.UI.Selectable tutorialItem;
         [SerializeField] private TMP_Text continueSummaryLabel;
         [SerializeField] private UnityEngine.UI.Selectable[] settingsItems;
         [SerializeField] private ConfirmDialogView quitDialog;
         [SerializeField] private ConfirmDialogView newGameDialog;
+        [SerializeField] private ConfirmDialogView tutorialDialog;
         [SerializeField] private ConfirmDialogView revertDialog;
         [SerializeField] private SettingsPanelView settingsPanel;
         [SerializeField] private AltarPanelView altarPanel;
@@ -30,7 +34,9 @@ namespace RetroFPS.UI.Menu
         [SerializeField] private TMP_Text versionLabel;
         [SerializeField] private TMP_Text loadError;
         [Tooltip("Scene loaded by the Start button. Must be enabled in Build Profiles / Build Settings.")]
-        [SerializeField] private string gameplaySceneName = "TestLevel_Gauntlet";
+        [SerializeField] private string gameplaySceneName = "ProceduralTower";
+        [Tooltip("Tutorial scene loaded by Tutorial or the first-time tutorial prompt.")]
+        [SerializeField] private string tutorialSceneName = "Tutorial";
         private MainMenuStateMachine machine;
         private MainMenuState shownState = (MainMenuState)(-1);
         private MenuFocusVisual[] visuals;
@@ -64,6 +70,9 @@ namespace RetroFPS.UI.Menu
                         if (continueItem != null && continueItem.gameObject.activeSelf) return continueItem;
                         return rootItems != null && rootItems.Length > 0 ? rootItems[0] : null;
                     case MenuFocusTarget.Start: return rootItems != null && rootItems.Length > 0 ? rootItems[0] : null;
+                    case MenuFocusTarget.Tutorial:
+                        if (tutorialItem != null && tutorialItem.gameObject.activeSelf) return tutorialItem;
+                        return rootItems != null && rootItems.Length > 0 ? rootItems[0] : null;
                     case MenuFocusTarget.Settings: return rootItems != null && rootItems.Length > 1 ? rootItems[1] : null;
                     case MenuFocusTarget.Quit: return rootItems != null && rootItems.Length > 2 ? rootItems[2] : null;
                     case MenuFocusTarget.Altar: return rootItems != null && rootItems.Length > 3 ? rootItems[3] : null;
@@ -75,6 +84,8 @@ namespace RetroFPS.UI.Menu
                     case MenuFocusTarget.Resolution: return settingsPanel.ResolutionRow;
                     case MenuFocusTarget.No: return quitDialog.Negative;
                     case MenuFocusTarget.NewGameNo: return newGameDialog != null ? newGameDialog.Negative : null;
+                    case MenuFocusTarget.TutorialYes: return tutorialDialog != null ? tutorialDialog.Affirmative : null;
+                    case MenuFocusTarget.TutorialNo: return tutorialDialog != null ? tutorialDialog.Negative : null;
                     case MenuFocusTarget.Revert: return revertDialog.Negative;
                     default: return null;
                 }
@@ -98,10 +109,14 @@ namespace RetroFPS.UI.Menu
             Cursor.visible = true;
             Time.timeScale = 1f;
             GameSettings.EnsureInitialized();
+            MetaRuntime.LoadIfNeeded();
             saveSummary = RunSaveRuntime.PeekSummary();
+            bool tutorialPrompted = tutorialDialog == null || MetaRuntime.Profile.TutorialPrompted;
+            string resolvedTutorialScene = string.IsNullOrEmpty(tutorialSceneName)
+                ? TutorialEvents.DefaultTutorialSceneName : tutorialSceneName;
             machine = new MainMenuStateMachine(GameSettings.Current.ReduceMotion, theme.FirstLoadSeconds, theme.PressSeconds,
-                string.IsNullOrEmpty(gameplaySceneName) ? "TestLevel_Gauntlet" : gameplaySceneName,
-                saveSummary.HasSave, saveSummary.SceneName);
+                string.IsNullOrEmpty(gameplaySceneName) ? TutorialEvents.FallbackTowerSceneName : gameplaySceneName,
+                saveSummary.HasSave, saveSummary.SceneName, tutorialPrompted, resolvedTutorialScene);
             groups = new[]
             {
                 rootGroup,
@@ -110,7 +125,8 @@ namespace RetroFPS.UI.Menu
                 revertDialog.Group,
                 dimGroup,
                 altarGroup,
-                newGameDialog != null ? newGameDialog.Group : null
+                newGameDialog != null ? newGameDialog.Group : null,
+                tutorialDialog != null ? tutorialDialog.Group : null
             };
             alphaFrom = new float[groups.Length];
             alphaTo = new float[groups.Length];
@@ -122,6 +138,11 @@ namespace RetroFPS.UI.Menu
                 continueItem.gameObject.SetActive(saveSummary.HasSave);
                 UnityEngine.UI.Button continueButton = continueItem.GetComponent<UnityEngine.UI.Button>();
                 if (continueButton != null) continueButton.onClick.AddListener(ContinueRun);
+            }
+            if (tutorialItem != null)
+            {
+                UnityEngine.UI.Button tutorialButton = tutorialItem.GetComponent<UnityEngine.UI.Button>();
+                if (tutorialButton != null) tutorialButton.onClick.AddListener(StartTutorial);
             }
             RefreshRootNavigation(saveSummary.HasSave);
             if (rootItems != null && rootItems.Length > 0 && rootItems[0] != null)
@@ -142,6 +163,11 @@ namespace RetroFPS.UI.Menu
             {
                 newGameDialog.Affirmative.onClick.AddListener(ConfirmNewGame);
                 newGameDialog.Negative.onClick.AddListener(Back);
+            }
+            if (tutorialDialog != null)
+            {
+                tutorialDialog.Affirmative.onClick.AddListener(AcceptTutorial);
+                tutorialDialog.Negative.onClick.AddListener(DeclineTutorial);
             }
             revertDialog.Affirmative.onClick.AddListener(KeepDisplay);
             revertDialog.Negative.onClick.AddListener(RevertDisplay);
@@ -254,16 +280,17 @@ namespace RetroFPS.UI.Menu
             if (previous == MainMenuState.Settings && shownState == MainMenuState.Root) GameSettings.Save();
             bool root = shownState == MainMenuState.Root || shownState == MainMenuState.FirstLoad
                 || shownState == MainMenuState.Loading || shownState == MainMenuState.QuitConfirm
-                || shownState == MainMenuState.NewGameConfirm;
+                || shownState == MainMenuState.NewGameConfirm || shownState == MainMenuState.TutorialPrompt;
             bool isDialog = shownState == MainMenuState.QuitConfirm || shownState == MainMenuState.RevertPrompt
-                || shownState == MainMenuState.NewGameConfirm;
+                || shownState == MainMenuState.NewGameConfirm || shownState == MainMenuState.TutorialPrompt;
             alphaTo[0] = root ? 1f : 0f;
             alphaTo[1] = shownState == MainMenuState.Settings || shownState == MainMenuState.RevertPrompt ? 1f : 0f;
             alphaTo[2] = shownState == MainMenuState.QuitConfirm ? 1f : 0f;
             alphaTo[3] = shownState == MainMenuState.RevertPrompt ? 1f : 0f;
             alphaTo[5] = shownState == MainMenuState.Altar ? 1f : 0f;
             alphaTo[6] = shownState == MainMenuState.NewGameConfirm ? 1f : 0f;
-            alphaTo[4] = alphaTo[2] + alphaTo[3] + alphaTo[6];
+            alphaTo[7] = shownState == MainMenuState.TutorialPrompt ? 1f : 0f;
+            alphaTo[4] = alphaTo[2] + alphaTo[3] + alphaTo[6] + alphaTo[7];
             for (int i = 0; i < groups.Length; i++) if (groups[i] != null) alphaFrom[i] = groups[i].alpha;
             panelTween.Start(MenuTween.ResolveDuration(
                 isDialog ? theme.DialogSeconds : theme.PanelSeconds, GameSettings.Current.ReduceMotion, false), MenuEase.EaseInOut);
@@ -289,10 +316,12 @@ namespace RetroFPS.UI.Menu
             if (altarGroup != null) SetInput(altarGroup, open && machine.State == MainMenuState.Altar);
             SetInput(quitDialog.Group, open && machine.State == MainMenuState.QuitConfirm);
             if (newGameDialog != null) SetInput(newGameDialog.Group, open && machine.State == MainMenuState.NewGameConfirm);
+            if (tutorialDialog != null) SetInput(tutorialDialog.Group, open && machine.State == MainMenuState.TutorialPrompt);
             SetInput(revertDialog.Group, open && machine.State == MainMenuState.RevertPrompt);
             dimGroup.blocksRaycasts = machine.State == MainMenuState.QuitConfirm
                 || machine.State == MainMenuState.RevertPrompt
-                || machine.State == MainMenuState.NewGameConfirm;
+                || machine.State == MainMenuState.NewGameConfirm
+                || machine.State == MainMenuState.TutorialPrompt;
             eventSystem.sendNavigationEvents = open;
             fader.BlockInput(!open);
         }
@@ -313,7 +342,9 @@ namespace RetroFPS.UI.Menu
         {
             int count = 0;
             bool hasContinue = includeContinue && continueItem != null && continueItem.gameObject.activeSelf;
+            bool hasTutorial = tutorialItem != null && tutorialItem.gameObject.activeSelf;
             if (hasContinue) count++;
+            if (hasTutorial) count++;
             if (rootItems != null)
             {
                 for (int i = 0; i < rootItems.Length; i++)
@@ -326,7 +357,10 @@ namespace RetroFPS.UI.Menu
             if (rootItems != null)
             {
                 for (int i = 0; i < rootItems.Length; i++)
+                {
                     if (rootItems[i] != null && rootItems[i].gameObject.activeSelf) active[idx++] = rootItems[i];
+                    if (i == 0 && hasTutorial) active[idx++] = tutorialItem;
+                }
             }
             for (int i = 0; i < count; i++)
             {
@@ -384,6 +418,27 @@ namespace RetroFPS.UI.Menu
             }
             PressSelected(machine.Start());
         }
+        private void StartTutorial()
+        {
+            if (InputLocked) return;
+            TutorialEvents.SetNextGameplayScene(TutorialEvents.FallbackTowerSceneName);
+            PressSelected(machine.OpenTutorial());
+        }
+        private void AcceptTutorial()
+        {
+            if (InputLocked) return;
+            MetaRuntime.LoadIfNeeded();
+            if (MetaRuntime.Profile.MarkTutorialPrompted()) MetaRuntime.Save();
+            TutorialEvents.SetNextGameplayScene(TutorialEvents.FallbackTowerSceneName);
+            PressSelected(machine.AcceptTutorial());
+        }
+        private void DeclineTutorial()
+        {
+            if (InputLocked) return;
+            MetaRuntime.LoadIfNeeded();
+            if (MetaRuntime.Profile.MarkTutorialPrompted()) MetaRuntime.Save();
+            PressSelected(machine.DeclineTutorial());
+        }
         private void OpenAltar() { if (!InputLocked) PressSelected(machine.OpenAltar()); }
         private void OpenSettings() { if (!InputLocked) PressSelected(machine.OpenSettings()); }
         private void OpenQuit() { if (!InputLocked) PressSelected(machine.OpenQuitConfirm()); }
@@ -408,6 +463,8 @@ namespace RetroFPS.UI.Menu
                 return MatchDialog(quitDialog, candidate);
             if (machine.State == MainMenuState.NewGameConfirm)
                 return newGameDialog != null ? MatchDialog(newGameDialog, candidate) : null;
+            if (machine.State == MainMenuState.TutorialPrompt)
+                return tutorialDialog != null ? MatchDialog(tutorialDialog, candidate) : null;
             if (machine.State == MainMenuState.RevertPrompt)
                 return MatchDialog(revertDialog, candidate);
             if (machine.State == MainMenuState.Altar)
@@ -417,6 +474,11 @@ namespace RetroFPS.UI.Menu
                 && continueItem.gameObject.activeInHierarchy
                 && continueItem.IsInteractable())
                 return continueItem;
+            if (machine.State == MainMenuState.Root && tutorialItem != null
+                && tutorialItem.gameObject == candidate
+                && tutorialItem.gameObject.activeInHierarchy
+                && tutorialItem.IsInteractable())
+                return tutorialItem;
             if (machine.State == MainMenuState.Settings && settingsPanel != null)
             {
                 UnityEngine.UI.Selectable tab = settingsPanel.FindActiveTab(candidate);

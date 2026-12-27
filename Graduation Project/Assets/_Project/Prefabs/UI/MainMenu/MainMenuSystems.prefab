@@ -58,17 +58,20 @@ MonoBehaviour:
   dimGroup: {fileID: 0}
   rootItems: []
   continueItem: {fileID: 0}
+  tutorialItem: {fileID: 0}
   continueSummaryLabel: {fileID: 0}
   settingsItems: []
   quitDialog: {fileID: 0}
   newGameDialog: {fileID: 0}
+  tutorialDialog: {fileID: 0}
   revertDialog: {fileID: 0}
   settingsPanel: {fileID: 0}
   altarPanel: {fileID: 0}
   fader: {fileID: 0}
   versionLabel: {fileID: 0}
   loadError: {fileID: 0}
-  gameplaySceneName: TestLevel_Gauntlet
+  gameplaySceneName: ProceduralTower
+  tutorialSceneName: Tutorial
 --- !u!114 &6385519283910536969
 MonoBehaviour:
   m_ObjectHideFlags: 0

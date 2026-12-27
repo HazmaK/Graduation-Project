@@ -216,7 +216,68 @@ namespace RetroFPS.Tests.EditMode
             var shotgun = _player.AddComponent<GothicShotgunWeapon>();
             shotgun.Initialize(null, _camera);
             shotgun.FirePrimary();
-            Assert.That(movement.Velocity.z, Is.EqualTo(-6.5f * 1.65f).Within(0.001f));
+            Assert.That(movement.Velocity.z, Is.EqualTo(-13.5f * 1.65f).Within(0.001f));
+        }
+
+        [Test]
+        public void ShotgunGroundedFireAppliesLightHorizontalPushback()
+        {
+            var movement = _player.AddComponent<PlayerMovement>();
+            Set(movement, "_isGrounded", true);
+            var shotgun = _player.AddComponent<GothicShotgunWeapon>();
+            shotgun.Initialize(null, _camera);
+            shotgun.FirePrimary();
+            Assert.That(movement.Velocity.z, Is.EqualTo(-5f).Within(0.001f));
+            Assert.That(movement.Velocity.y, Is.EqualTo(0f).Within(0.001f));
+        }
+
+        [Test]
+        public void ShotgunFallingDownwardShotCancelsFallAndLaunchesUpward()
+        {
+            var floor = Spawn("Floor", _player.transform.position + Vector3.down * 2f);
+            floor.AddComponent<BoxCollider>().size = new Vector3(10f, 0.5f, 10f);
+            Physics.SyncTransforms();
+
+            var movement = _player.AddComponent<PlayerMovement>();
+            Set(movement, "_isGrounded", false);
+            Set(movement, "_velocity", new Vector3(0f, -18f, 0f));
+            _camera.transform.rotation = Quaternion.Euler(45f, 0f, 0f);
+            var shotgun = _player.AddComponent<GothicShotgunWeapon>();
+            shotgun.Initialize(null, _camera);
+            shotgun.FirePrimary();
+            Assert.That(movement.Velocity.y, Is.EqualTo(8.5f).Within(0.001f));
+            Assert.That(movement.Velocity.z, Is.LessThan(-9f));
+        }
+
+        [Test]
+        public void ShotgunHighAboveGroundBlocksUpwardLaunch()
+        {
+            var floor = Spawn("Floor", _player.transform.position + Vector3.down * 6f);
+            floor.AddComponent<BoxCollider>().size = new Vector3(10f, 0.5f, 10f);
+            Physics.SyncTransforms();
+
+            var movement = _player.AddComponent<PlayerMovement>();
+            Set(movement, "_isGrounded", false);
+            Set(movement, "_velocity", new Vector3(0f, -10f, 0f));
+            _camera.transform.rotation = Quaternion.Euler(60f, 0f, 0f);
+            var shotgun = _player.AddComponent<GothicShotgunWeapon>();
+            shotgun.Initialize(null, _camera);
+            shotgun.FirePrimary();
+            Assert.That(movement.Velocity.y, Is.EqualTo(-10f).Within(0.001f));
+            Assert.That(movement.Velocity.z, Is.LessThan(-6f));
+        }
+
+        [Test]
+        public void ShotgunFallingHorizontalShotDoesNotLaunchUpward()
+        {
+            var movement = _player.AddComponent<PlayerMovement>();
+            Set(movement, "_isGrounded", false);
+            Set(movement, "_velocity", new Vector3(0f, -12f, 0f));
+            var shotgun = _player.AddComponent<GothicShotgunWeapon>();
+            shotgun.Initialize(null, _camera);
+            shotgun.FirePrimary();
+            Assert.That(movement.Velocity.y, Is.EqualTo(-12f).Within(0.001f));
+            Assert.That(movement.Velocity.z, Is.EqualTo(-13.5f).Within(0.001f));
         }
 
         /// <summary>A mark captured on impact primes the rune even if it expires before detonation.</summary>
