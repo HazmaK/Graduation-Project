@@ -1055,7 +1055,7 @@ namespace RetroFPS.Editor
 
                 for (int i = 0; i < 4; i++)
                     Arch(visual, 4 - i * .25f, 6, -7.5f + i * 5, mats);
-                Cube(visual, "Procession", new Vector3(0, 0, 0), new Vector3(4, .02f, 18), mats.BossFloor, false, 4);
+                Cube(visual, "Procession", new Vector3(0, 0, 0), new Vector3(4, .02f, 18), mats.Floor, false, 4);
 
                 Transform lighting = Child(visual, "Lighting");
                 AddTorch(lighting, new Vector3(-4.4f, 3.0f, -6f), 90f, TorchStyle.BossCorridor, mats);
@@ -1092,9 +1092,9 @@ namespace RetroFPS.Editor
                 Transform sockets = Child(root.transform, "Sockets");
                 Transform anchors = Child(root.transform, "Anchors");
 
-                TowerMaterials bossMats = mats;
-                bossMats.Floor = mats.BossFloor;
-                BuildShell(visual, w, h, d, bossMats, new[] { new WallOpening('S', 0f) });
+
+
+                BuildShell(visual, w, h, d, mats, new[] { new WallOpening('S', 0f) });
                 BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
 
                 Seal(visual, 11, 0, mats.Trim);

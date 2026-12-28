@@ -44,17 +44,20 @@ Hedef: oyuncunun öncelikli olarak öldürmek isteyeceği, okunabilir ama tehlik
 | Ömür | 5 sn | 7 sn |
 | Öngörü (lead factor / üst sınır) | 0.6 / 0.6 sn | 0.9 / 0.8 sn |
 | Yansıma yönelimi (homing) | 360°/sn, 75° konide | 360°/sn, 180° (her yön) |
-| Renk | Mor/magenta `(0.85, 0.15, 0.95)` | Sıcak turuncu `(1.0, 0.35, 0.05)` |
+| Renk | Kan kırmızısı `(0.92, 0.10, 0.14)` (piksel alev) | Cehennem koru `(1.0, 0.35, 0.05)` (piksel güneş + rün halesi) |
 | Saldırı jetonu | Gerekmez | Gerekir |
 | Sonraki bekleme | 1.6 sn | 2.2 sn |
 
 - **Hazırlık sırasında** Göz tamamen durağandır ve oyuncuyu takip etmeye devam eder (cezalandırma penceresi).
-- **Ağır saldırıda** nişan, launch'tan **0.15 sn önce kilitlenir** (`heavyAimLockSeconds`); son anda yön değiştiren oyuncu kaçabilir. Kilitlenince çizgi beyaza döner.
+- **Ağır saldırıda** nişan, launch'tan **0.15 sn önce kilitlenir** (`heavyAimLockSeconds`); fırlatıldıktan sonra top oyuncuya doğru yumuşak güdümlü takip yapar (`heavyHomingTurnRate = 48°/sn`), ancak oyuncuya **`4.5 m`** yaklaşınca (`heavyHomingStopDistance`), uçuş süresi **`2.6 sn`**'yi geçince (`heavyHomingMaxDuration`) veya oyuncu **`65°`** ön konisinden çıkınca (`heavyHomingMaxAngle`) takip kalıcı olarak bırakılır — Dash veya yanal kaçışla temizce atlatılabilir. Kilitlenince çizgi beyaza/altına döner.
 - **Hafif saldırıda** nişan launch anında hesaplanır.
 - Hazırlık iptal olursa (stagger, stun, hedef kaybı) atış yapılmaz ve bekleme en az **1.0 sn** olur (`cancelledAttackCooldown`).
 
-> [!note] Hafif ok şarj küresi
-> Hafif hazırlıkta mor/magenta küçük bir şarj küresi de gösterilir (`lightChargeScaleFraction` = ağır kürenin 0.45'i) ve gövde tint'i mora kayar. Nişan çizgisi yalnız ağır saldırıdadır.
+> [!note] Piksel-Art Gotik Saldırı Görselleri (2026-12-28)
+> - **Palet (Kan & Cehennem Koru):** Hafif saldırı yarasanın kırmızı gözleriyle uyumlu **Kan Kıvılcımı** (`#EB1A24` / kemik-beyazı çekirdek / koyu kan kenar); ağır saldırı **Hüküm Koru** (`#FF590D` / altın-kemik yıldız çekirdek + dönen `32×32` piksel okült rün halkası); yansıtılmış (Parry) mermi yüksek kontrastlı **kutsal camgöbeği + kemik-beyazı** (`#26F2FF`) piksel kuyruklu yıldıza döner.
+> - **Önizleme (Telegraph):** `ChargeOrb` ve `ChargeRing` kamera-yönlü özel `RetroFPS/PixelOrbBillboard` URP shader'ı ile 4-kare `FilterMode.Point` piksel animasyon + Bayer dither şarj yoğunlaşması kullanır; `ChargeEmbers` sokete doğru içe emilen piksel korlar üretir; `AimLine` özel `RetroFPS/PixelTelegraphLine` shader'ıyla yarasadan oyuncuya akan kesikli piksel hedefleme hattıdır (kilit anında kemik-altın parlar).
+> - **Mermiler & Çarpışma:** `EyeProjectilePool` tüm toplarda tek paylaşımlı piksel billboard, piksel alev izi (`TrailRenderer`, saldırı tipine özel 3 önbellekli gradyan) ve uçuşta dökülen piksel kor parçacıkları kullanır. Çarpışmada `CombatVFXManager.SpawnBatProjectileImpact` 4-kare piksel patlama + kor/kül kıvılcımları tetikler.
+> - Üretici: `PixelBatAttackTextures.cs`, Shader'lar: `FX_Combat_PixelOrbBillboard.shader` & `FX_Combat_PixelTelegraphLine.shader`, Kanıt: `production/qa/evidence/bat-attack-pixel-sprites.png`.
 
 ---
 
@@ -159,8 +162,10 @@ Enemy_FlyingEye_Watcher          (CharacterController, FlyingEyeAI, FlyingEyeVie
 │   ├─ Socket_Telegraph          (yerel 0, 0.10, 0.68)
 │   └─ Socket_DeathFx            (yerel 0, 0, 0)
 └─ Telegraph
-    ├─ ChargeOrb                 (placeholder küre, collider yok, başlangıçta kapalı, ölçek 0)
-    └─ AimLine                   (LineRenderer, 2 nokta, dünya uzayı, genişlik 0.04, kapalı)
+    ├─ ChargeOrb                 (Quad, Mat_Eye_ChargeOrb [RetroFPS/PixelOrbBillboard], başlangıçta kapalı, ölçek 0)
+    ├─ ChargeRing                (Quad, Mat_Eye_ChargeOrb, ağır şarjda içe daralan dönen piksel rün halkası, kapalı)
+    ├─ ChargeEmbers              (ParticleSystem, Mat_Eye_ChargeEmbers, sokete doğru emilen piksel korlar)
+    └─ AimLine                   (LineRenderer, Mat_Eye_AimLine [RetroFPS/PixelTelegraphLine], akan piksel kesikli hat, kapalı)
 ```
 
 - Sanat varlıkları: `Assets/_Project/Art/Models/Enemies/Bat/bat_model_maya.fbx`, `Assets/_Project/Art/Textures/Enemies/Bat/bat_model_maya_standardSurface1_{AlbedoTransparency,MetallicSmoothness,Normal}.png`.

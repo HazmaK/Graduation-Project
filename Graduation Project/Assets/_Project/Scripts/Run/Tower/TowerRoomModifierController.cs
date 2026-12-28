@@ -16,6 +16,7 @@ namespace RetroFPS.Run.Tower
         private TowerOathFork _fork;
         private TowerRoomCardAltarSpawner _altar;
         private TowerFloorProfile _floor;
+        private TowerPlayerPact _pact;
 
         /// <summary>Rule selected for this room.</summary>
         public TowerRoomModifierSpec Spec => _spec;
@@ -77,7 +78,9 @@ namespace RetroFPS.Run.Tower
 
         private void Unsubscribe()
         {
+            _pact?.Stop();
             if (_director == null) return;
+            _director.OnEncounterReset -= StopPact;
             _director.OnEnemySpawned -= ScaleEnemy;
             _director.OnEncounterStarted -= Announce;
             _director.OnEncounterCompleted -= Award;
@@ -91,12 +94,22 @@ namespace RetroFPS.Run.Tower
 
         private void Announce()
         {
+            if (_spec.IsPlayerPact)
+            {
+                _pact ??= new TowerPlayerPact();
+                _director.OnEncounterReset -= StopPact;
+                _director.OnEncounterReset += StopPact;
+                _pact.Start(_spec.Kind, RunEvents.CurrentRun?.Stats, FindAnyObjectByType<PlayerHealth>());
+            }
             if (_fork == null && _spec.Kind != TowerRoomModifierKind.None)
                 RunEvents.RaiseTowerBanner(_spec.Title, _spec.Subtitle);
         }
 
+        private void StopPact() => _pact?.Stop();
+
         private void Award()
         {
+            StopPact();
             if (_rewarded || _spec.BonusSoulShards <= 0) return;
             var profile = MetaRuntime.Profile;
             if (profile == null) return;

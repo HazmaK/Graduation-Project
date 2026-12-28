@@ -18,6 +18,9 @@ namespace RetroFPS
         [SerializeField] private Transform retryCheckpoint;
         [SerializeField] private Transform bossSpawnAnchor;
         [SerializeField, Min(0f)] private float retryWarmupDuration = 2.5f;
+        [SerializeField] private bool showWipNoticeOnEnter = true;
+        [SerializeField] private string wipNoticeTitle = "YAPIM AŞAMASINDA • WORK IN PROGRESS";
+        [SerializeField] private string wipNoticeSubtitle = "Boss modelleri ve savaşı henüz tamamlanmadı; bu karşılaşma nihai hâli değil.";
         [SerializeField] private UnityEvent onBossDefeated = new UnityEvent();
 
         private PlayerHealth _player;
@@ -110,6 +113,8 @@ namespace RetroFPS
             SetBarriers(true);
             boss.Engage();
             SetAmmoSupply(true);
+            if (showWipNoticeOnEnter)
+                RunEvents.RaiseTowerBanner(wipNoticeTitle, wipNoticeSubtitle);
         }
 
         private void RegisterRetry()

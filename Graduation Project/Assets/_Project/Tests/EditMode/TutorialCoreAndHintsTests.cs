@@ -17,11 +17,29 @@ namespace RetroFPS.Tests
 
         /// <summary>Checks every stable profile bit and shared Turkish and English key.</summary>
         [Test]
-        public void CatalogHasExactlySevenDiscoveryHints()
+        public void TutorialRewardsAreOneShotAndResetWithArrival()
+        {
+            var ids = new[] { "one", "two" };
+            TutorialEvents.SetCarryOverCardIds(ids);
+            TutorialEvents.MarkArrivedFromTutorial();
+            Assert.IsTrue(TutorialEvents.HasPendingTutorialCarryOver);
+            Assert.AreSame(ids, TutorialEvents.ConsumeCarryOverCardIds());
+            Assert.IsNull(TutorialEvents.ConsumeCarryOverCardIds());
+            Assert.IsTrue(TutorialEvents.ConsumeArrivedFromTutorial());
+            Assert.IsFalse(TutorialEvents.ConsumeArrivedFromTutorial());
+            TutorialEvents.SetCarryOverCardIds(ids);
+            TutorialEvents.MarkArrivedFromTutorial();
+            TutorialEvents.ResetForTesting();
+            Assert.IsFalse(TutorialEvents.HasPendingTutorialCarryOver);
+            Assert.IsFalse(TutorialEvents.ConsumeArrivedFromTutorial());
+        }
+
+        [Test]
+        public void CatalogHasExactlyThirteenDiscoveryHints()
         {
             string[] names = Enum.GetNames(typeof(TutorialHintId));
-            Assert.AreEqual(7, TutorialHintCatalog.Count);
-            Assert.AreEqual(7, names.Length);
+            Assert.AreEqual(13, TutorialHintCatalog.Count);
+            Assert.AreEqual(13, names.Length);
             CollectionAssert.DoesNotContain(names, "BladeSecretWall");
             int mask = 0;
             void Check(TutorialHintId id, int index, string slug)
@@ -42,12 +60,18 @@ namespace RetroFPS.Tests
             Check(TutorialHintId.BoneKeyAndReliquary, 4, "bone_key");
             Check(TutorialHintId.PurificationShrine, 5, "purification_shrine");
             Check(TutorialHintId.ArafSecondChance, 6, "araf_second_chance");
-            Assert.AreEqual(127, mask);
+            Check(TutorialHintId.RelicBellOfPenance, 7, "relic.bell_of_penance");
+            Check(TutorialHintId.RelicBloodChalice, 8, "relic.blood_chalice");
+            Check(TutorialHintId.RelicCinderFlask, 9, "relic.cinder_flask");
+            Check(TutorialHintId.RelicPurgatoryMirror, 10, "relic.purgatory_mirror");
+            Check(TutorialHintId.RelicBoneMagnet, 11, "relic.bone_magnet");
+            Check(TutorialHintId.CardCodex, 12, "card_codex");
+            Assert.AreEqual((1 << 13) - 1, mask);
             Assert.AreEqual(mask, TutorialHintCatalog.AllValidMask);
         }
 
         /// <summary>Invalid IDs cannot alias a valid bit or reach subscribers.</summary>
-        [TestCase(-1), TestCase(7), TestCase(32)]
+        [TestCase(-1), TestCase(13), TestCase(32)]
         public void RejectsUnknownHints(int value)
         {
             var id = (TutorialHintId)value;
@@ -167,96 +191,35 @@ namespace RetroFPS.Tests
             Assert.IsTrue(store.Load(defaults).ShowTutorialHints);
         }
 
-        /// <summary>Checks room transitions, objective bits and a fresh visit.</summary>
-        [Test]
-        public void FlowTracksRoomsAndSteps()
+        [TestCase(true, 0)]
+        [TestCase(false, 2)]
+        public void OrderedObjectivesAndStakeRetry(bool super, int misses)
         {
             var flow = new TutorialFlowState();
-            Assert.AreEqual(TutorialRoom.Movement, flow.CurrentRoom);
-            foreach (TutorialRoom room in Enum.GetValues(typeof(TutorialRoom)))
+            Assert.AreEqual(4, Enum.GetValues(typeof(TutorialRoom)).Length);
+            Assert.IsFalse(flow.Complete(TutorialStep.EnterTowerPortal));
+            for (int i = 0; i <= (int)TutorialStep.EnterTowerPortal; i++)
             {
-                Assert.AreEqual(room != TutorialRoom.Movement, flow.EnterRoom(room));
-                Assert.AreEqual(room, flow.CurrentRoom);
-                Assert.IsFalse(flow.EnterRoom(room));
-            }
-            foreach (TutorialStep step in Enum.GetValues(typeof(TutorialStep)))
-            {
-                Assert.IsFalse(flow.IsStepDone(step));
-                Assert.IsTrue(flow.MarkStep(step));
+                var step = (TutorialStep)i;
+                Assert.AreEqual(i < 4 ? 0 : i < 6 ? 1 : i < 8 ? 2 : 3, (int)flow.CurrentRoom);
+                if (step == TutorialStep.Parry)
+                {
+                    if (!super) Assert.IsFalse(flow.RecordWatcherKill(false));
+                    Assert.IsTrue(flow.RecordWatcherKill(super));
+                    Assert.IsFalse(flow.RecordWatcherKill(true));
+                }
+                else if (step == TutorialStep.ArbalestSuperDetonate)
+                {
+                    if (!super) Assert.IsFalse(flow.RecordArbalestWaveClear(false));
+                    Assert.IsTrue(flow.RecordArbalestWaveClear(super));
+                    Assert.AreEqual(misses, flow.ArbalestNonSuperClears);
+                }
+                else Assert.IsTrue(flow.Complete(step));
                 Assert.IsTrue(flow.IsStepDone(step));
-                Assert.IsFalse(flow.MarkStep(step));
-                Assert.AreEqual((2 << (int)step) - 1, flow.CompletedStepsMask);
+                Assert.IsFalse(flow.Complete(step));
             }
             Assert.IsTrue(flow.IsTutorialFinished);
-            flow.RecordParrySuccess();
-            flow.Reset();
-            Assert.AreEqual(TutorialRoom.Movement, flow.CurrentRoom);
-            Assert.AreEqual(0, flow.CompletedStepsMask);
-            Assert.AreEqual(0, flow.ParrySuccessCount);
-            Assert.IsFalse(flow.IsTutorialFinished);
-        }
-
-        /// <summary>Either parry signal qualifies the next kill.</summary>
-        [TestCase(true), TestCase(false)]
-        public void ParryClearsOnKill(bool encounterFlag)
-        {
-            var flow = new TutorialFlowState();
-            flow.EnterRoom(TutorialRoom.Parry);
-            if (!encounterFlag) flow.RecordParrySuccess();
-            Assert.AreEqual(encounterFlag ? 0 : 1, flow.ParrySuccessCount);
-            Assert.IsFalse(flow.IsRoom3Cleared);
-            Assert.IsTrue(flow.RecordParryRoomKill(encounterFlag));
-            Assert.IsTrue(flow.IsRoom3Cleared);
-            Assert.AreEqual(0, flow.ParryRoomNonParryKills);
-            Assert.IsFalse(flow.IsParryBypassUnlocked);
-        }
-
-        /// <summary>Exactly two practice kills unlock the bypass.</summary>
-        [Test]
-        public void BypassRequiresSecondKill()
-        {
-            var flow = new TutorialFlowState();
-            flow.EnterRoom(TutorialRoom.Parry);
-            Assert.IsFalse(flow.RecordParryRoomKill(false));
-            Assert.IsFalse(flow.IsRoom3Cleared);
-            Assert.IsFalse(flow.IsParryBypassUnlocked);
-            Assert.IsTrue(flow.RecordParryRoomKill(false));
-            Assert.AreEqual(2, flow.ParryRoomNonParryKills);
-            Assert.IsTrue(flow.IsParryBypassUnlocked);
-            Assert.IsTrue(flow.IsRoom3Cleared);
-            flow.Reset();
-            Assert.AreEqual(0, flow.ParryRoomNonParryKills);
-            Assert.IsFalse(flow.IsRoom3Cleared);
-        }
-
-        /// <summary>Verifies Arbalest, Blade combo and Shotgun room wave progression and two-wave safety bypass.</summary>
-        [Test]
-        public void WeaponRoomsSupportTechniqueClearAndTwoWaveBypass()
-        {
-            var flow = new TutorialFlowState();
-            flow.EnterRoom(TutorialRoom.Arbalest);
-            Assert.IsFalse(flow.RecordArbalestWaveClear(false));
-            Assert.IsFalse(flow.IsArbalestRoomCleared);
-            Assert.IsTrue(flow.RecordArbalestWaveClear(false));
-            Assert.IsTrue(flow.IsArbalestRoomCleared);
-
-            flow.EnterRoom(TutorialRoom.Blade);
-            Assert.IsFalse(flow.IsBladeCombosDone);
-            flow.MarkStep(TutorialStep.BladeLunge);
-            Assert.IsFalse(flow.IsBladeCombosDone);
-            flow.MarkStep(TutorialStep.BladeMeteorSlam);
-            Assert.IsTrue(flow.IsBladeCombosDone);
-
-            flow.EnterRoom(TutorialRoom.Shotgun);
-            Assert.IsFalse(flow.RecordShotgunWaveClear(false));
-            Assert.IsFalse(flow.IsShotgunRoomCleared);
-            Assert.IsTrue(flow.RecordShotgunWaveClear(true));
-            Assert.IsTrue(flow.IsShotgunRoomCleared);
-
-            flow.Reset();
-            Assert.IsFalse(flow.IsArbalestRoomCleared);
-            Assert.IsFalse(flow.IsBladeCombosDone);
-            Assert.IsFalse(flow.IsShotgunRoomCleared);
+            Assert.IsFalse(flow.IsStepDone((TutorialStep)(-1)));
         }
 
         /// <summary>Checks routing priority and visible prompt changes during entry and exit.</summary>

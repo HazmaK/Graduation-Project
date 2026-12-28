@@ -90,16 +90,70 @@ namespace RetroFPS.Weapons
         public bool HasPendingAutoSwitch => _pendingAutoSwitch;
 
         public event Action<bool> OnWeaponHit;
+        /// <summary>Returns the actual source for hit listeners, including delayed projectiles.</summary>
+        public WeaponBase RegisteredWeapon(WeaponSlot slot) => _weaponMap.TryGetValue(slot, out var weapon) ? weapon : null;
         public event Action<WeaponSlot> OnWeaponSwitched;
 
         public WeaponSlot CurrentSlot => _activeWeapon != null ? _activeWeapon.Slot : WeaponSlot.RepeaterArbalest;
         public WeaponBase ActiveWeapon => _activeWeapon;
 
+        private int _unlockedSlotsMask = 0b111;
+        public bool IsSlotUnlocked(WeaponSlot slot) =>
+            (uint)slot < 3 && (_unlockedSlotsMask & (1 << (int)slot)) != 0;
+
+        public void UnlockAllSlots() => _unlockedSlotsMask = 0b111;
+
+        public void SetSlotUnlocked(WeaponSlot slot, bool unlocked)
+        {
+            if ((uint)slot >= 3 || IsSlotUnlocked(slot) == unlocked) return;
+            int bit = 1 << (int)slot;
+            if (unlocked)
+            {
+                _unlockedSlotsMask |= bit;
+                return;
+            }
+            _unlockedSlotsMask &= ~bit;
+            RestoreQuickBlade();
+            if (_activeWeapon == null || CurrentSlot != slot) return;
+            CancelPendingAutoSwitch();
+            _activeWeapon.OnUnequip();
+            _activeWeapon = null;
+            SetWeaponVisuals((WeaponSlot)(-1));
+            EquipFirstAvailable();
+        }
+
+        private void EquipFirstAvailable()
+        {
+            for (int i = 0; i < 3 && _activeWeapon == null; i++)
+                EquipWeapon((WeaponSlot)i);
+        }
+
+        private void Cycle(int direction)
+        {
+            for (int i = 1; i < 3; i++)
+            {
+                var slot = (WeaponSlot)(((int)CurrentSlot + i * direction + 6) % 3);
+                if (!IsSlotUnlocked(slot) || RegisteredWeapon(slot) == null) continue;
+                EquipWeapon(slot);
+                return;
+            }
+        }
+
+        // Room rewards must also work during a parry's temporary blade visual.
+        internal void EquipUnlockedReward(WeaponSlot slot)
+        {
+            SetSlotUnlocked(slot, true);
+            RestoreQuickBlade();
+            EquipWeapon(slot);
+        }
+
+        public event Action<WeaponSlot> OnPrimaryFired;
+
         private void Awake()
         {
             SetupReferences();
             InitializeWeapons();
-            EquipWeapon(WeaponSlot.RepeaterArbalest);
+            EquipFirstAvailable();
         }
 
         private void Start()
@@ -108,7 +162,7 @@ namespace RetroFPS.Weapons
             if (_activeWeapon == null)
             {
                 InitializeWeapons();
-                EquipWeapon(WeaponSlot.RepeaterArbalest);
+                EquipFirstAvailable();
             }
         }
 
@@ -278,7 +332,7 @@ namespace RetroFPS.Weapons
         public bool TryPlayQuickBlade()
         {
             if (!isActiveAndEnabled || Pause.GamePause.IsGameplayInputBlocked) return false;
-            if (!_weaponMap.TryGetValue(WeaponSlot.ExecutionerBlade, out WeaponBase weapon)
+            if (!IsSlotUnlocked(WeaponSlot.ExecutionerBlade) || !_weaponMap.TryGetValue(WeaponSlot.ExecutionerBlade, out WeaponBase weapon)
                 || !(weapon is ExecutionerBladeWeapon blade) || blade == null) return false;
 
             if (!_isQuickBladeActive)
@@ -342,17 +396,17 @@ namespace RetroFPS.Weapons
             if (Keyboard.current == null) return;
 
             // 1 Tuşu: Arbalest
-            if (Keyboard.current.digit1Key.wasPressedThisFrame && CurrentSlot != WeaponSlot.RepeaterArbalest)
+            if (Keyboard.current.digit1Key.wasPressedThisFrame && IsSlotUnlocked(WeaponSlot.RepeaterArbalest) && CurrentSlot != WeaponSlot.RepeaterArbalest)
             {
                 EquipWeapon(WeaponSlot.RepeaterArbalest);
             }
             // 2 Tuşu: İnfaz Kılıcı
-            else if (Keyboard.current.digit2Key.wasPressedThisFrame && CurrentSlot != WeaponSlot.ExecutionerBlade)
+            else if (Keyboard.current.digit2Key.wasPressedThisFrame && IsSlotUnlocked(WeaponSlot.ExecutionerBlade) && CurrentSlot != WeaponSlot.ExecutionerBlade)
             {
                 EquipWeapon(WeaponSlot.ExecutionerBlade);
             }
             // 3 Tuşu: Gotik Çift Namlulu Pompalı
-            else if (Keyboard.current.digit3Key.wasPressedThisFrame && CurrentSlot != WeaponSlot.GothicShotgun)
+            else if (Keyboard.current.digit3Key.wasPressedThisFrame && IsSlotUnlocked(WeaponSlot.GothicShotgun) && CurrentSlot != WeaponSlot.GothicShotgun)
             {
                 EquipWeapon(WeaponSlot.GothicShotgun);
             }
@@ -363,13 +417,11 @@ namespace RetroFPS.Weapons
                 float scroll = Mouse.current.scroll.ReadValue().y;
                 if (scroll > 0.5f)
                 {
-                    int next = ((int)CurrentSlot + 1) % 3;
-                    EquipWeapon((WeaponSlot)next);
+                    Cycle(1);
                 }
                 else if (scroll < -0.5f)
                 {
-                    int prev = ((int)CurrentSlot + 2) % 3;
-                    EquipWeapon((WeaponSlot)prev);
+                    Cycle(-1);
                 }
             }
         }
@@ -377,7 +429,7 @@ namespace RetroFPS.Weapons
         /// <summary>Equips a registered weapon; switch attempts during a quick blade strike are ignored.</summary>
         public void EquipWeapon(WeaponSlot slot)
         {
-            if (_isQuickBladeActive) return;
+            if (!IsSlotUnlocked(slot) || _isQuickBladeActive) return;
             if (!_weaponMap.TryGetValue(slot, out WeaponBase newWeapon) || newWeapon == null)
             {
                 return;
@@ -441,10 +493,9 @@ namespace RetroFPS.Weapons
                 }
             }
 
-            // Aktif silah yoksa Arbalest'e zorla bağla
             if (_activeWeapon == null)
             {
-                EquipWeapon(WeaponSlot.RepeaterArbalest);
+                EquipFirstAvailable();
                 if (_activeWeapon == null) return;
             }
 
@@ -480,6 +531,7 @@ namespace RetroFPS.Weapons
             {
                 bool hadPrimaryAmmo = _activeWeapon.HasPrimaryAmmo;
                 _activeWeapon.FirePrimary();
+                OnPrimaryFired?.Invoke(CurrentSlot);
                 EvaluatePostFireAutoSwitch(hadPrimaryAmmo);
             }
 
@@ -520,7 +572,7 @@ namespace RetroFPS.Weapons
             for (int i = 0; i < _tickWeapons.Count; i++)
             {
                 WeaponBase candidate = _tickWeapons[i];
-                if (candidate == null || candidate == _activeWeapon) continue;
+                if (candidate == null || candidate == _activeWeapon || !IsSlotUnlocked(candidate.Slot)) continue;
                 if (candidate.RequiredAmmoType != AmmoType.None && candidate.HasPrimaryAmmo)
                 {
                     targetSlot = candidate.Slot;
@@ -531,7 +583,7 @@ namespace RetroFPS.Weapons
             for (int i = 0; i < _tickWeapons.Count; i++)
             {
                 WeaponBase candidate = _tickWeapons[i];
-                if (candidate == null || candidate == _activeWeapon) continue;
+                if (candidate == null || candidate == _activeWeapon || !IsSlotUnlocked(candidate.Slot)) continue;
                 if (candidate.RequiredAmmoType == AmmoType.None && candidate.HasPrimaryAmmo)
                 {
                     targetSlot = candidate.Slot;

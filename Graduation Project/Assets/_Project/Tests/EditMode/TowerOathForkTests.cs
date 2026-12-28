@@ -133,13 +133,23 @@ namespace RetroFPS.Run.Tower.Tests
                 var right = _fork.Right;
                 Assert.IsTrue(pairs.Add((1 << (int)left.Kind) | (1 << (int)right.Kind)));
                 Assert.AreNotEqual(left.BonusSoulShards, right.BonusSoulShards);
+                Assert.IsTrue(left.IsPlayerPact || right.IsPlayerPact);
                 foreach (var spec in new[] { left, right })
                 {
+                    if (spec.IsPlayerPact)
+                    {
+                        Assert.AreEqual(1f, spec.HealthMultiplier);
+                        Assert.AreEqual(1f, spec.DamageMultiplier);
+                        Assert.AreEqual(1f, spec.SpeedMultiplier);
+                        continue;
+                    }
                     Assert.Less(Mathf.Min(spec.SpeedMultiplier, spec.HealthMultiplier, spec.DamageMultiplier), 1f);
                     Assert.Greater(Mathf.Max(spec.SpeedMultiplier, spec.HealthMultiplier, spec.DamageMultiplier), 1f);
                     Assert.AreEqual(1f, spec.SpeedMultiplier * spec.HealthMultiplier * spec.DamageMultiplier, .05f);
                 }
                 _fork.SetPair(rotation, 1);
+                Assert.AreNotEqual(left.Kind, _fork.Right.Kind);
+                Assert.AreNotEqual(right.Kind, _fork.Left.Kind);
                 Assert.AreNotEqual(left.Kind, _fork.Left.Kind);
                 Assert.AreNotEqual(right.Kind, _fork.Right.Kind);
                 var run = new RunState(342, rotation);

@@ -1,7 +1,9 @@
 using System;
+using System.IO;
 using RetroFPS.Combat;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace RetroFPS.Editor
@@ -11,8 +13,12 @@ namespace RetroFPS.Editor
     {
         private const string PrefabPath = "Assets/_Project/Prefabs/Enemies/Enemy_FlyingEye_Watcher.prefab";
         private const string MaterialDirectory = "Assets/_Project/Art/Materials/Enemies/FlyingEye";
+        private const string VfxTextureDirectory = "Assets/_Project/Art/Textures/VFX/Bat";
         private const string BatModelPath = "Assets/_Project/Art/Models/Enemies/Bat/bat_model_maya.fbx";
         private const string TexturePrefix = "Assets/_Project/Art/Textures/Enemies/Bat/bat_model_maya_standardSurface1_";
+        private const string PixelOrbShaderName = "RetroFPS/PixelOrbBillboard";
+        private const string PixelLineShaderName = "RetroFPS/PixelTelegraphLine";
+
         private static readonly string[] ArtNames =
         {
             "Body_Sclera", "Eye_Iris", "Pupil_Visual", "Pupil_Head", "Horn_Top", "Horn_L", "Horn_R",
@@ -22,7 +28,7 @@ namespace RetroFPS.Editor
         [MenuItem("RetroFPS/Build Bat Enemy")]
         private static void BuildBat() => BuildAll();
 
-        /// <summary>Builds the art, hitbox, sockets and telegraph hierarchy in the existing prefab.</summary>
+        /// <summary>Builds the art, hitbox, sockets and pixel telegraph hierarchy in the existing prefab.</summary>
         [MenuItem("RetroFPS/Build Flying Eye")]
         public static void BuildAll()
         {
@@ -41,7 +47,7 @@ namespace RetroFPS.Editor
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
-            Debug.Log("[FlyingEyeBuilder] Updated bat art, head hitbox, sockets, view and heavy telegraph in place.");
+            Debug.Log("[FlyingEyeBuilder] Updated bat art, head hitbox, sockets, view and pixel gothic telegraph in place.");
         }
 
         /// <summary>Applies the same migration to an Eye constructed by editor setup tools.</summary>
@@ -52,10 +58,35 @@ namespace RetroFPS.Editor
             GameObject batFbx = AssetDatabase.LoadAssetAtPath<GameObject>(BatModelPath);
             if (batFbx == null) throw new InvalidOperationException("Missing bat model at " + BatModelPath);
             Material batMaterial = EnsureBatMaterial();
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) throw new InvalidOperationException("Flying Eye requires the URP Unlit shader.");
-            Material orbMaterial = MaterialAsset("Mat_Eye_ChargeOrb", shader);
-            Material lineMaterial = MaterialAsset("Mat_Eye_AimLine", shader);
+
+            Shader orbShader = Shader.Find(PixelOrbShaderName) ?? Shader.Find("Universal Render Pipeline/Unlit");
+            if (orbShader == null) throw new InvalidOperationException("Flying Eye requires " + PixelOrbShaderName + " or URP Unlit.");
+            Shader lineShader = Shader.Find(PixelLineShaderName) ?? Shader.Find("Universal Render Pipeline/Unlit");
+            if (lineShader == null) throw new InvalidOperationException("Flying Eye requires " + PixelLineShaderName + " or URP Unlit.");
+            Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                                 ?? Shader.Find("Universal Render Pipeline/Unlit");
+
+            Texture2D lightOrbTex = EnsurePixelPng("Tex_Bat_LightOrb_Pixel",
+                PixelBatAttackTextures.LightFrameSize * PixelBatAttackTextures.LightFrameCount,
+                PixelBatAttackTextures.LightFrameSize,
+                PixelBatAttackTextures.BuildLightOrbSheetPixels(), TextureWrapMode.Clamp);
+            Texture2D heavyOrbTex = EnsurePixelPng("Tex_Bat_HeavyOrb_Pixel",
+                PixelBatAttackTextures.HeavyFrameSize * PixelBatAttackTextures.HeavyFrameCount,
+                PixelBatAttackTextures.HeavyFrameSize,
+                PixelBatAttackTextures.BuildHeavyOrbSheetPixels(), TextureWrapMode.Clamp);
+            EnsurePixelPng("Tex_Bat_RuneRing_Pixel",
+                PixelBatAttackTextures.RuneRingSize, PixelBatAttackTextures.RuneRingSize,
+                PixelBatAttackTextures.BuildOccultRuneRingPixels(), TextureWrapMode.Clamp);
+            Texture2D aimLineTex = EnsurePixelPng("Tex_Bat_AimLine_Pixel", 32, 8,
+                PixelBatAttackTextures.BuildAimLinePixels(), TextureWrapMode.Repeat);
+            EnsurePixelPng("Tex_Bat_Trail_Pixel", 32, 8,
+                PixelBatAttackTextures.BuildPixelTrailPixels(), TextureWrapMode.Clamp);
+            Texture2D emberTex = EnsurePixelPng("Tex_Bat_Ember_Pixel", 32, 8,
+                PixelBloodTextureGenerator.BuildEmberAtlasPixels(), TextureWrapMode.Clamp);
+
+            Material orbMaterial = ConfigurePixelOrbMaterial("Mat_Eye_ChargeOrb", orbShader, heavyOrbTex != null ? heavyOrbTex : lightOrbTex);
+            Material lineMaterial = ConfigurePixelLineMaterial("Mat_Eye_AimLine", lineShader, aimLineTex);
+            Material emberMaterial = ConfigureEmberParticleMaterial("Mat_Eye_ChargeEmbers", particleShader, emberTex);
 
             Transform visual = Child(root.transform, "Visual");
             Transform hitboxes = Child(root.transform, "Hitboxes");
@@ -150,21 +181,14 @@ namespace RetroFPS.Editor
             Transform death = Child(sockets, "Socket_DeathFx");
             Pose(death, Vector3.zero);
 
-            Transform orb = telegraph.Find("ChargeOrb");
-            if (orb == null)
-            {
-                GameObject orbObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                orbObject.name = "ChargeOrb";
-                orb = orbObject.transform;
-                orb.SetParent(telegraph, false);
-            }
-            foreach (Collider collider in orb.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
-            orb.localPosition = chargeSocket.localPosition;
-            orb.localRotation = Quaternion.identity;
-            orb.localScale = Vector3.zero;
+            Mesh quadMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            Transform orb = ConfigureBillboardQuad(telegraph, "ChargeOrb", quadMesh, orbMaterial, chargeSocket.localPosition);
             Renderer orbRenderer = orb.GetComponent<Renderer>();
-            orbRenderer.sharedMaterial = orbMaterial;
-            orb.gameObject.SetActive(false);
+
+            Transform ring = ConfigureBillboardQuad(telegraph, "ChargeRing", quadMesh, orbMaterial, chargeSocket.localPosition);
+            Renderer ringRenderer = ring.GetComponent<Renderer>();
+
+            ParticleSystem chargeEmbers = ConfigureChargeParticles(telegraph, "ChargeEmbers", emberMaterial, chargeSocket.localPosition);
 
             Transform lineTransform = Child(telegraph, "AimLine");
             LineRenderer line = Ensure<LineRenderer>(lineTransform.gameObject);
@@ -176,6 +200,9 @@ namespace RetroFPS.Editor
             line.endWidth = 0.04f;
             line.startColor = Color.white;
             line.endColor = Color.white;
+            line.textureMode = LineTextureMode.Tile;
+            line.shadowCastingMode = ShadowCastingMode.Off;
+            line.receiveShadows = false;
             line.SetPosition(0, Vector3.zero);
             line.SetPosition(1, Vector3.zero);
             line.enabled = false;
@@ -191,12 +218,201 @@ namespace RetroFPS.Editor
             Reference(data, "deathFxSocket", death);
             Reference(data, "chargeOrb", orb);
             Reference(data, "chargeOrbRenderer", orbRenderer);
+            Reference(data, "chargeRing", ring);
+            Reference(data, "chargeRingRenderer", ringRenderer);
+            Reference(data, "chargeParticles", chargeEmbers);
             Reference(data, "aimLine", line);
+            data.FindProperty("lightColor").colorValue = PixelBatAttackTextures.LightMidColor;
+            data.FindProperty("heavyColor").colorValue = PixelBatAttackTextures.HeavyMidColor;
+            data.FindProperty("lockedColor").colorValue = PixelBatAttackTextures.LockedCoreColor;
             data.ApplyModifiedPropertiesWithoutUndo();
+
             SerializedObject aiData = new SerializedObject(ai);
             Reference(aiData, "view", view);
             Reference(aiData, "firePoint", fire);
+            aiData.FindProperty("lightColor").colorValue = PixelBatAttackTextures.LightMidColor;
+            aiData.FindProperty("heavyColor").colorValue = PixelBatAttackTextures.HeavyMidColor;
             aiData.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Transform ConfigureBillboardQuad(Transform parent, string childName, Mesh quadMesh,
+            Material material, Vector3 localPosition)
+        {
+            Transform node = parent.Find(childName);
+            if (node == null)
+            {
+                var go = new GameObject(childName);
+                go.layer = parent.gameObject.layer;
+                node = go.transform;
+                node.SetParent(parent, false);
+            }
+            foreach (Collider collider in node.GetComponentsInChildren<Collider>(true))
+                Object.DestroyImmediate(collider);
+
+            MeshFilter mf = Ensure<MeshFilter>(node.gameObject);
+            if (quadMesh != null) mf.sharedMesh = quadMesh;
+            MeshRenderer mr = Ensure<MeshRenderer>(node.gameObject);
+            mr.sharedMaterial = material;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            mr.lightProbeUsage = LightProbeUsage.Off;
+            mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+
+            node.localPosition = localPosition;
+            node.localRotation = Quaternion.identity;
+            node.localScale = Vector3.zero;
+            node.gameObject.SetActive(false);
+            return node;
+        }
+
+        private static ParticleSystem ConfigureChargeParticles(Transform parent, string childName,
+            Material emberMaterial, Vector3 localPosition)
+        {
+            Transform node = Child(parent, childName);
+            node.localPosition = localPosition;
+            node.localRotation = Quaternion.identity;
+            node.localScale = Vector3.one;
+
+            ParticleSystem ps = Ensure<ParticleSystem>(node.gameObject);
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.duration = 1f;
+            main.startLifetime = 0.22f;
+            main.startSpeed = 0f;
+            main.startSize = 0.1f;
+            main.gravityModifier = 0f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 96;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = 4;
+            sheet.numTilesY = 1;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.frameOverTime = 0f;
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
+
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 1f), new Keyframe(0.75f, 0.75f), new Keyframe(1f, 0.1f)));
+
+            var renderer = node.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = emberMaterial;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return ps;
+        }
+
+        private static Texture2D EnsurePixelPng(string assetName, int width, int height,
+            Color32[] pixels, TextureWrapMode wrap)
+        {
+            EnsureFolder(VfxTextureDirectory);
+            string assetPath = VfxTextureDirectory + "/" + assetName + ".png";
+            string fullPath = Path.Combine(Directory.GetCurrentDirectory(), assetPath);
+
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            byte[] png = tex.EncodeToPNG();
+            Object.DestroyImmediate(tex);
+
+            bool writeFile = !File.Exists(fullPath);
+            if (!writeFile)
+            {
+                byte[] existing = File.ReadAllBytes(fullPath);
+                if (existing.Length != png.Length) writeFile = true;
+                else
+                {
+                    for (int i = 0; i < png.Length; i++)
+                    {
+                        if (existing[i] != png[i]) { writeFile = true; break; }
+                    }
+                }
+            }
+
+            if (writeFile)
+            {
+                File.WriteAllBytes(fullPath, png);
+                AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            }
+
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                bool dirty = false;
+                if (importer.textureType != TextureImporterType.Default) { importer.textureType = TextureImporterType.Default; dirty = true; }
+                if (!importer.sRGBTexture) { importer.sRGBTexture = true; dirty = true; }
+                if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = true; dirty = true; }
+                if (importer.mipmapEnabled) { importer.mipmapEnabled = false; dirty = true; }
+                if (importer.filterMode != FilterMode.Point) { importer.filterMode = FilterMode.Point; dirty = true; }
+                if (importer.wrapMode != wrap) { importer.wrapMode = wrap; dirty = true; }
+                if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; dirty = true; }
+                if (importer.npotScale != TextureImporterNPOTScale.None) { importer.npotScale = TextureImporterNPOTScale.None; dirty = true; }
+                if (dirty) importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+        }
+
+        private static Material ConfigurePixelOrbMaterial(string name, Shader shader, Texture2D mainTex)
+        {
+            Material mat = MaterialAsset(name, shader);
+            bool dirty = false;
+            if (mat.HasProperty("_MainTex")) dirty |= SetTex(mat, "_MainTex", mainTex);
+            if (mat.HasProperty("_BaseColor")) dirty |= SetCol(mat, "_BaseColor", PixelBatAttackTextures.HeavyMidColor);
+            if (mat.HasProperty("_CoreColor")) dirty |= SetCol(mat, "_CoreColor", PixelBatAttackTextures.HeavyCoreColor);
+            if (mat.HasProperty("_MidColor")) dirty |= SetCol(mat, "_MidColor", PixelBatAttackTextures.HeavyMidColor);
+            if (mat.HasProperty("_EdgeColor")) dirty |= SetCol(mat, "_EdgeColor", PixelBatAttackTextures.HeavyEdgeColor);
+            if (mat.HasProperty("_UsePalette")) dirty |= SetFlt(mat, "_UsePalette", 1f);
+            if (mat.HasProperty("_GlowIntensity")) dirty |= SetFlt(mat, "_GlowIntensity", 2.2f);
+            if (mat.HasProperty("_FrameCount")) dirty |= SetFlt(mat, "_FrameCount", PixelBatAttackTextures.HeavyFrameCount);
+            if (mat.HasProperty("_FrameRate")) dirty |= SetFlt(mat, "_FrameRate", 12f);
+            if (dirty)
+            {
+                EditorUtility.SetDirty(mat);
+                AssetDatabase.SaveAssetIfDirty(mat);
+            }
+            return mat;
+        }
+
+        private static Material ConfigurePixelLineMaterial(string name, Shader shader, Texture2D lineTex)
+        {
+            Material mat = MaterialAsset(name, shader);
+            bool dirty = false;
+            if (mat.HasProperty("_MainTex")) dirty |= SetTex(mat, "_MainTex", lineTex);
+            if (mat.HasProperty("_BaseColor")) dirty |= SetCol(mat, "_BaseColor", PixelBatAttackTextures.HeavyMidColor);
+            if (mat.HasProperty("_CoreColor")) dirty |= SetCol(mat, "_CoreColor", PixelBatAttackTextures.HeavyCoreColor);
+            if (mat.HasProperty("_ScrollSpeed")) dirty |= SetFlt(mat, "_ScrollSpeed", 3.5f);
+            if (mat.HasProperty("_TileDensity")) dirty |= SetFlt(mat, "_TileDensity", 1.4f);
+            if (mat.HasProperty("_GlowIntensity")) dirty |= SetFlt(mat, "_GlowIntensity", 2.0f);
+            if (dirty)
+            {
+                EditorUtility.SetDirty(mat);
+                AssetDatabase.SaveAssetIfDirty(mat);
+            }
+            return mat;
+        }
+
+        private static Material ConfigureEmberParticleMaterial(string name, Shader shader, Texture2D emberTex)
+        {
+            Material mat = MaterialAsset(name, shader);
+            PixelBloodTextureGenerator.ApplyPixelBlendedMaterial(mat, emberTex, 0f,
+                (int)RenderQueue.Transparent + 19);
+            if (mat.HasProperty("_ColorMode")) mat.SetFloat("_ColorMode", 0f);
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssetIfDirty(mat);
+            return mat;
         }
 
         private static void RecordOverrides(Object target)
@@ -357,7 +573,7 @@ namespace RetroFPS.Editor
             }
             EnsureFolder(MaterialDirectory);
             material = new Material(shader) { name = name };
-            material.SetColor("_BaseColor", Color.white);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
             AssetDatabase.CreateAsset(material, path);
             return material;
         }

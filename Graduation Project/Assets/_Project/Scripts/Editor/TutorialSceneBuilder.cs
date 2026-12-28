@@ -1,4 +1,6 @@
 using System;
+using RetroFPS.Run.Cards;
+using RetroFPS.Run.Tower;
 using System.Collections.Generic;
 using RetroFPS.Combat;
 using RetroFPS.Combat.Navigation;
@@ -14,7 +16,7 @@ using static RetroFPS.Editor.TowerPrefabBuilder;
 
 namespace RetroFPS.Editor
 {
-    /// <summary>Builds the 6-room gothic Proving Grounds Tutorial scene and registers it in Build Settings.</summary>
+    /// <summary>Builds the four-section gothic Proving Grounds Tutorial scene and registers it in Build Settings.</summary>
     public static class TutorialSceneBuilder
     {
         private const string ScenePath = "Assets/Scenes/Tutorial.unity";
@@ -42,7 +44,8 @@ namespace RetroFPS.Editor
                 throw new InvalidOperationException("TutorialSceneBuilder must run outside Play Mode.");
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            ApplyAtmosphere();
+            TowerSceneBuilder.ApplyAtmosphere();
+            TowerDirector.ApplyFloorAtmosphere(TowerFloorEscalation.GetProfile(0));
 
             TowerMaterials mats = LoadMaterials();
             GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
@@ -72,45 +75,152 @@ namespace RetroFPS.Editor
                 throw new InvalidOperationException("Failed to instantiate Player prefab.");
             player.transform.SetPositionAndRotation(new Vector3(0f, 4.1f, 2.5f), Quaternion.identity);
 
-            if (combatSystemsPrefab != null)
-                PrefabUtility.InstantiatePrefab(combatSystemsPrefab, scene);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(player.transform);
+            if (combatSystemsPrefab == null) throw new InvalidOperationException(CombatSystemsPrefabPath);
+            PrefabUtility.InstantiatePrefab(combatSystemsPrefab, scene);
 
-            Transform spawnPoint = CreateAnchor(levelRoot.transform, "PlayerSpawn", new Vector3(0f, 4.1f, 2.5f));
+            var catalog = AssetDatabase.LoadAssetAtPath<CardCatalog>("Assets/_Project/Data/Araf/Cards/CardCatalog_Default.asset");
+            if (catalog == null) throw new InvalidOperationException("Missing tutorial card catalog.");
+            var root = geometryRoot.transform;
+            var south = new WallOpening('S', 0f);
+            var north = new WallOpening('N', 0f);
+            Transform Hall(string name, float width, float from, float to, bool split, params WallOpening[] doors)
+            {
+                float depth = to - from;
+                Transform hall = CreateAnchor(root, name, new Vector3(0, 4, (from + to) / 2));
+                BuildShell(hall, width, (name == "BladeChamber" ? 15 : 11) + SlabThickness, depth, mats, doors);
+                if (split) UnityEngine.Object.DestroyImmediate(hall.Find("Floor").gameObject);
+                for (float z = 5 - depth / 2; z < depth / 2 - 2; z += 10)
+                {
+                    foreach (int side in new[] { -1, 1 })
+                        AddTorch(hall, new Vector3(side * (width / 2 - 0.65f), 3, z), -90 * side, TorchStyle.Normal, mats);
+                    if (name != "BladeChamber" && (name != "ShotgunHook" || Mathf.Abs(z) > 7))
+                        AddChandelier(hall, new Vector3(0, 8.6f, z), 11, 1, 24, 60, TorchStyle.Normal, mats);
+                }
+                Arch(hall, width / 2 - 1.2f, 9.5f, depth / 2 - 3, mats);
+                return hall;
+            }
 
-            // ── Room 1: Movement & Will (Z = 0..34, Y = 4; chasm pit at Y = 1) ──
-            BuildRoom1Movement(geometryRoot.transform, triggersRoot, director, mats);
+            GameObject Block(string name, float x, float y, float z, float w, float h, float d, Material material) =>
+                Cube(root, name, new Vector3(x,y,z), new Vector3(w,h,d), material, true, 4);
+            void Deck(string name, float width, float from, float to, float y = 4) =>
+                Block(name, 0, y - 0.25f, (from + to) / 2, width, 0.5f, to - from, mats.Floor);
+            void Station(TutorialRoom room, TutorialStep step, float z, bool credit = false) =>
+                CreateStationTrigger(triggersRoot, "Station_" + step, new Vector3(0, 9, z), new Vector3(22, 11, 3),
+                    director, room, null, null, credit, step, false);
 
-            // ── Room 2: Arbalest Gallery (Z = 34..64, Y = 8) ──
-            BuildRoom2Arbalest(geometryRoot.transform, triggersRoot, director, mats,
-                out GameObject room2ExitGate, out Transform[] arbalestSpawns);
+            var entrance = Hall("Entrance", 8, 0, 32, true, north);
+            Deck("Entry", 8, 0, 23);
+            Deck("Landing", 8, 24.5f, 32);
+            Block("JumpRecovery", 0, 3.58f, 23.75f, 8, 0.3f, 1.6f, mats.Floor)
+                .transform.localRotation = Quaternion.Euler(-20, 0, 0);
+            foreach (int side in new[] { -1, 1 })
+            {
+                AddTorch(entrance, new Vector3(side * 3, 2.2f, -5.8f), 180, TorchStyle.Normal, mats);
+                AddTorch(entrance, new Vector3(side * 3, 1.9f, 6), 180, TorchStyle.Normal, mats);
+            }
+            Block("LowArch", 0, 9.95f, 11, 8, 9, 1.2f, mats.Wall);
+            Block("ArchTrim", 0, 5.65f, 11, 8, 0.4f, 1.3f, mats.Trim);
+            Block("Takeoff", 0, 4.1f, 21, 8, 0.2f, 3, mats.Trim);
+            Block("Vault", 0, 4.525f, 22.75f, 8, 1.05f, 0.5f, mats.Pillar);
+            Station(TutorialRoom.EntranceAndBlade, TutorialStep.Slide, 15, true);
+            Station(TutorialRoom.EntranceAndBlade, TutorialStep.Jump, 27, true);
 
-            // ── Room 3: Executioner Blade Arena & Ember Seal (Z = 64..98, Y = 8) ──
-            BladeSecretWall sealWall = BuildRoom3Blade(geometryRoot.transform, triggersRoot, director, mats,
-                out Transform[] bladeLungeSpawns, out Transform[] bladeSlamSpawns);
+            var blade = Hall("BladeChamber", 18, 32, 64, true, south, north);
+            Deck("BladeApproach", 18, 32, 45);
+            Deck("SlamPit", 18, 49, 55, 2.5f);
+            Deck("BladeExit", 18, 59, 64);
+            AddJumpPad(blade, "OverlookPad", new Vector3(0, 0, -4), 0, new Vector3(0, 17, 5), mats);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Block("BladeRamp", 0, 3.11f, 52 + side * 5, 18, 0.3f, 4.28f, mats.Plat)
+                    .transform.localRotation = Quaternion.Euler(-side * Mathf.Atan2(1.5f, 4) * Mathf.Rad2Deg, 0, 0);
+                Block("PitWall", side * 8.8f, 3.25f, 52, 0.4f, 1.5f, 14, mats.Wall);
+                Block("Overlook", side * 6, 4.85f, 45, 4, 0.4f, 4, mats.Plat);
+                Block("OverlookRamp", side * 6, 4.38f, 41, 4, 0.3f, 4.14f, mats.Plat)
+                    .transform.localRotation = Quaternion.Euler(-14.7f, 0, 0);
+                BuildPillar(blade, "Pillar", side * 6, 12, 15, 1.2f, mats.Pillar, true);
+                AddTorch(blade, new Vector3(side * 4.3f, 2, -1), 180, TorchStyle.Normal, mats);
+            }
+            Station(TutorialRoom.EntranceAndBlade, TutorialStep.BladeLunge, 37);
 
-            // ── Room 4: Shotgun & Meat Hook Bridge (Z = 98..130, Y = 8; sunken pit at Y = 5) ──
-            BuildRoom4Shotgun(geometryRoot.transform, triggersRoot, director, mats,
-                out GameObject room4ExitGate, out Transform shotgunGhoulSpawn, out Transform shotgunEyeSpawn);
+            var gallery = Hall("Arbalest", 16, 64, 98, false, south, north);
+            foreach (int side in new[] { -1, 1 })
+                foreach (int z in new[] { -7, 0, 7 })
+                    BuildPillar(gallery, "GalleryPillar", side * 5, z, 11, 1.2f, mats.Pillar, true);
+            foreach (int side in new[] { -1, 1 })
+                Block("GalleryCover", side * 3.7f, 4.55f, 77, 2.4f, 1.1f, 1, mats.Trim);
+            Station(TutorialRoom.Arbalest, TutorialStep.ArbalestPrimary, 69);
 
-            // ── Room 5: Counter-Verdict Parry & Health Orbs (Z = 130..156, Y = 8) ──
-            BuildRoom5Parry(geometryRoot.transform, triggersRoot, director, mats,
-                out GameObject room5EntryGate, out GameObject room5ExitGate, out Transform parrySpawn);
+            var bridge = Hall("ShotgunHook", 18, 98, 134, true, south, north);
+            Deck("NearDeck", 18, 98, 110);
+            Deck("FarDeck", 18, 122, 134);
+            Deck("HookPit", 18, 110, 122, 1);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Block("PitWall", side * 8.8f, 2.5f, 116, 0.4f, 3, 12, mats.Wall);
+                Block("PitLip", 0, 2.5f, 116 + side * 6.25f, 18, 3, 0.5f, mats.Wall);
+            }
+            Block("ReturnRamp", -6.5f, 2.35f, 114, 3, 0.3f, Mathf.Sqrt(73), mats.Plat)
+                .transform.localRotation = Quaternion.Euler(Mathf.Atan2(3, 8) * Mathf.Rad2Deg, 0, 0);
+            AddHookAnchor(bridge, "ChasmAnchor", new Vector3(0, 7, 2), 11, mats);
+            Station(TutorialRoom.ShotgunHook, TutorialStep.ShotgunHook, 103);
 
-            // ── Room 6: Free Practice Sanctum & Tower Portal (Z = 156..184, Y = 8) ──
-            BuildRoom6Sanctum(geometryRoot.transform, triggersRoot, director, mats);
+            var arena = Hall("ArenaAndCards", 22, 134, 172, false, south);
+            // Two metres of entry vestibule lead into the 36 m fighting floor.
+            Arch(arena, 9.5f, 9.5f, -17, mats);
+            foreach (int side in new[] { -1, 1 })
+            {
+                foreach (int z in new[] { -8, 8 })
+                    BuildPillar(arena, "ArenaPillar", side * 6, z, 11, 1.4f, mats.Pillar, true);
+                Block("Gallery", side * 9, 6.7f, 153, 3, 0.6f, 12, mats.Plat);
+                AddJumpPad(arena, "GalleryPad", new Vector3(side * 8, 0, -10), 0, new Vector3(0, 15, 7), mats);
+            }
+            AddHookAnchor(arena, "ArenaAnchor", new Vector3(0, 6.5f, 1), 11, mats);
+            CreatePermanentAmmo(arena, new Vector3(-3, 0.5f, -9), AmmoType.Bolts, 12, mats.Plat);
+            CreatePermanentAmmo(arena, new Vector3(3, 0.5f, -9), AmmoType.Shells, 8, mats.Plat);
+            Arch(arena, 5, 8, -11, mats);
+            foreach (int side in new[] { -1, 1 })
+                AddTorch(arena, new Vector3(side * 4.4f, 2.7f, -11.6f), 180, TorchStyle.BossCorridor, mats);
+            Station(TutorialRoom.ArenaAndCards, TutorialStep.Parry, 139);
+            GameObject portal = BuildPortal(arena, director, mats);
+            GameObject Gate(string name, float z) =>
+                Block(name, 0, 4 + DoorHeight / 2, z, DoorWidth, DoorHeight, 0.5f, mats.Iron);
+            var gates = new[] { Gate("Room1_ExitGate", 64), Gate("Room2_ExitGate", 98), Gate("Room3_ExitGate", 134) };
 
-            // ── Wire TutorialDirector ──
-            PlayerMovement movement = FindPlayerComponent<PlayerMovement>(player);
-            PlayerHealth health = FindPlayerComponent<PlayerHealth>(player);
-            PlayerParryController parry = FindPlayerComponent<PlayerParryController>(player);
-            WeaponController weapons = FindPlayerComponent<WeaponController>(player);
-            PlayerAmmoInventory ammo = FindPlayerComponent<PlayerAmmoInventory>(player);
-            PlayerEnergy energy = FindPlayerComponent<PlayerEnergy>(player);
-
-            director.Configure(movement, health, parry, weapons, ammo, energy,
-                spawnPoint, sealWall, room5EntryGate, room5ExitGate, parrySpawn, watcherPrefab);
-            director.ConfigureWeaponRooms(ghoulPrefab, room2ExitGate, arbalestSpawns,
-                bladeLungeSpawns, bladeSlamSpawns, room4ExitGate, shotgunGhoulSpawn, shotgunEyeSpawn);
+            Transform enemies = Child(levelRoot.transform, "Encounters");
+            GameObject Actor(float x, float z, bool eye = false, float height = 4.1f)
+            {
+                var actor = (GameObject)PrefabUtility.InstantiatePrefab(eye ? watcherPrefab : ghoulPrefab, enemies);
+                actor.SetActive(false);
+                actor.transform.SetPositionAndRotation(new Vector3(x, eye ? 7.5f : height, z), Quaternion.Euler(0, 180, 0));
+                PrefabUtility.RecordPrefabInstancePropertyModifications(actor);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(actor.transform);
+                return actor;
+            }
+            TutorialDirector.Wave Cluster() => new TutorialDirector.Wave(Actor(-1.5f, 89), Actor(0, 90), Actor(1.5f, 89));
+            TutorialDirector.Wave Duel()
+            {
+                var watcher = Actor(0, 151, true);
+                var drops = watcher.GetComponent<EnemyHealthDropper>();
+                drops.GuaranteePair();
+                PrefabUtility.RecordPrefabInstancePropertyModifications(drops);
+                return new TutorialDirector.Wave(watcher);
+            }
+            var encounters = new[]
+            {
+                new TutorialDirector.Wave(Actor(0, 42)),
+                new TutorialDirector.Wave(Actor(-1.5f, 52, false, 2.6f), Actor(0, 53, false, 2.6f), Actor(1.5f, 52, false, 2.6f)),
+                new TutorialDirector.Wave(Actor(-2, 85), Actor(2, 86)),
+                Cluster(), Cluster(),
+                new TutorialDirector.Wave(Actor(0, 127), Actor(3, 124, true)),
+                new TutorialDirector.Wave(Actor(-3, 153), Actor(3, 153), Actor(0, 161), Actor(4, 163, true)),
+                new TutorialDirector.Wave(Actor(-4, 162), Actor(4, 162), Actor(0, 148), Actor(-4, 150, true), Actor(4, 157, true)),
+                Duel(), Duel()
+            };
+            director.Configure(FindPlayerComponent<PlayerMovement>(player), FindPlayerComponent<PlayerHealth>(player),
+                FindPlayerComponent<WeaponController>(player), FindPlayerComponent<PlayerAmmoInventory>(player),
+                gates, portal, catalog, encounters);
 
             EditorUtility.SetDirty(navBaker);
             EditorUtility.SetDirty(director);
@@ -121,372 +231,13 @@ namespace RetroFPS.Editor
 
             AddToBuildSettings();
             AssetDatabase.SaveAssets();
-            Debug.Log("[TutorialSceneBuilder] 6-room Tutorial scene built: " + ScenePath);
+            Debug.Log("[TutorialSceneBuilder] four-section Tutorial scene built: " + ScenePath);
         }
 
-        private static void BuildRoom1Movement(Transform geometryRoot, Transform triggersRoot,
-            TutorialDirector director, in TowerMaterials mats)
+        private static GameObject BuildPortal(Transform visual, TutorialDirector director, TowerMaterials mats)
         {
-            const float w = 14f, h = 10f, d = 34f;
-            Transform room = Child(geometryRoot, "Room1_Movement");
-            room.localPosition = new Vector3(0f, 4f, 17f);
-            Transform visual = Child(room, "Visual");
-
-            // Outer shell (custom split floor for chasm at Z = 16..23 -> localZ = -1..6)
-            Cube(visual, "Ceiling", new Vector3(0f, h - SlabThickness * 0.5f, 0f), new Vector3(w, SlabThickness, d), mats.Ceil, true, 4f);
-            Cube(visual, "Wall_S", new Vector3(0f, (h - SlabThickness) * 0.5f, -d * 0.5f + WallThickness * 0.5f),
-                new Vector3(w, h - SlabThickness, WallThickness), mats.Wall, true, 4f);
-            Cube(visual, "Wall_W", new Vector3(-w * 0.5f + WallThickness * 0.5f, (h - SlabThickness) * 0.5f, 0f),
-                new Vector3(WallThickness, h - SlabThickness, d), mats.Wall, true, 4f);
-            Cube(visual, "Wall_E", new Vector3(w * 0.5f - WallThickness * 0.5f, (h - SlabThickness) * 0.5f, 0f),
-                new Vector3(WallThickness, h - SlabThickness, d), mats.Wall, true, 4f);
-
-            // North wall with +4m exit opening into Room 2
-            float wallZ = d * 0.5f - WallThickness * 0.5f;
-            float sideW = (w - DoorWidth) * 0.5f;
-            Cube(visual, "Wall_N_L", new Vector3(-(DoorWidth * 0.5f + sideW * 0.5f), (h - SlabThickness) * 0.5f, wallZ),
-                new Vector3(sideW, h - SlabThickness, WallThickness), mats.Wall, true, 4f);
-            Cube(visual, "Wall_N_R", new Vector3(DoorWidth * 0.5f + sideW * 0.5f, (h - SlabThickness) * 0.5f, wallZ),
-                new Vector3(sideW, h - SlabThickness, WallThickness), mats.Wall, true, 4f);
-            Cube(visual, "Wall_N_Sill", new Vector3(0f, 2f, wallZ),
-                new Vector3(DoorWidth, 4f, WallThickness), mats.Wall, true, 4f);
-            Cube(visual, "Wall_N_Header", new Vector3(0f, 4f + DoorHeight + (h - SlabThickness - (4f + DoorHeight)) * 0.5f, wallZ),
-                new Vector3(DoorWidth, Mathf.Max(0.2f, h - SlabThickness - (4f + DoorHeight)), WallThickness), mats.Wall, true, 4f);
-            BuildDoorFrame(visual, 'N', 0f, 4f, w, d, mats.Trim);
-
-            // Floor segments: Z = 0..16.5 (local -17..-0.5) and Z = 21.7..34 (local 4.7..17) -> 5.2m chasm
-            Cube(visual, "Floor_Entry", new Vector3(0f, -SlabThickness * 0.5f, -8.75f), new Vector3(w, SlabThickness, 16.5f), mats.Floor, true, 4f);
-            Cube(visual, "Floor_Pad", new Vector3(0f, -SlabThickness * 0.5f, 10.85f), new Vector3(w, SlabThickness, 12.3f), mats.Floor, true, 4f);
-
-            // Chasm Pit (Z = 16.5..21.7 -> localZ = -0.5..4.7, world Y = 1 -> localY = -3)
-            Cube(visual, "Chasm_PitFloor", new Vector3(0f, -3f - SlabThickness * 0.5f, 2.1f), new Vector3(w, SlabThickness, 5.2f), mats.Floor, true, 4f);
-            Cube(visual, "Chasm_LipS", new Vector3(0f, -1.5f, -0.75f), new Vector3(w, 3f, 0.5f), mats.Wall, true, 4f);
-            Cube(visual, "Chasm_LipN", new Vector3(0f, -1.5f, 4.95f), new Vector3(w, 3f, 0.5f), mats.Wall, true, 4f);
-            Cube(visual, "Chasm_PitWallW", new Vector3(-w * 0.5f + WallThickness * 0.5f, -1.5f, 2.1f), new Vector3(WallThickness, 3f, 5.2f), mats.Wall, true, 4f);
-            Cube(visual, "Chasm_PitWallE", new Vector3(w * 0.5f - WallThickness * 0.5f, -1.5f, 2.1f), new Vector3(WallThickness, 3f, 5.2f), mats.Wall, true, 4f);
-            // Safe return ramp along right side back to Z = 16.5 (localZ = -0.5)
-            BuildRamp(visual, "Chasm_ReturnRamp", new Vector3(4.6f, -3f, 4.4f), new Vector3(4.6f, 0f, -0.5f), 3.2f, mats.Plat);
-
-            // Station 1A: Low Archway at Z = 10 (localZ = -7), 1.45m clearance
-            Cube(visual, "SlideArch_Top", new Vector3(0f, 1.45f + (h - SlabThickness - 1.45f) * 0.5f, -7f),
-                new Vector3(w - WallThickness * 2f, h - SlabThickness - 1.45f, 1.4f), mats.Wall, true, 4f);
-            Cube(visual, "SlideArch_SideL", new Vector3(-4.4f, 0.725f, -7f), new Vector3(4.0f, 1.45f, 1.4f), mats.Pillar, true, 2f);
-            Cube(visual, "SlideArch_SideR", new Vector3(4.4f, 0.725f, -7f), new Vector3(4.0f, 1.45f, 1.4f), mats.Pillar, true, 2f);
-            Cube(visual, "SlideArch_Trim", new Vector3(0f, 1.45f, -7f), new Vector3(4.8f, 0.16f, 1.5f), mats.Flame, false, 2f);
-
-            // Station 1C: Upper ledge at Z = 31.5..34 (localZ = 14.5..17, Y = 4) + JumpPad at Z = 28.5 (localZ = 11.5)
-            Deck(visual, 0f, 15.6f, w - WallThickness * 2f, 2.8f, 4f, mats);
-            AddJumpPad(visual, "Tutorial_JumpPad_Room1", new Vector3(0f, 0f, 11.5f), 0f, new Vector3(0f, 15.5f, 9.5f), mats);
-
-            // Torches & Chandeliers
-            Transform lighting = Child(visual, "Lighting");
-            AddTorch(lighting, new Vector3(-6.4f, 2.8f, -13f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(6.4f, 2.8f, -13f), -90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(-6.4f, 2.8f, -3f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(6.4f, 2.8f, -3f), -90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(-6.4f, 2.8f, 8f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(6.4f, 2.8f, 8f), -90f, TorchStyle.Normal, mats);
-            AddChandelier(lighting, new Vector3(0f, 7.2f, -11f), h - SlabThickness, 1.0f, 22f, 55f, TorchStyle.Normal, mats);
-            AddChandelier(lighting, new Vector3(0f, 7.2f, 3f), h - SlabThickness, 1.0f, 24f, 60f, TorchStyle.Normal, mats);
-            AddChandelier(lighting, new Vector3(0f, 7.8f, 13f), h - SlabThickness, 1.0f, 22f, 55f, TorchStyle.Normal, mats);
-
-            // Station Triggers (world coordinates; BaseY = +4m)
-            CreateStationTrigger(triggersRoot, "Station_1A_Slide", new Vector3(0f, 5.5f, 6.8f), new Vector3(11f, 3f, 5.5f),
-                director, TutorialRoom.Movement, "hud.tutorial.slide.title", "hud.tutorial.slide.body", false, TutorialStep.Slide, true);
-            CreateStationTrigger(triggersRoot, "Station_1A_SlideDone", new Vector3(0f, 5.5f, 12.2f), new Vector3(11f, 3f, 2.2f),
-                director, TutorialRoom.Movement, "hud.tutorial.slide.title", "hud.tutorial.slide.body", true, TutorialStep.Slide, true);
-            CreateStationTrigger(triggersRoot, "Station_1B_Dash", new Vector3(0f, 5.5f, 14.8f), new Vector3(11f, 3f, 3.2f),
-                director, TutorialRoom.Movement, "hud.tutorial.dash.title", "hud.tutorial.dash.body", false, TutorialStep.Dash, true);
-            CreateStationTrigger(triggersRoot, "Station_1B_DashDone", new Vector3(0f, 5.5f, 23.2f), new Vector3(11f, 3f, 2.4f),
-                director, TutorialRoom.Movement, "hud.tutorial.dash.title", "hud.tutorial.dash.body", true, TutorialStep.Dash, true);
-            CreateStationTrigger(triggersRoot, "Station_1C_JumpPad", new Vector3(0f, 5.5f, 27.6f), new Vector3(11f, 3f, 4.2f),
-                director, TutorialRoom.Movement, "hud.tutorial.jumppad.title", "hud.tutorial.jumppad.body", false, TutorialStep.JumpPad, true);
-            CreateStationTrigger(triggersRoot, "Station_1C_JumpPadDone", new Vector3(0f, 9.5f, 32.8f), new Vector3(11f, 3f, 2.6f),
-                director, TutorialRoom.Movement, "hud.tutorial.jumppad.title", "hud.tutorial.jumppad.body", true, TutorialStep.JumpPad, true);
-        }
-
-        private static void BuildRoom2Arbalest(Transform geometryRoot, Transform triggersRoot,
-            TutorialDirector director, in TowerMaterials mats,
-            out GameObject exitGate, out Transform[] arbalestSpawns)
-        {
-            const float w = 16f, h = 9f, d = 30f;
-            Transform room = Child(geometryRoot, "Room2_Arbalest");
-            room.localPosition = new Vector3(0f, 8f, 49f);
-            Transform visual = Child(room, "Visual");
-
-            BuildShell(visual, w, h, d, mats, new[]
-            {
-                new WallOpening('S', 0f),
-                new WallOpening('N', 0f)
-            });
-            BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
-            BuildDoorFrame(visual, 'N', 0f, 0f, w, d, mats.Trim);
-            Arch(visual, 6.8f, 7.6f, -9f, mats);
-            Arch(visual, 6.8f, 7.6f, 9f, mats);
-
-            // Two pairs of symmetrical stone cover pillars along the firing nave.
-            BuildPillar(visual, "CoverPillar_SW", -4.2f, -4f, 4.2f, 1.4f, mats.Pillar, true);
-            BuildPillar(visual, "CoverPillar_SE", 4.2f, -4f, 4.2f, 1.4f, mats.Pillar, true);
-            BuildPillar(visual, "CoverPillar_NW", -4.2f, 4f, 4.2f, 1.4f, mats.Pillar, true);
-            BuildPillar(visual, "CoverPillar_NE", 4.2f, 4f, 4.2f, 1.4f, mats.Pillar, true);
-
-            // Permanent Bolts ammo cache near entry (world: -3.5, 8.5, 39 -> local: -3.5, 0.5, -10).
-            CreatePermanentAmmo(visual, new Vector3(-3.5f, 0.5f, -10f), AmmoType.Bolts, 12, mats.Plat);
-
-            // 2 Ghoul spawn anchors facing -Z toward player (world: (-3.5, 8.1, 56) & (+3.5, 8.1, 58)).
-            arbalestSpawns = new[]
-            {
-                CreateFacingAnchor(room, "Arbalest_GhoulSpawn_L", new Vector3(-3.5f, 0.1f, 7f), 180f),
-                CreateFacingAnchor(room, "Arbalest_GhoulSpawn_R", new Vector3(3.5f, 0.1f, 9f), 180f)
-            };
-
-            // Iron exit gate at North door (world Z = 63.65 -> local Z = 14.65); closed until cleared.
-            exitGate = Cube(visual, "Room2_ExitGate", new Vector3(0f, DoorHeight * 0.5f, d * 0.5f - 0.35f),
-                new Vector3(DoorWidth, DoorHeight, 0.5f), mats.Gate, true, 2f);
-            exitGate.SetActive(true);
-
-            Transform lighting = Child(visual, "Lighting");
-            AddTorch(lighting, new Vector3(-7.4f, 3.0f, -10f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(7.4f, 3.0f, -10f), -90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(-7.4f, 3.0f, 0f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(7.4f, 3.0f, 0f), -90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(-7.4f, 3.0f, 10f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(7.4f, 3.0f, 10f), -90f, TorchStyle.Normal, mats);
-            AddChandelier(lighting, new Vector3(0f, 6.4f, -6f), h - SlabThickness, 1.0f, 24f, 60f, TorchStyle.Normal, mats);
-            AddChandelier(lighting, new Vector3(0f, 6.4f, 6f), h - SlabThickness, 1.0f, 24f, 60f, TorchStyle.Normal, mats);
-
-            CreateStationTrigger(triggersRoot, "Station_2_Arbalest", new Vector3(0f, 9.5f, 49f), new Vector3(14f, 4f, 24f),
-                director, TutorialRoom.Arbalest, "hud.tutorial.arbalest.title", "hud.tutorial.arbalest.body",
-                false, TutorialStep.ArbalestSuperDetonate, false);
-        }
-
-        private static BladeSecretWall BuildRoom3Blade(Transform geometryRoot, Transform triggersRoot,
-            TutorialDirector director, in TowerMaterials mats,
-            out Transform[] bladeLungeSpawns, out Transform[] bladeSlamSpawns)
-        {
-            const float w = 18f, h = 11f, d = 34f;
-            Transform room = Child(geometryRoot, "Room3_Blade");
-            room.localPosition = new Vector3(0f, 8f, 81f);
-            Transform visual = Child(room, "Visual");
-
-            BuildShell(visual, w, h, d, mats, new[]
-            {
-                new WallOpening('S', 0f),
-                new WallOpening('N', 0f)
-            });
-            BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
-            BuildDoorFrame(visual, 'N', 0f, 0f, w, d, mats.Trim);
-            Arch(visual, 7.6f, 9.2f, -11f, mats);
-            Arch(visual, 7.6f, 9.2f, 11f, mats);
-
-            // Left elevated overlook balcony (world: X = -5.8, Y = 11.6, 5.5 x 9 m at Z = 79..88 -> local Z = 2.5).
-            Deck(visual, -5.8f, 2.5f, 5.5f, 9f, 3.6f, mats);
-            AddJumpPad(visual, "Room3_OverlookJumpPad", new Vector3(-5.8f, 0f, -8f), 0f, new Vector3(0f, 11.5f, 7f), mats);
-            BuildRamp(visual, "Room3_OverlookRamp", new Vector3(-5.8f, 0f, 14f), new Vector3(-5.8f, 3.6f, 7f), 4.5f, mats.Plat);
-
-            // Stage 3A (Lunge) & Stage 3B (Meteor Slam) Ghoul spawns facing -Z.
-            bladeLungeSpawns = new[]
-            {
-                CreateFacingAnchor(room, "Blade_LungeSpawn_L", new Vector3(-2.5f, 0.1f, -5f), 180f),
-                CreateFacingAnchor(room, "Blade_LungeSpawn_R", new Vector3(2.5f, 0.1f, -4f), 180f)
-            };
-            bladeSlamSpawns = new[]
-            {
-                CreateFacingAnchor(room, "Blade_SlamSpawn_A", new Vector3(0.5f, 0.1f, 2f), 180f),
-                CreateFacingAnchor(room, "Blade_SlamSpawn_B", new Vector3(3.2f, 0.1f, 4f), 180f)
-            };
-
-            // Glowing Cracked Ember Seal at North exit (world Z = 97.7 -> local Z = 16.7).
-            GameObject sealGo = Cube(visual, "EmberSeal_BladeWall", new Vector3(0f, DoorHeight * 0.5f, d * 0.5f - WallThickness * 0.5f),
-                new Vector3(DoorWidth, DoorHeight, WallThickness), mats.Wall, true, 4f);
-            Vector2[] seam =
-            {
-                new Vector2(-0.55f, 1.75f), new Vector2(0.12f, 0.85f), new Vector2(-0.24f, 0.25f),
-                new Vector2(0.42f, -0.35f), new Vector2(0.14f, -0.95f), new Vector2(0.48f, -1.70f)
-            };
-            for (int i = 1; i < seam.Length; i++)
-            {
-                Vector2 dir = seam[i] - seam[i - 1];
-                Vector2 mid = (seam[i] + seam[i - 1]) * 0.5f;
-                Cube(sealGo.transform, "Fissure_" + i, new Vector3(mid.x, mid.y, -0.31f),
-                    new Vector3(0.06f, dir.magnitude + 0.03f, 0.025f), mats.Flame, false, 2f)
-                    .transform.localRotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(Vector2.up, dir));
-            }
-            BladeSecretWall sealWall = sealGo.AddComponent<BladeSecretWall>();
-            sealWall.Configure(null);
-
-            Transform lighting = Child(visual, "Lighting");
-            AddTorch(lighting, new Vector3(-8.4f, 3.0f, -11f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(8.4f, 3.0f, -11f), -90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(-8.4f, 3.0f, 0f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(8.4f, 3.0f, 0f), -90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(-8.4f, 3.0f, 11f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(8.4f, 3.0f, 11f), -90f, TorchStyle.Normal, mats);
-            AddChandelier(lighting, new Vector3(0f, 8.2f, -7f), h - SlabThickness, 1.0f, 26f, 65f, TorchStyle.Normal, mats);
-            AddChandelier(lighting, new Vector3(0f, 8.2f, 7f), h - SlabThickness, 1.0f, 26f, 65f, TorchStyle.Normal, mats);
-
-            CreateStationTrigger(triggersRoot, "Station_3_Blade", new Vector3(0f, 10.5f, 81f), new Vector3(16f, 6f, 28f),
-                director, TutorialRoom.Blade, "hud.tutorial.blade_lunge.title", "hud.tutorial.blade_lunge.body",
-                false, TutorialStep.BladeLunge, false);
-
-            return sealWall;
-        }
-
-        private static void BuildRoom4Shotgun(Transform geometryRoot, Transform triggersRoot,
-            TutorialDirector director, in TowerMaterials mats,
-            out GameObject exitGate, out Transform shotgunGhoulSpawn, out Transform shotgunEyeSpawn)
-        {
-            const float w = 18f, h = 11f, d = 32f;
-            Transform room = Child(geometryRoot, "Room4_Shotgun");
-            room.localPosition = new Vector3(0f, 8f, 114f);
-            Transform visual = Child(room, "Visual");
-
-            // Outer walls + ceiling with South & North doorways (split floor accommodates sunken pit at Y = 5).
-            float wallH = h - SlabThickness;
-            Cube(visual, "Ceiling", new Vector3(0f, h - SlabThickness * 0.5f, 0f), new Vector3(w, SlabThickness, d), mats.Ceil, true, 4f);
-            Cube(visual, "Wall_W", new Vector3(-w * 0.5f + WallThickness * 0.5f, wallH * 0.5f, 0f),
-                new Vector3(WallThickness, wallH, d), mats.Wall, true, 4f);
-            Cube(visual, "Wall_E", new Vector3(w * 0.5f - WallThickness * 0.5f, wallH * 0.5f, 0f),
-                new Vector3(WallThickness, wallH, d), mats.Wall, true, 4f);
-
-            float sideW = (w - DoorWidth) * 0.5f - WallThickness;
-            float sideCenterX = DoorWidth * 0.5f + sideW * 0.5f;
-            float headerH = Mathf.Max(0.2f, wallH - DoorHeight);
-            float headerY = DoorHeight + headerH * 0.5f;
-            foreach (int end in new[] { -1, 1 })
-            {
-                string tag = end < 0 ? "S" : "N";
-                float wallZ = end * (d * 0.5f - WallThickness * 0.5f);
-                Cube(visual, "Wall_" + tag + "_L", new Vector3(-sideCenterX, wallH * 0.5f, wallZ),
-                    new Vector3(sideW, wallH, WallThickness), mats.Wall, true, 4f);
-                Cube(visual, "Wall_" + tag + "_R", new Vector3(sideCenterX, wallH * 0.5f, wallZ),
-                    new Vector3(sideW, wallH, WallThickness), mats.Wall, true, 4f);
-                Cube(visual, "Wall_" + tag + "_Header", new Vector3(0f, headerY, wallZ),
-                    new Vector3(DoorWidth, headerH, WallThickness), mats.Wall, true, 4f);
-            }
-            BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
-            BuildDoorFrame(visual, 'N', 0f, 0f, w, d, mats.Trim);
-            Arch(visual, 7.6f, 9.2f, -11f, mats);
-            Arch(visual, 7.6f, 9.2f, 11f, mats);
-
-            // Split floor: Entry deck (Z = 98..108 -> local -16..-6), Sunken pit (Z = 108..118 -> local -6..4, Y = 5), Far deck (Z = 118..130 -> local 4..16).
-            Cube(visual, "Floor_Entry", new Vector3(0f, -SlabThickness * 0.5f, -11f), new Vector3(w, SlabThickness, 10f), mats.Floor, true, 4f);
-            Cube(visual, "Floor_Far", new Vector3(0f, -SlabThickness * 0.5f, 10f), new Vector3(w, SlabThickness, 12f), mats.Floor, true, 4f);
-            Cube(visual, "Pit_Floor", new Vector3(0f, -3f - SlabThickness * 0.5f, -1f), new Vector3(w, SlabThickness, 10f), mats.Floor, true, 4f);
-            Cube(visual, "Pit_LipS", new Vector3(0f, -1.5f, -6.25f), new Vector3(w, 3f, 0.5f), mats.Wall, true, 4f);
-            Cube(visual, "Pit_LipN", new Vector3(0f, -1.5f, 4.25f), new Vector3(w, 3f, 0.5f), mats.Wall, true, 4f);
-            Cube(visual, "Pit_WallW", new Vector3(-w * 0.5f + WallThickness * 0.5f, -1.5f, -1f), new Vector3(WallThickness, 3f, 10f), mats.Wall, true, 4f);
-            Cube(visual, "Pit_WallE", new Vector3(w * 0.5f - WallThickness * 0.5f, -1.5f, -1f), new Vector3(WallThickness, 3f, 10f), mats.Wall, true, 4f);
-
-            // Two wide return ramps along West & East walls back to Y = 8 (NavMesh connected).
-            BuildRamp(visual, "Pit_ReturnRamp_W", new Vector3(-6.6f, -3f, -3.5f), new Vector3(-6.6f, 0f, 4f), 3.2f, mats.Plat);
-            BuildRamp(visual, "Pit_ReturnRamp_E", new Vector3(6.6f, -3f, 1.5f), new Vector3(6.6f, 0f, -6f), 3.2f, mats.Plat);
-
-            // Raised stone combat dais on far deck (Y = 9.5 -> local +1.5, 8 x 6 m at Z = 120..126 -> local Z = 9) with side ramps.
-            Deck(visual, 0f, 9f, 8f, 6f, 1.5f, mats);
-            BuildRamp(visual, "Dais_Ramp_W", new Vector3(-7f, 0f, 9f), new Vector3(-4f, 1.5f, 9f), 4.5f, mats.Plat);
-            BuildRamp(visual, "Dais_Ramp_E", new Vector3(7f, 0f, 9f), new Vector3(4f, 1.5f, 9f), 4.5f, mats.Plat);
-
-            // Overhead Meat Hook anchor above pit (world: 0, 13.8, 113 -> local: 0, 5.8, -1).
-            AddHookAnchor(visual, "HookAnchor_Room4", new Vector3(0f, 5.8f, -1f), h - SlabThickness, mats);
-
-            // Permanent Shells ammo cache on Entry deck.
-            CreatePermanentAmmo(visual, new Vector3(-3.5f, 0.5f, -11f), AmmoType.Shells, 8, mats.Plat);
-
-            // Real Enemy Spawns facing -Z.
-            shotgunGhoulSpawn = CreateFacingAnchor(room, "Shotgun_GhoulSpawn", new Vector3(0f, 1.6f, 7f), 180f);
-            shotgunEyeSpawn = CreateFacingAnchor(room, "Shotgun_EyeSpawn", new Vector3(0f, 3.4f, 2f), 180f);
-
-            // Iron exit gate at North door (world Z = 129.65 -> local Z = 15.65); closed until cleared.
-            exitGate = Cube(visual, "Room4_ExitGate", new Vector3(0f, DoorHeight * 0.5f, d * 0.5f - 0.35f),
-                new Vector3(DoorWidth, DoorHeight, 0.5f), mats.Gate, true, 2f);
-            exitGate.SetActive(true);
-
-            Transform lighting = Child(visual, "Lighting");
-            AddTorch(lighting, new Vector3(-8.4f, 3.0f, -10f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(8.4f, 3.0f, -10f), -90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(-8.4f, 3.0f, 0f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(8.4f, 3.0f, 0f), -90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(-8.4f, 3.0f, 10f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(8.4f, 3.0f, 10f), -90f, TorchStyle.Normal, mats);
-            AddChandelier(lighting, new Vector3(0f, 8.2f, -7f), h - SlabThickness, 1.0f, 26f, 65f, TorchStyle.Normal, mats);
-            AddChandelier(lighting, new Vector3(0f, 8.2f, 7f), h - SlabThickness, 1.0f, 26f, 65f, TorchStyle.Normal, mats);
-
-            CreateStationTrigger(triggersRoot, "Station_4_Shotgun", new Vector3(0f, 10.5f, 114f), new Vector3(16f, 6f, 26f),
-                director, TutorialRoom.Shotgun, "hud.tutorial.shotgun.title", "hud.tutorial.shotgun.body",
-                false, TutorialStep.ShotgunHook, false);
-        }
-
-        private static void BuildRoom5Parry(Transform geometryRoot, Transform triggersRoot,
-            TutorialDirector director, in TowerMaterials mats,
-            out GameObject entryGate, out GameObject exitGate, out Transform parrySpawn)
-        {
-            const float w = 16f, h = 9f, d = 26f;
-            Transform room = Child(geometryRoot, "Room5_Parry");
-            room.localPosition = new Vector3(0f, 8f, 143f);
-            Transform visual = Child(room, "Visual");
-
-            BuildShell(visual, w, h, d, mats, new[]
-            {
-                new WallOpening('S', 0f),
-                new WallOpening('N', 0f)
-            });
-            BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
-            BuildDoorFrame(visual, 'N', 0f, 0f, w, d, mats.Trim);
-            Seal(visual, 4f, 0f, mats.Trim);
-
-            // Gates (entry starts open/inactive, exit starts closed/active until parry victory).
-            entryGate = Cube(visual, "Room5_EntryGate", new Vector3(0f, DoorHeight * 0.5f, -d * 0.5f + 0.35f),
-                new Vector3(DoorWidth, DoorHeight, 0.5f), mats.Gate, true, 2f);
-            entryGate.SetActive(false);
-
-            exitGate = Cube(visual, "Room5_ExitGate", new Vector3(0f, DoorHeight * 0.5f, d * 0.5f - 0.35f),
-                new Vector3(DoorWidth, DoorHeight, 0.5f), mats.Gate, true, 2f);
-            exitGate.SetActive(true);
-
-            parrySpawn = CreateFacingAnchor(room, "ParryEnemySpawn", new Vector3(0f, 2.6f, 5f), 180f);
-
-            Transform lighting = Child(visual, "Lighting");
-            AddTorch(lighting, new Vector3(-7.4f, 3.0f, -7f), 90f, TorchStyle.BossCorridor, mats);
-            AddTorch(lighting, new Vector3(7.4f, 3.0f, -7f), -90f, TorchStyle.BossCorridor, mats);
-            AddTorch(lighting, new Vector3(-7.4f, 3.0f, 7f), 90f, TorchStyle.BossCorridor, mats);
-            AddTorch(lighting, new Vector3(7.4f, 3.0f, 7f), -90f, TorchStyle.BossCorridor, mats);
-            AddChandelier(lighting, new Vector3(0f, 6.4f, 0f), h - SlabThickness, 1.0f, 24f, 65f, TorchStyle.Normal, mats);
-
-            // South edge at Z = 133 (2.65m clear of Room5_EntryGate at Z = 130.35 so player capsule cannot overlap).
-            CreateStationTrigger(triggersRoot, "Station_5_Parry", new Vector3(0f, 9.5f, 143f), new Vector3(14f, 4.0f, 20f),
-                director, TutorialRoom.Parry, "hud.tutorial.parry.title", "hud.tutorial.parry.body",
-                false, TutorialStep.ParryVictory, false);
-        }
-
-        private static void BuildRoom6Sanctum(Transform geometryRoot, Transform triggersRoot,
-            TutorialDirector director, in TowerMaterials mats)
-        {
-            const float w = 20f, h = 10f, d = 28f;
-            Transform room = Child(geometryRoot, "Room6_Sanctum");
-            room.localPosition = new Vector3(0f, 8f, 170f);
-            Transform visual = Child(room, "Visual");
-
-            BuildShell(visual, w, h, d, mats, new[]
-            {
-                new WallOpening('S', 0f)
-            });
-            BuildDoorFrame(visual, 'S', 0f, 0f, w, d, mats.Trim);
-            Seal(visual, 4.5f, 0f, mats.Trim);
-
-            // Practice Targets & Traversal Sandbox
-            CreateCombatDummy(visual, "Sanctum_Dummy_Floor", new Vector3(-5.5f, 0f, -2f), mats.Plat);
-            Deck(visual, 6.0f, 1f, 5.5f, 6.5f, 2.8f, mats);
-            CreateCombatDummy(visual, "Sanctum_Dummy_Balcony", new Vector3(6.0f, 2.8f, 1f), mats.Plat);
-            AddJumpPad(visual, "Sanctum_JumpPad", new Vector3(3.2f, 0f, -7f), 0f, new Vector3(0f, 13f, 7.5f), mats);
-            AddHookAnchor(visual, "Sanctum_HookAnchor", new Vector3(0f, 6.6f, 0f), h - SlabThickness, mats);
-
-            CreatePermanentAmmo(visual, new Vector3(-2.5f, 0.5f, -7f), AmmoType.Bolts, 12, mats.Plat);
-            CreatePermanentAmmo(visual, new Vector3(0.5f, 0.5f, -7f), AmmoType.Shells, 8, mats.Plat);
-
-            // Glowing Gothic Kule Kapisi (Tower Portal) at world (0, 8, 180) -> local (0, 0, 10)
             Transform portalArch = Child(visual, "KuleKapisi_Portal");
-            portalArch.localPosition = new Vector3(0f, 0f, 10f);
+            portalArch.localPosition = new Vector3(0f, 0f, 16f);
             Cube(portalArch, "Portal_PillarL", new Vector3(-2.1f, 2.4f, 0f), new Vector3(0.7f, 4.8f, 0.8f), mats.Pillar, true, 2f);
             Cube(portalArch, "Portal_PillarR", new Vector3(2.1f, 2.4f, 0f), new Vector3(0.7f, 4.8f, 0.8f), mats.Pillar, true, 2f);
             Cube(portalArch, "Portal_Lintel", new Vector3(0f, 4.95f, 0f), new Vector3(5.2f, 0.6f, 1.0f), mats.Trim, true, 2f);
@@ -504,25 +255,10 @@ namespace RetroFPS.Editor
             portalLight.shadows = LightShadows.None;
 
             TutorialPortalInteractable portal = portalArch.gameObject.AddComponent<TutorialPortalInteractable>();
-            portal.Configure(director, 3.2f, "hud.tutorial.portal.prompt");
+            portal.Configure(director);
 
-            Transform lighting = Child(visual, "Lighting");
-            AddTorch(lighting, new Vector3(-9.4f, 3.0f, -7f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(9.4f, 3.0f, -7f), -90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(-9.4f, 3.0f, 5f), 90f, TorchStyle.Normal, mats);
-            AddTorch(lighting, new Vector3(9.4f, 3.0f, 5f), -90f, TorchStyle.Normal, mats);
-            AddChandelier(lighting, new Vector3(0f, 7.2f, -2f), h - SlabThickness, 1.1f, 26f, 65f, TorchStyle.Normal, mats);
-
-            CreateStationTrigger(triggersRoot, "Station_6_Sanctum", new Vector3(0f, 9.5f, 168f), new Vector3(16f, 4.0f, 18f),
-                director, TutorialRoom.Sanctum, "hud.tutorial.sanctum.title", "hud.tutorial.sanctum.body",
-                false, TutorialStep.EnterTowerPortal, false);
-        }
-
-        private static Transform CreateFacingAnchor(Transform parent, string name, Vector3 localPos, float yawDegrees)
-        {
-            Transform anchor = CreateAnchor(parent, name, localPos);
-            anchor.localRotation = Quaternion.Euler(0f, yawDegrees, 0f);
-            return anchor;
+            portalArch.gameObject.SetActive(false);
+            return portalArch.gameObject;
         }
 
         private static void CreateStationTrigger(Transform parent, string name, Vector3 worldPos, Vector3 size,
@@ -541,32 +277,6 @@ namespace RetroFPS.Editor
             trigger.Configure(director, room, titleKey, bodyKey, markStepOnEnter, stepOnEnter, clearOnExit);
         }
 
-        private static void CreateCombatDummy(Transform parent, string name, Vector3 localPos, Material mat)
-        {
-            GameObject dummyGo = new GameObject(name);
-            dummyGo.layer = GameLayers.Enemy;
-            dummyGo.transform.SetParent(parent, false);
-            dummyGo.transform.localPosition = localPos;
-
-            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            body.name = "Body";
-            body.layer = GameLayers.Enemy;
-            body.transform.SetParent(dummyGo.transform, false);
-            body.transform.localPosition = new Vector3(0f, 0.8f, 0f);
-            body.transform.localScale = new Vector3(0.55f, 0.8f, 0.4f);
-            body.GetComponent<Renderer>().sharedMaterial = mat;
-
-            GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            head.name = "Head";
-            head.layer = GameLayers.Enemy;
-            head.transform.SetParent(dummyGo.transform, false);
-            head.transform.localPosition = new Vector3(0f, 1.82f, 0f);
-            head.transform.localScale = Vector3.one * 0.42f;
-            head.GetComponent<Renderer>().sharedMaterial = mat;
-
-            dummyGo.AddComponent<CombatDummy>();
-        }
-
         private static void CreatePermanentAmmo(Transform parent, Vector3 localPos, AmmoType type, int amount, Material mat)
         {
             bool bolts = type == AmmoType.Bolts;
@@ -582,21 +292,6 @@ namespace RetroFPS.Editor
             so.FindProperty("ammoAmount").intValue = amount;
             so.FindProperty("lifetime").floatValue = 0f;
             so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void ApplyAtmosphere()
-        {
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.035f, 0.03f, 0.045f, 1f);
-            RenderSettings.fogStartDistance = 14f;
-            RenderSettings.fogEndDistance = 60f;
-            RenderSettings.fogDensity = 0.01f;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.16f, 0.16f, 0.21f, 1f);
-            RenderSettings.ambientIntensity = 1f;
-            RenderSettings.subtractiveShadowColor = new Color(0.42f, 0.478f, 0.627f, 1f);
-            RenderSettings.sun = null;
         }
 
         private static void SetBakeRootAndAutoStart(RuntimeNavMeshBaker baker, Transform root, bool bakeOnStart)

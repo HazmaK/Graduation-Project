@@ -48,9 +48,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Combat.ArenaAmmoCache
   ammoPickupPrefab: {fileID: 0}
   readyVisual: {fileID: 5939997950138592703}
-  respawnDelay: 18
-  shellAmount: 6
-  boltAmount: 20
+  respawnDelay: 32
+  shellAmount: 4
+  boltAmount: 10
   pickupHeight: 0.6
 --- !u!1 &5917718028063489718
 GameObject:

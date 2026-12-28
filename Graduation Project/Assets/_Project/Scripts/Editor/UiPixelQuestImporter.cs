@@ -118,6 +118,9 @@ namespace RetroFPS.Editor
             new SpriteSpec("iconParryShield", @"Objects Icons Inventory\Single objects\F-U_ObjectIcon_148.png", "Icons/F-U_ObjectIcon_148.png", Vector4.zero),
             new SpriteSpec("iconRelicDefault", @"Objects Icons Inventory\Single objects\F-U_ObjectIcon_171.png", "Icons/F-U_ObjectIcon_171.png", Vector4.zero),
             new SpriteSpec("iconHourglass", @"Objects Icons Inventory\Single objects\F-U_ObjectIcon_193.png", "Icons/F-U_ObjectIcon_193.png", Vector4.zero),
+            new SpriteSpec("iconCodexBook", @"Objects Icons Inventory\Single objects\F-U_ObjectIcon_164.png", "Icons/F-U_ObjectIcon_164.png", Vector4.zero),
+            new SpriteSpec("bookChapterOn", @"Inventory Book\Inventory-Chapter_On.png", "Book/Inventory-Chapter_On.png", Vector4.zero),
+            new SpriteSpec("bookChapterOff", @"Inventory Book\Inventory-Chapter_Off.png", "Book/Inventory-Chapter_Off.png", Vector4.zero),
             new SpriteSpec("victoryStar", @"Victory Star\F-UI_VictoryStarAnimation_05.png", "Icons/F-UI_VictoryStarAnimation_05.png", Vector4.zero),
         };
 
@@ -212,6 +215,7 @@ namespace RetroFPS.Editor
             AddSequenceSpecs(specs, "cardBlankYellow", @"Skill Cards- Flip Animations\Skills face flip - Blank\F-U_Blank Yellow CardFlip{0:D2}.png", "Cards/F-U_Blank Yellow CardFlip{0:D2}.png", 1, 4);
             AddSequenceSpecs(specs, "cardBlankPurple", @"Skill Cards- Flip Animations\Skills face flip - Blank\F-U_Blank Purple CardFlip{0:D2}.png", "Cards/F-U_Blank Purple CardFlip{0:D2}.png", 1, 4);
             AddSequenceSpecs(specs, "cardIllustrations", @"Skill Cards- Flip Animations\Skills face flip - Solo Images\Single frames\F_U_Card_Ability{0:D2}_Flip04.png", "Cards/F_U_Card_Ability{0:D2}_Flip04.png", 1, 65);
+            AddSequenceSpecs(specs, "bookPages", @"Inventory Book\Inventory-Book_{0:D2}.png", "Book/Inventory-Book_{0:D2}.png", 1, 4);
 
             AddSequenceSpecs(specs, "skillIconsGold", @"Skill Icons\Gold\F_UI_Skill{0:D2}.png", "Icons/SkillGold/F_UI_Skill{0:D2}.png", 1, 16);
             AddSequenceSpecs(specs, "skillIconsRed", @"Skill Icons\Red\F_UI_Skill{0:D2}.png", "Icons/SkillRed/F_UI_Skill{0:D2}.png", 1, 16);

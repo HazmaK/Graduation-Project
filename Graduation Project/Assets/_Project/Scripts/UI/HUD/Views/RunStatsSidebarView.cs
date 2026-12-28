@@ -5,6 +5,7 @@ using RetroFPS.Run;
 using RetroFPS.Run.Cards;
 using RetroFPS.Settings;
 using RetroFPS.Stats;
+using RetroFPS.Tutorial;
 using RetroFPS.UI.Menu;
 using TMPro;
 using UnityEngine;
@@ -88,6 +89,8 @@ namespace RetroFPS.UI.HUD
         private CurseBlessingDefinition _previewCard;
         private bool _subscribed;
         private bool _lastPaused;
+        private bool _lastGuideOpen;
+        private bool _lastCodexOpen;
 
         /// <summary>Ensures hidden initial state unless a supported modal or pause menu is already open.</summary>
         public void Initialize()
@@ -96,6 +99,8 @@ namespace RetroFPS.UI.HUD
             ApplySkinIcons();
             RebindRun(RunEvents.CurrentRun);
             _lastPaused = GamePause.IsPaused;
+            _lastGuideOpen = TutorialEvents.IsControlsGuideOpen;
+            _lastCodexOpen = CardCodexView.IsAnyOpen;
             UpdateVisibilityAndRefresh();
         }
 
@@ -105,14 +110,20 @@ namespace RetroFPS.UI.HUD
             ApplySkinIcons();
             RebindRun(RunEvents.CurrentRun);
             _lastPaused = GamePause.IsPaused;
+            _lastGuideOpen = TutorialEvents.IsControlsGuideOpen;
+            _lastCodexOpen = CardCodexView.IsAnyOpen;
             UpdateVisibilityAndRefresh();
         }
 
         private void Update()
         {
             bool paused = GamePause.IsPaused;
-            if (paused == _lastPaused) return;
+            bool guideOpen = TutorialEvents.IsControlsGuideOpen;
+            bool codexOpen = CardCodexView.IsAnyOpen;
+            if (paused == _lastPaused && guideOpen == _lastGuideOpen && codexOpen == _lastCodexOpen) return;
             _lastPaused = paused;
+            _lastGuideOpen = guideOpen;
+            _lastCodexOpen = codexOpen;
             UpdateVisibilityAndRefresh();
         }
 
@@ -218,6 +229,8 @@ namespace RetroFPS.UI.HUD
             bool shouldShow = run != null
                 && run.Phase != RunPhase.TrueDeath
                 && !RunEvents.IsFloorSummaryOpen
+                && !TutorialEvents.IsControlsGuideOpen
+                && !CardCodexView.IsAnyOpen
                 && (RunEvents.IsCardOfferOpen || RunEvents.IsAltarModalOpen || RunEvents.IsPurifyShrineOpen || GamePause.IsPaused);
 
             if (panelRoot != null && panelRoot.activeSelf != shouldShow)

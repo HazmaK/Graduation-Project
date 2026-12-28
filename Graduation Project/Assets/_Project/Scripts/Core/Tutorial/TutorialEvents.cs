@@ -11,6 +11,34 @@ namespace RetroFPS.Tutorial
         /// <summary>Default destination after training.</summary>
         public const string FallbackTowerSceneName = "ProceduralTower";
 
+        private static string[] _cards;
+        private static bool _arrived;
+
+        /// <summary>Whether a fresh Tower run has tutorial rewards waiting.</summary>
+        public static bool HasPendingTutorialCarryOver => _cards != null && _cards.Length != 0;
+
+        /// <summary>Transfers ownership of the ordered card IDs until the next run.</summary>
+        public static void SetCarryOverCardIds(string[] ids) => _cards = ids;
+
+        /// <summary>Takes the tutorial rewards exactly once.</summary>
+        public static string[] ConsumeCarryOverCardIds()
+        {
+            var ids = _cards;
+            _cards = null;
+            return ids;
+        }
+
+        /// <summary>Requests the entrance altar lesson even after a refused offer.</summary>
+        public static void MarkArrivedFromTutorial() => _arrived = true;
+
+        /// <summary>Consumes the entrance lesson request once.</summary>
+        public static bool ConsumeArrivedFromTutorial()
+        {
+            bool arrived = _arrived;
+            _arrived = false;
+            return arrived;
+        }
+
         /// <summary>Whether tutorial mode is active.</summary>
         public static bool IsInTutorial { get; private set; }
         /// <summary>Optional gameplay destination selected before training.</summary>
@@ -32,6 +60,26 @@ namespace RetroFPS.Tutorial
         public static event Action OnTutorialCompleted;
         /// <summary>Reports entry to or exit from tutorial mode.</summary>
         public static event Action<bool> OnTutorialModeChanged;
+        /// <summary>Reports that the player opened the ESC Card Codex book.</summary>
+        public static event Action OnCardCodexOpened;
+        /// <summary>Whether the Pause Controls &amp; Guide overlay is currently open.</summary>
+        public static bool IsControlsGuideOpen { get; private set; }
+
+        /// <summary>Updates whether the Controls &amp; Guide overlay is open so HUD sidebars can hide cleanly.</summary>
+        public static void SetControlsGuideOpen(bool open) => IsControlsGuideOpen = open;
+
+        /// <summary>Reports the active Kefaret Altar tab index (0=Upgrades, 1=Cards, 2=Runes, 3=Bounties).</summary>
+        public static event Action<int> OnAltarTabChanged;
+        /// <summary>Requests opening the Controls &amp; Guide panel (e.g. before the final tutorial wave) with a close callback.</summary>
+        public static event Action<Action> OnControlsGuideRequested;
+
+        /// <summary>Requests the Controls &amp; Guide overlay; returns true if a host handled it.</summary>
+        public static bool RequestControlsGuide(Action onClosed)
+        {
+            if (OnControlsGuideRequested == null) return false;
+            OnControlsGuideRequested.Invoke(onClosed);
+            return true;
+        }
 
         /// <summary>Sets or clears the requested gameplay destination.</summary>
         public static void SetNextGameplayScene(string sceneName) => NextGameplaySceneName = sceneName ?? string.Empty;
@@ -46,6 +94,8 @@ namespace RetroFPS.Tutorial
         /// <summary>Begins training with no stale station prompt.</summary>
         public static void EnterTutorial()
         {
+            _cards = null;
+            _arrived = false;
             IsInTutorial = true;
             SetStationPrompt(false, null, null);
             OnTutorialModeChanged?.Invoke(true);
@@ -85,10 +135,18 @@ namespace RetroFPS.Tutorial
         /// <summary>Reports completion of the tutorial.</summary>
         public static void RaiseTutorialCompleted() => OnTutorialCompleted?.Invoke();
 
+        /// <summary>Reports that the player opened the Card Codex.</summary>
+        public static void RaiseCardCodexOpened() => OnCardCodexOpened?.Invoke();
+
+        /// <summary>Reports the active Kefaret Altar tab index.</summary>
+        public static void RaiseAltarTabChanged(int tabIndex) => OnAltarTabChanged?.Invoke(tabIndex);
+
         /// <summary>Clears cached state and subscriptions without sending notifications.</summary>
         public static void ResetForTesting()
         {
             IsInTutorial = false;
+            _cards = null;
+            _arrived = false;
             NextGameplaySceneName = string.Empty;
             IsStationPromptVisible = false;
             ActiveStationTitleKey = ActiveStationBodyKey = string.Empty;
@@ -96,7 +154,11 @@ namespace RetroFPS.Tutorial
             OnStationPromptChanged = null;
             OnStationCompleted = null;
             OnTutorialCompleted = null;
+            OnControlsGuideRequested = null;
             OnTutorialModeChanged = null;
+            OnCardCodexOpened = null;
+            OnAltarTabChanged = null;
+            IsControlsGuideOpen = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

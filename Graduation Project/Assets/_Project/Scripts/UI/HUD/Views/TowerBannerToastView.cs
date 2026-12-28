@@ -32,6 +32,16 @@ namespace RetroFPS.UI.HUD
         private bool _subscribed;
         private bool _choosing;
         private Vector2 _subtitleSize;
+        private const float ChoiceExpansion = 88f;
+        private RectTransform _bottomRule;
+
+        private void ResizeChoice(float delta)
+        {
+            if (transform is not RectTransform plate) return;
+            plate.sizeDelta += Vector2.up * delta;
+            if (_bottomRule == null) _bottomRule = plate.Find("BottomEmberRule") as RectTransform;
+            if (_bottomRule != null) _bottomRule.anchoredPosition += Vector2.down * delta;
+        }
 
         /// <summary>Wires serialized UI references from editor builders.</summary>
         public void Configure(CanvasGroup cg, TMP_Text title, TMP_Text subtitle)
@@ -87,17 +97,19 @@ namespace RetroFPS.UI.HUD
             {
                 if (!_choosing) return;
                 _choosing = false;
+                ResizeChoice(-ChoiceExpansion);
                 if (subtitleText != null) subtitleText.rectTransform.sizeDelta = _subtitleSize;
                 ShowNext();
                 return;
             }
-            if (titleText != null) titleText.text = "DÜŞMAN ETKİLERİ • Diğer yol kapanır";
+            if (!_choosing) ResizeChoice(ChoiceExpansion);
+            if (titleText != null) titleText.text = "SONRAKİ SAVAŞ • Diğer yol kapanır";
             if (subtitleText != null)
             {
                 var rect = subtitleText.rectTransform;
                 if (!_choosing) _subtitleSize = rect.sizeDelta;
-                rect.sizeDelta = new Vector2(_subtitleSize.x, 34);
-                subtitleText.text = left + "\n" + right;
+                rect.sizeDelta = _subtitleSize + Vector2.up * ChoiceExpansion;
+                subtitleText.text = left + "\n\n" + right;
             }
             _choosing = _showing = true;
             if (canvasGroup != null) canvasGroup.alpha = 1f;

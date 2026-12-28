@@ -257,6 +257,51 @@ namespace RetroFPS.Tests.EditMode
                 Object.DestroyImmediate(poolContainer);
             }
         }
+
+        [Test]
+        public void TeleportToPurificationShrine_ReturnsMessage_WhenNoShrineExists()
+        {
+            string message = DevPanelActions.TeleportToPurificationShrine();
+            Assert.IsTrue(message.Contains("bulunamadı"), message);
+        }
+
+        [Test]
+        public void TeleportToPurificationShrine_PrefersUnspentShrine_AndPositionsPlayerInFront()
+        {
+            _playerObj = new GameObject("TestTeleportPlayer");
+            _playerObj.AddComponent<CharacterController>();
+            _playerObj.AddComponent<PlayerMovement>();
+            _playerObj.transform.position = Vector3.zero;
+
+            GameObject spentShrineGo = new GameObject("SpentShrine");
+            GameObject freshShrineGo = new GameObject("FreshShrine");
+            try
+            {
+                spentShrineGo.transform.position = new Vector3(10f, 0f, 0f);
+                PurificationShrineInteractable spentShrine = spentShrineGo.AddComponent<PurificationShrineInteractable>();
+                typeof(PurificationShrineInteractable)
+                    .GetMethod("MarkSpent", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    ?.Invoke(spentShrine, null);
+
+                freshShrineGo.transform.position = new Vector3(40f, 0f, 20f);
+                freshShrineGo.transform.rotation = Quaternion.identity;
+                freshShrineGo.AddComponent<PurificationShrineInteractable>();
+
+                string message = DevPanelActions.TeleportToPurificationShrine();
+
+                Assert.IsTrue(message.Contains("Arındırma Sunağı"), message);
+                Assert.IsFalse(message.Contains("Kullanılmış"), message);
+
+                Vector3 delta = _playerObj.transform.position - freshShrineGo.transform.position;
+                delta.y = 0f;
+                Assert.AreEqual(2.5f, delta.magnitude, 0.1f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(spentShrineGo);
+                Object.DestroyImmediate(freshShrineGo);
+            }
+        }
     }
 }
 #endif

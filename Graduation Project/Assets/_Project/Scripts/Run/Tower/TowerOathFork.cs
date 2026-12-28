@@ -1,4 +1,6 @@
 using System;
+using RetroFPS.Run.Cards;
+using RetroFPS.Weapons;
 using UnityEngine;
 using Kind = RetroFPS.Run.Tower.TowerRoomModifierKind;
 
@@ -10,15 +12,21 @@ namespace RetroFPS.Run.Tower
     {
         [SerializeField] private GameObject safeGates;
         [SerializeField] private GameObject riskGates;
-        // Keep adjacent pairs disjoint. Each rule appears on both sides over a full rotation.
+        // Every pair offers a player pact. Adjacent pairs share no rule, including the wrap.
         private static readonly (Kind left, Kind right)[] Pairs =
         {
-            (Kind.GlassFangs, Kind.StoneGuard),
-            (Kind.HeavyBlow, Kind.HollowArmor),
-            (Kind.StoneGuard, Kind.Rush),
-            (Kind.Swarm, Kind.GlassFangs),
-            (Kind.Rush, Kind.HeavyBlow),
-            (Kind.HollowArmor, Kind.Swarm)
+            (Kind.BladeTithe, Kind.Focus),
+            (Kind.Relay, Kind.Crossfeed),
+            (Kind.Aftershock, Kind.LastStand),
+            (Kind.StoneGuard, Kind.BladeTithe),
+            (Kind.Focus, Kind.Crossfeed),
+            (Kind.GlassFangs, Kind.Relay),
+            (Kind.LastStand, Kind.BladeTithe),
+            (Kind.Aftershock, Kind.HeavyBlow),
+            (Kind.HollowArmor, Kind.Focus),
+            (Kind.Relay, Kind.Aftershock),
+            (Kind.Rush, Kind.LastStand),
+            (Kind.Crossfeed, Kind.Swarm)
         };
         private int _pair;
         private bool _previewShown;
@@ -55,15 +63,41 @@ namespace RetroFPS.Run.Tower
         }
 
         private static string Reward(TowerRoomModifierSpec spec) => spec.RareWeightBoost > 0
-            ? "+2 cevher, daha yüksek nadir kart şansı" : "+4 cevher";
+            ? "+2 cevher, nadir şansı artar" : "+4 cevher";
 
-        internal void Preview()
+        private static string Description(TowerRoomModifierSpec spec) =>
+            (spec.IsPlayerPact ? "" : "Düşman ") + spec.Subtitle + " • " + Reward(spec);
+
+        private static string Offer(TowerRoomModifierSpec spec, CardInventory cards, WeaponSlot? held)
+        {
+            var hint = spec.Kind switch
+            {
+                Kind.BladeTithe when cards?.GetActiveSetTier(CardArchetype.Verdict) >= 2 => "Setin alınan hasarı azaltır",
+                Kind.BladeTithe when cards?.GetActiveSetTier(CardArchetype.Executioner) >= 2 => "Setin kılıç hasarını artırır",
+                Kind.BladeTithe => held == WeaponSlot.ExecutionerBlade ? "Kılıcın hazır" : "İyileşmek için kılıca geç",
+                Kind.Focus when cards?.GetActiveSetTier(CardArchetype.Verdict) == 3 => "Setin dolum cezasını hafifletir",
+                Kind.Focus => held == WeaponSlot.GothicShotgun ? "Saçmalar tek isabet sayılır" : "Kritiklerle irade yenile",
+                Kind.Crossfeed when cards?.GetActiveSetTier(CardArchetype.Tempest) == 3 => "Setin ikmal kaybını azaltır",
+                Kind.Crossfeed => held == WeaponSlot.RepeaterArbalest ? "Ok isabetleri fişek verir" : "Pompalı isabetleri ok verir",
+                Kind.Relay when cards?.HasId("brief_ember") == true => "Kısa Ömürlü Kor • Geçişte +%40 hasar",
+                Kind.Relay => "Örnek seri • Ok, kılıç, ok",
+                Kind.Aftershock when cards?.HasId("ash_wake") == true => "Kül Göçü de atılmayla tetiklenir",
+                Kind.Aftershock => held == WeaponSlot.GothicShotgun ? "Atıl ve yakından ateş et" : "Üst üste atılmak bonusu katlamaz",
+                Kind.LastStand when cards?.GetActiveSetTier(CardArchetype.BloodOath) >= 2 => "Setin iyileşme kaybını azaltır",
+                Kind.LastStand => "Canın yarıya çıkınca bonus biter",
+                _ => null
+            };
+            return (spec.IsPlayerPact ? "" : "Düşman ") + spec.Subtitle + "\n" + Reward(spec)
+                + (hint == null ? "" : "   •   " + hint);
+        }
+
+        internal void Preview(PlayerHealth player)
         {
             if (_previewShown || HasChosen) return;
             _previewShown = true;
-            RunEvents.ShowTowerChoice(
-                "SOL • " + Left.Subtitle + " • " + Reward(Left),
-                "SAĞ • " + Right.Subtitle + " • " + Reward(Right));
+            var held = player.GetComponent<WeaponController>()?.CurrentSlot;
+            var cards = RunEvents.CurrentRun?.Cards;
+            RunEvents.ShowTowerChoice("SOL • " + Offer(Left, cards, held), "SAĞ • " + Offer(Right, cards, held));
         }
 
         internal void HidePreview()
@@ -86,7 +120,7 @@ namespace RetroFPS.Run.Tower
             Chosen?.Invoke(right);
             HidePreview();
             RunEvents.RaiseTowerBanner(choice.Title + (right ? " • Sol yol kapandı" : " • Sağ yol kapandı"),
-                "Düşman " + choice.Subtitle + " • " + Reward(choice));
+                Description(choice));
             return true;
         }
     }

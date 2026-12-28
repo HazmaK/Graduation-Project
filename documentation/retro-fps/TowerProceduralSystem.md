@@ -72,7 +72,18 @@ tags:
 | Boş Zırh | Can %20 | Hasar %15 | 4 ruh cevheri |
 | Sürü | Hız %15 | Hasar %10 | 2 ruh cevheri ve yüksek nadir kart ağırlığı |
 
-**TowerOathFork.Pairs** altı farklı eşleşmeyi döndürür. Her kural bir kez solda, bir kez sağda görünür. Ardışık eşleşmelerde ortak kural yoktur. **MetaProfileData.nextTowerOath** yeni kule koşusu başlarken ilerler. Kayıttan devam etmek sırayı ilerletmez. **RunState.TowerOath** başlangıç sırasını **RunSaveData** içinde saklar. Her kat bir sonraki eşleşmeyi kullanır. Eski kayıtlar sıfırdan başlar.
+| Oyuncu kuralı | Kazanç | Bedel | Zafer bonusu |
+| --- | --- | --- | --- |
+| Kan Vergisi | Her 3 kılıç isabetinde 5 can | Alınan hasar %12 artar | 4 ruh cevheri |
+| Keskin Göz | Her 2 kritik isabette 1 irade | İrade dolum süresi %25 uzar | 2 ruh cevheri ve yüksek nadir kart ağırlığı |
+| Çapraz İkmal | Pompalı isabeti 2 ok, her 5 arbalet isabeti 1 fişek verir | Toplanan mühimmat %30 azalır | 4 ruh cevheri |
+| Kan Bağı | Son isabetten farklı silahla iki kez isabet kaydedince 5 can | Küre düşme şansı %30 azalır | 2 ruh cevheri ve yüksek nadir kart ağırlığı |
+| Artçı Darbe | Atılmadan sonraki ilk silah isabetine %30 ek hasar, birikmez | İrade dolum süresi %20 uzar | 4 ruh cevheri |
+| Son Nefes | Can yarının altındayken %25 ek hasar | İyileşme %15 azalır | 2 ruh cevheri ve yüksek nadir kart ağırlığı |
+
+**TowerOathFork.Pairs** 12 farklı eşleşmeyi döndürür. Altısında iki oyuncu kuralı, altısında bir oyuncu ve bir düşman kuralı yarışır. Ardışık eşleşmelerde ortak kural yoktur. **MetaProfileData.nextTowerOath** yeni kule koşusu başlarken ilerler. Kayıttan devam etmek sırayı ilerletmez. **RunState.TowerOath** başlangıç sırasını **RunSaveData** içinde saklar. Her kat bir sonraki eşleşmeyi kullanır. Eski kayıtlar sıfırdan başlar.
+
+Önizleme, kavşağa girişte eldeki silahı, kartları ve etkin setleri okur. Örneğin Kısa Ömürlü Kor kartı Kan Bağı için silah değiştirirken hasar avantajı sağlar. Teklif değerleri sabit kalır. **TowerPlayerPact** savaş başladığında silahların kendi isabet olaylarına bağlanır. Gecikmeli isabeti üreten silah sayılır. Pompalının tek atışındaki saçmalar tek bildirim verir. İyileşme, mühimmat ve hasar mevcut sınırları kullanır. Savaş bittiğinde, sıfırlandığında, oda devre dışı kaldığında veya kuleden çıkıldığında geçici çarpanlar ve sayaçlar temizlenir. Yeniden denemede aynı kural sıfır sayaçla başlar.
 
 **TowerBannerToastView** girişte iki teklifin şartlarını gösterir. **TowerRoomModifierController** seçim olayına abone olur ve kazançları oda temizlendiğinde uygular. Nadir kart bonusu olan seçeneklerde nadir ağırlık çarpanı 1,10 ve yadigâr ağırlık çarpanı 0,15 olur. Diğer seçeneklerde normal kat ilerlemesi geçerlidir.
 

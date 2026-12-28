@@ -7,6 +7,7 @@ using RetroFPS.Meta;
 using RetroFPS.Player;
 using RetroFPS.Relics;
 using RetroFPS.Run;
+using RetroFPS.Run.Cards;
 using RetroFPS.Run.Tutorial;
 using RetroFPS.Settings;
 using RetroFPS.Tutorial;
@@ -26,10 +27,9 @@ namespace RetroFPS.Tests
         private TutorialDirector _director;
         private PlayerHealth _health;
         private PlayerMovement _movement;
-        private PlayerParryController _parry;
-        private BladeSecretWall _seal;
-        private GameObject _entry;
-        private GameObject _exit;
+        private WeaponController _weapons;
+        private GameObject[] _gates;
+        private GameObject _portal;
 
         private sealed class Backend : ISettingsStore, IDisplayApplier, IAudioVolumeApplier
         {
@@ -89,6 +89,10 @@ namespace RetroFPS.Tests
             finally { RunEvents.CancelCardOffer(); }
             RunEvents.ShowTowerChoice("left", "right");
             RunEvents.RaiseActiveRelicChanged(ActiveRelicId.BellOfPenance, 1, 2);
+            RunEvents.RaiseActiveRelicChanged(ActiveRelicId.BloodChalice, 1, 2);
+            RunEvents.RaiseActiveRelicChanged(ActiveRelicId.CinderFlask, 1, 2);
+            RunEvents.RaiseActiveRelicChanged(ActiveRelicId.PurgatoryMirror, 1, 2);
+            RunEvents.RaiseActiveRelicChanged(ActiveRelicId.BoneMagnet, 1, 2);
             RunEvents.RaiseBoneKeysChanged(1);
             RunEvents.RaisePurifyPromptChanged(true);
             RunEvents.RaiseEnteredAraf();
@@ -101,8 +105,9 @@ namespace RetroFPS.Tests
             var expected = new[]
             {
                 TutorialHintId.KefaretAltar, TutorialHintId.CurseBlessingCards, TutorialHintId.OathFork,
-                TutorialHintId.ActiveRelic, TutorialHintId.BoneKeyAndReliquary,
-                TutorialHintId.PurificationShrine, TutorialHintId.ArafSecondChance
+                TutorialHintId.RelicBellOfPenance, TutorialHintId.RelicBloodChalice, TutorialHintId.RelicCinderFlask,
+                TutorialHintId.RelicPurgatoryMirror, TutorialHintId.RelicBoneMagnet,
+                TutorialHintId.BoneKeyAndReliquary, TutorialHintId.PurificationShrine, TutorialHintId.ArafSecondChance
             };
             DiscoverAll();
             DiscoverAll();
@@ -125,7 +130,7 @@ namespace RetroFPS.Tests
             if (inTutorial) TutorialEvents.ExitTutorial();
             else GameSettings.Service.SetShowTutorialHints(true);
             DiscoverAll();
-            Assert.AreEqual(7, _requests.Count);
+            Assert.AreEqual(11, _requests.Count);
         }
 
         /// <summary>Only visible reliquary prompts share the bone key discovery.</summary>
@@ -137,7 +142,7 @@ namespace RetroFPS.Tests
         public void ReliquaryAndKeysShareOneHint(string key)
         {
             RunEvents.RaiseWorldPromptChanged(false, key);
-            RunEvents.RaiseWorldPromptChanged(true, "hud.tutorial.portal.prompt");
+            RunEvents.RaiseWorldPromptChanged(true, "hud.tutorial.parry.title", "hud.tutorial.parry.body");
             RunEvents.RaiseWorldPromptChanged(true, "hud.prompt.relic_take");
             RunEvents.RaiseWorldPromptChanged(true, "hud.prompt.blade_secret_wall");
             RunEvents.RaiseBoneKeysChanged(0);
@@ -153,302 +158,311 @@ namespace RetroFPS.Tests
             Assert.AreEqual(1, _requests.Count);
         }
 
+        /// <summary>First card acquisition pins the Card Codex guide until the player opens the ESC Card Codex.</summary>
+        [Test]
+        public void FirstCardAcquiredPinsCardCodexPromptUntilOpened()
+        {
+            var card = ScriptableObject.CreateInstance<CurseBlessingDefinition>();
+            try
+            {
+                string completedTitle = null;
+                TutorialEvents.OnStationCompleted += title => completedTitle = title;
+                var acquired = (Action<CurseBlessingDefinition>)typeof(RunEvents)
+                    .GetField(nameof(RunEvents.OnCardAcquired), BindingFlags.Static | BindingFlags.NonPublic)
+                    .GetValue(null);
+                acquired(card);
+                Assert.IsTrue(TutorialEvents.IsStationPromptVisible);
+                Assert.AreEqual("hud.hint.card_codex.title", TutorialEvents.ActiveStationTitleKey);
+                Assert.IsFalse(MetaRuntime.Profile.HasSeenTutorialHint(TutorialHintId.CardCodex));
+
+                TutorialEvents.RaiseCardCodexOpened();
+                Assert.IsFalse(TutorialEvents.IsStationPromptVisible);
+                Assert.AreEqual("hud.hint.card_codex.title", completedTitle);
+                Assert.IsTrue(MetaRuntime.Profile.HasSeenTutorialHint(TutorialHintId.CardCodex));
+
+                // Subsequent card pickups do not re-pin the codex prompt.
+                acquired(card);
+                Assert.IsFalse(TutorialEvents.IsStationPromptVisible);
+            }
+            finally
+            {
+                Object.DestroyImmediate(card);
+            }
+        }
+
+
+        /// <summary>Only the player may cross the walk-in exit, including a tagged child collider.</summary>
+        [Test]
+        public void WalkInPortalAcceptsLayerOrTagAndIgnoresOtherActors()
+        {
+            var portal = Child("Exit").AddComponent<TutorialPortalInteractable>();
+            portal.Configure(null);
+            Assert.IsTrue(portal.GetComponent<BoxCollider>().isTrigger);
+            var test = typeof(TutorialPortalInteractable).GetMethod("IsPlayer", BindingFlags.Static | BindingFlags.NonPublic);
+            var actor = Child("Actor").AddComponent<BoxCollider>();
+            var args = new object[] { actor };
+            Assert.AreEqual(false, test.Invoke(null, args));
+            actor.gameObject.layer = GameLayers.Player;
+            Assert.AreEqual(true, test.Invoke(null, args));
+            actor.gameObject.layer = 0;
+            actor.gameObject.tag = "Player";
+            Assert.AreEqual(true, test.Invoke(null, args));
+        }
+
         private void EnableDirector(bool protectedBefore = false)
         {
             _director = _root.AddComponent<TutorialDirector>();
+            _movement = _root.AddComponent<PlayerMovement>();
             _health = _root.AddComponent<PlayerHealth>();
             _health.PreventDeath = protectedBefore;
-            _movement = _root.GetComponent<PlayerMovement>();
-            _parry = _root.AddComponent<PlayerParryController>();
-            _seal = Child("Seal").AddComponent<BladeSecretWall>();
-            _entry = Child("Entry");
-            _exit = Child("Exit");
-            var prefab = Child("Practice eye");
-            prefab.SetActive(false);
-            prefab.AddComponent<FlyingEyeAI>();
-            _director.Configure(_movement, _health, _parry, _root.AddComponent<WeaponController>(),
-                _root.AddComponent<PlayerAmmoInventory>(), _root.AddComponent<PlayerEnergy>(),
-                _root.transform, _seal, _entry, _exit, _root.transform, prefab);
+            _weapons = _root.AddComponent<WeaponController>();
+            _gates = new[] { Child("Blade"), Child("Arbalest"), Child("Hook") };
+            _portal = Child("Portal");
+            _portal.SetActive(false);
+            var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<CardCatalog>(
+                "Assets/_Project/Data/Araf/Cards/CardCatalog_Default.asset");
+            var waves = new TutorialDirector.Wave[10];
+            int[] sizes = { 1, 3, 2, 3, 3, 2, 4, 5, 1, 1 };
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                var enemies = new GameObject[sizes[i]];
+                for (int j = 0; j < enemies.Length; j++)
+                {
+                    enemies[j] = Child("Ghoul");
+                    enemies[j].AddComponent<BasicEnemyAI>();
+                    enemies[j].SetActive(false);
+                }
+                waves[i] = new TutorialDirector.Wave(enemies);
+            }
+            _director.Configure(_movement, _health, _weapons, null, _gates, _portal, catalog, waves);
             InvokeLifecycle(_director, "OnEnable");
         }
 
-        /// <summary>Both possible prior protection states survive tutorial teardown.</summary>
-        [TestCase(false), TestCase(true)]
-        public void TutorialOwnsProtectionOnlyWhileEnabled(bool protectedBefore)
+        private void Enter(TutorialStep step)
         {
-            EnableDirector(protectedBefore);
-            Assert.IsTrue(TutorialEvents.IsInTutorial);
-            Assert.IsTrue(_health.PreventDeath);
-            Assert.IsFalse(_entry.activeSelf);
-            Assert.IsTrue(_exit.activeSelf);
-            InvokeLifecycle(_director, "OnDisable");
-            Assert.IsFalse(TutorialEvents.IsInTutorial);
-            Assert.AreEqual(protectedBefore, _health.PreventDeath);
-            Assert.IsNull(Listener<Action>(_movement, nameof(PlayerMovement.OnSlideStarted)));
-        }
-
-        /// <summary>Exercises subscribed movement and weapon events plus the seal poll.</summary>
-        [Test]
-        public void ActionsCompleteOnlyTheirOwnObjectivesOnce()
-        {
-            EnableDirector();
-            int completions = 0;
-            TutorialEvents.OnStationCompleted += _ => completions++;
-            var slide = Listener<Action>(_movement, nameof(PlayerMovement.OnSlideStarted));
-            slide();
-            slide();
-            Assert.IsTrue(_director.Flow.IsStepDone(TutorialStep.Slide));
-            Listener<Action>(_movement, nameof(PlayerMovement.OnDashStarted))();
-            Assert.IsTrue(_director.Flow.IsStepDone(TutorialStep.Dash));
-            Listener<Action>(_movement, nameof(PlayerMovement.OnGrappleEnded))();
-            Assert.IsTrue(_director.Flow.IsStepDone(TutorialStep.ShotgunHook));
-            var detonate = (Action<bool>)typeof(ArbalestImpalerBolt)
-                .GetField(nameof(ArbalestImpalerBolt.OnImpalerDetonated), BindingFlags.Static | BindingFlags.NonPublic)
-                .GetValue(null);
-            detonate(false);
-            Assert.IsFalse(_director.Flow.IsStepDone(TutorialStep.ArbalestSuperDetonate));
-            detonate(true);
-            Assert.IsTrue(_director.Flow.IsStepDone(TutorialStep.ArbalestSuperDetonate));
-            InvokeLifecycle(_director, "Update");
-            Assert.IsFalse(_director.Flow.IsStepDone(TutorialStep.BladeBreakSeal));
-            _seal.gameObject.SetActive(false);
-            InvokeLifecycle(_director, "Update");
-            Assert.IsTrue(_director.Flow.IsStepDone(TutorialStep.BladeBreakSeal));
-            Assert.AreEqual(5, completions);
-        }
-
-        private GameObject _arbalestGate;
-        private GameObject _shotgunGate;
-
-        private void EnableWeaponRooms()
-        {
-            EnableDirector();
-            var ghoul = Child("Practice ghoul");
-            ghoul.SetActive(false);
-            ghoul.AddComponent<BasicEnemyAI>();
-            _arbalestGate = Child("Arbalest gate");
-            _shotgunGate = Child("Shotgun gate");
-            _arbalestGate.SetActive(false);
-            _shotgunGate.SetActive(false);
-            var pair = new[] { Child("Left").transform, Child("Right").transform };
-            _director.ConfigureWeaponRooms(ghoul, _arbalestGate, pair, pair, pair,
-                _shotgunGate, pair[0], pair[1]);
-            Assert.IsTrue(_arbalestGate.activeSelf && _shotgunGate.activeSelf);
-        }
-
-        private TutorialStationTrigger Enter(TutorialRoom room)
-        {
-            var station = Child(room.ToString()).AddComponent<TutorialStationTrigger>();
-            station.Configure(_director, room, string.Empty, string.Empty);
+            var station = Child("Station").AddComponent<TutorialStationTrigger>();
+            station.Configure(_director, _director.Flow.CurrentRoom, null, null, step <= TutorialStep.Jump, step);
             _director.HandleStationEntered(station);
-            return station;
-        }
-
-        private static T WeaponEvent<T>(Type weapon, string name) where T : Delegate =>
-            (T)weapon.GetField(name, BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
-
-        private IEncounterEnemy[] Pair(string field)
-        {
-            var slots = (IEncounterEnemy[])typeof(TutorialDirector).GetField(field, Private).GetValue(_director);
-            var pair = new[] { slots[0], slots[1] };
-            foreach (var enemy in pair)
-            {
-                Assert.IsNotNull(enemy);
-                enemy.EnemyTransform.SetParent(_root.transform);
-                if (enemy is BasicEnemyAI ghoul) Assert.IsFalse(ghoul.AutoRespawn);
-                else Assert.IsFalse(((FlyingEyeAI)enemy).AutoRespawn);
-            }
-            Assert.IsNull(slots[2]);
-            return pair;
-        }
-
-        private static void Kill(IEncounterEnemy enemy) =>
-            Listener<Action<IEncounterEnemy>>(enemy, nameof(IEncounterEnemy.OnEnemyDeath))(enemy);
-
-        private void Expire(string field, float delay)
-        {
-            var timer = typeof(TutorialDirector).GetField(field, Private);
-            Assert.AreEqual(delay, (float)timer.GetValue(_director));
-            timer.SetValue(_director, 0f);
-            InvokeLifecycle(_director, "Update");
-        }
-
-        /// <summary>A lethal weapon action reports its technique after damage dispatches both deaths.</summary>
-        [TestCase(TutorialRoom.Arbalest), TestCase(TutorialRoom.Shotgun)]
-        public void LethalTechniqueCancelsRetry(TutorialRoom room)
-        {
-            EnableWeaponRooms();
-            Enter(room);
-            bool shotgun = room == TutorialRoom.Shotgun;
-            var pair = Pair(shotgun ? "_shotgunEnemies" : "_arbalestEnemies");
-            Kill(pair[0]);
-            Kill(pair[1]);
-            if (shotgun)
-                WeaponEvent<Action<bool>>(typeof(GothicShotgunWeapon), nameof(GothicShotgunWeapon.OnMeatHookLatched))(true);
-            else
-                WeaponEvent<Action<bool>>(typeof(ArbalestImpalerBolt), nameof(ArbalestImpalerBolt.OnImpalerDetonated))(true);
-            Assert.IsFalse((shotgun ? _shotgunGate : _arbalestGate).activeSelf);
-            Assert.IsFalse(TutorialEvents.IsStationPromptVisible);
-        }
-
-        /// <summary>One missed wave grants a retry. The gate waits for both kills.</summary>
-        [TestCase(true), TestCase(false)]
-        public void ArbalestRetryOpensGateAfterSecondWave(bool superDetonate)
-        {
-            EnableWeaponRooms();
-            var station = Enter(TutorialRoom.Arbalest);
-            var first = Pair("_arbalestEnemies");
-            Assert.IsInstanceOf<BasicEnemyAI>(first[0]);
-            Assert.IsInstanceOf<BasicEnemyAI>(first[1]);
-            Kill(first[0]);
-            Kill(first[1]);
-            Assert.IsTrue(_arbalestGate.activeSelf);
             _director.HandleStationExited(station);
-            _director.HandleStationEntered(station);
-            Assert.AreEqual("hud.tutorial.arbalest_retry.title", TutorialEvents.ActiveStationTitleKey);
-            Expire("_arbalestRespawnTimer", 1.4f);
-            var retry = Pair("_arbalestEnemies");
-            Assert.AreNotSame(first[0], retry[0]);
-            WeaponEvent<Action<bool>>(typeof(ArbalestImpalerBolt),
-                nameof(ArbalestImpalerBolt.OnImpalerDetonated))(superDetonate);
-            Kill(retry[0]);
-            Assert.IsTrue(_arbalestGate.activeSelf);
-            Kill(retry[1]);
-            Assert.AreEqual(superDetonate ? 1 : 2, _director.Flow.ArbalestNonSuperClears);
-            Assert.IsTrue(_director.Flow.IsArbalestRoomCleared);
-            Assert.IsFalse(_arbalestGate.activeSelf);
-            Assert.IsFalse(TutorialEvents.IsStationPromptVisible);
         }
 
-        /// <summary>Lunge advances to the slam wave, with a timed fallback for early kills.</summary>
-        [TestCase(false), TestCase(true)]
-        public void BladeCombosLeadToSeal(bool lateLunge)
+        private void Clear(int count)
         {
-            EnableWeaponRooms();
-            Enter(TutorialRoom.Blade);
-            var first = Pair("_bladeEnemies");
+            var alive = ListenerArray();
+            Assert.AreEqual(count, typeof(TutorialDirector).GetField("_count", Private).GetValue(_director));
+            while (count > 0)
+            {
+                var enemy = (BasicEnemyAI)alive[--count];
+                Assert.IsFalse(enemy.AutoRespawn);
+                Listener<Action<IEncounterEnemy>>(enemy, "OnEnemyDeath")(enemy);
+            }
+        }
+
+        private IEncounterEnemy[] ListenerArray() =>
+            (IEncounterEnemy[])typeof(TutorialDirector).GetField("_alive", Private).GetValue(_director);
+
+        private void Tick() => InvokeLifecycle(_director, "LateUpdate");
+        private void AdvanceDelay(float expected)
+        {
+            var field = typeof(TutorialDirector).GetField("_delay", Private);
+            Assert.AreEqual(expected, field.GetValue(_director));
+            field.SetValue(_director, 0f);
+            InvokeLifecycle(_director, "StartObjective");
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void ProtectionSandboxAndSlotMaskAreScoped(bool previous)
+        {
+            EnableDirector(previous);
+            Assert.IsTrue(_health.PreventDeath);
+            Assert.AreEqual(RunPhase.Tower, RunEvents.CurrentRun.Phase);
+            Assert.AreEqual(8, ListenerArray().Length);
+            Assert.IsFalse(_weapons.IsSlotUnlocked(WeaponSlot.RepeaterArbalest));
+            Assert.IsTrue(_weapons.IsSlotUnlocked(WeaponSlot.ExecutionerBlade));
+            Assert.IsFalse(_weapons.IsSlotUnlocked(WeaponSlot.GothicShotgun));
+            Assert.IsFalse(_weapons.IsSlotUnlocked((WeaponSlot)32));
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++)
+            {
+                _weapons.SetSlotUnlocked(WeaponSlot.GothicShotgun, (i & 1) == 0);
+                _weapons.IsSlotUnlocked(WeaponSlot.ExecutionerBlade);
+            }
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(0, allocated);
+            InvokeLifecycle(_director, "OnDisable");
+            Assert.IsNull(RunEvents.CurrentRun);
+            Assert.AreEqual(previous, _health.PreventDeath);
+            for (int i = 0; i < 3; i++) Assert.IsTrue(_weapons.IsSlotUnlocked((WeaponSlot)i));
+        }
+
+        private void Signal(string method, object arg) =>
+            typeof(TutorialDirector).GetMethod(method, Private).Invoke(_director, new[] { arg });
+
+        [TestCase(true), TestCase(false)]
+        public void FourSectionsRequireCrossingAndResolveRealOffer(bool pick)
+        {
+            EnableDirector();
+            int shards = MetaRuntime.Profile.SoulShards;
+            Enter(TutorialStep.Slide);
+            Assert.AreEqual("hud.tutorial.jump.title", TutorialEvents.ActiveStationTitleKey);
+            Enter(TutorialStep.Jump);
+            Enter(TutorialStep.BladeLunge);
+            Clear(1);
+            Tick();
             Assert.AreEqual("hud.tutorial.blade_lunge.title", TutorialEvents.ActiveStationTitleKey);
-            var lunge = WeaponEvent<Action>(typeof(ExecutionerBladeWeapon),
-                nameof(ExecutionerBladeWeapon.OnBladeLungeExecuted));
-            if (!lateLunge) lunge();
-            Kill(first[0]);
-            Kill(first[1]);
-            if (lateLunge) Expire("_bladeAdvanceTimer", 1f);
-            var second = Pair("_bladeEnemies");
-            Assert.AreNotSame(first[0], second[0]);
-            Assert.AreEqual("hud.tutorial.blade_slam.title", TutorialEvents.ActiveStationTitleKey);
-            if (lateLunge) lunge();
-            Kill(second[0]);
-            Kill(second[1]);
-            WeaponEvent<Action<bool>>(typeof(ExecutionerBladeWeapon),
-                nameof(ExecutionerBladeWeapon.OnMeteorSlamLandedEvent))(true);
-            Assert.IsTrue(_director.Flow.IsBladeCombosDone);
-            Assert.AreEqual("hud.tutorial.blade.title", TutorialEvents.ActiveStationTitleKey);
-            _seal.gameObject.SetActive(false);
-            InvokeLifecycle(_director, "Update");
-            Assert.IsTrue(_director.Flow.IsStepDone(TutorialStep.BladeBreakSeal));
-            Assert.IsFalse(TutorialEvents.IsStationPromptVisible);
-        }
-
-        /// <summary>The hook and both mixed-wave kills unlock the bridge, including after a retry.</summary>
-        [TestCase(false), TestCase(true)]
-        public void ShotgunHookAndClearOpenGate(bool retry)
-        {
-            EnableWeaponRooms();
-            Enter(TutorialRoom.Shotgun);
-            var pair = Pair("_shotgunEnemies");
-            Assert.IsInstanceOf<BasicEnemyAI>(pair[0]);
-            Assert.IsInstanceOf<FlyingEyeAI>(pair[1]);
-            if (retry)
+            AdvanceDelay(1.0f);
+            InvokeLifecycle(_director, "OnLunge");
+            Clear(1);
+            Tick();
+            AdvanceDelay(0.65f);
+            InvokeLifecycle(_director, "OnLunge");
+            Signal("OnSlam", true);
+            Clear(3);
+            Tick();
+            Assert.IsFalse(_gates[0].activeSelf);
+            Enter(TutorialStep.ArbalestPrimary);
+            Assert.IsTrue(_weapons.IsSlotUnlocked(WeaponSlot.RepeaterArbalest));
+            Assert.IsFalse(_weapons.IsSlotUnlocked(WeaponSlot.GothicShotgun));
+            Signal("OnPrimary", WeaponSlot.RepeaterArbalest);
+            Clear(2);
+            Tick();
+            AdvanceDelay(0.65f);
+            Clear(3);
+            if (pick) Signal("OnDetonation", true);
+            Tick();
+            if (!pick)
             {
-                Kill(pair[0]);
-                Kill(pair[1]);
-                Assert.AreEqual("hud.tutorial.shotgun_retry.title", TutorialEvents.ActiveStationTitleKey);
-                Expire("_shotgunRespawnTimer", 1.4f);
-                pair = Pair("_shotgunEnemies");
+                Assert.IsTrue(_gates[1].activeSelf);
+                Clear(3);
+                Tick();
             }
-            WeaponEvent<Action<bool>>(typeof(GothicShotgunWeapon), nameof(GothicShotgunWeapon.OnMeatHookLatched))(true);
-            Assert.IsTrue(_director.Flow.IsStepDone(TutorialStep.ShotgunHook));
-            Kill(pair[1]);
-            Assert.IsTrue(_shotgunGate.activeSelf);
-            Kill(pair[0]);
-            Assert.IsTrue(_director.Flow.IsShotgunRoomCleared);
-            Assert.IsFalse(_shotgunGate.activeSelf);
-            Assert.IsFalse(TutorialEvents.IsStationPromptVisible);
-        }
-
-        private FlyingEyeAI PracticeEye()
-        {
-            var eye = (FlyingEyeAI)typeof(TutorialDirector).GetField("_activePracticeEye", Private).GetValue(_director);
-            Assert.IsTrue(eye != null);
-            eye.transform.SetParent(_root.transform);
-            Assert.IsFalse(eye.AutoRespawn);
-            return eye;
-        }
-
-        /// <summary>Verifies immediate parry victory and the timed two-kill bypass.</summary>
-        [TestCase(false), TestCase(true)]
-        public void ParryRoomOpensBothGatesAfterVictory(bool parried)
-        {
-            EnableDirector();
-            var station = Child("Parry").AddComponent<TutorialStationTrigger>();
-            station.Configure(_director, TutorialRoom.Parry, "hud.tutorial.parry.title", "hud.tutorial.parry.body");
-            _director.HandleStationEntered(station);
-            Assert.IsTrue(_entry.activeSelf && _exit.activeSelf);
-            var first = PracticeEye();
-            if (parried) Listener<Action<bool>>(_parry, nameof(PlayerParryController.OnParrySuccess))(true);
-            Listener<Action<IEncounterEnemy>>(first, nameof(FlyingEyeAI.OnEnemyDeath))(first);
-            if (!parried)
+            Assert.IsFalse(_gates[1].activeSelf);
+            Enter(TutorialStep.ShotgunHook);
+            Assert.IsTrue(_weapons.IsSlotUnlocked(WeaponSlot.GothicShotgun));
+            Clear(2);
+            Tick();
+            Assert.IsTrue(_gates[2].activeSelf);
+            _movement.transform.position = new Vector3(0, 4, 109);
+            Signal("OnHook", false);
+            InvokeLifecycle(_director, "OnReleased");
+            _movement.transform.position = new Vector3(0, 4, 124);
+            typeof(PlayerMovement).GetField("_isGrounded", Private).SetValue(_movement, true);
+            Tick();
+            Signal("OnPrimary", WeaponSlot.GothicShotgun);
+            Clear(2);
+            Tick();
+            Assert.IsFalse(_gates[2].activeSelf);
+            typeof(PlayerHealth).GetField("_currentHealth", Private).SetValue(_health, 100f);
+            Enter(TutorialStep.Parry);
+            Assert.AreEqual(75f, _health.CurrentHealth);
+            Assert.AreEqual("hud.tutorial.parry.title", TutorialEvents.ActiveStationTitleKey);
+            Signal("OnParry", pick);
+            Clear(1);
+            Tick();
+            if (!pick)
             {
-                Assert.IsFalse(_director.Flow.IsRoom3Cleared);
-                Assert.IsTrue(_exit.activeSelf);
-                Assert.AreEqual("hud.tutorial.parry_retry.title", TutorialEvents.ActiveStationTitleKey);
-                var timer = typeof(TutorialDirector).GetField("_parryRespawnTimer", Private);
-                Assert.Greater((float)timer.GetValue(_director), 0f);
-                timer.SetValue(_director, 0f);
-                InvokeLifecycle(_director, "Update");
-                var second = PracticeEye();
-                Assert.AreNotSame(first, second);
-                Listener<Action<IEncounterEnemy>>(second, nameof(FlyingEyeAI.OnEnemyDeath))(second);
+                Assert.AreEqual(TutorialStep.Parry, _director.Flow.Next);
+                Clear(1);
+                Tick();
             }
-            Assert.IsTrue(_director.Flow.IsRoom3Cleared);
-            Assert.AreEqual(!parried, _director.Flow.IsParryBypassUnlocked);
-            Assert.IsFalse(_entry.activeSelf);
-            Assert.IsFalse(_exit.activeSelf);
+            Assert.AreEqual(TutorialStep.WaveOne, _director.Flow.Next);
+            AdvanceDelay(2f);
+            Clear(4);
+            Tick();
+            AdvanceDelay(1.2f);
+            Assert.IsFalse(RunEvents.IsCardOfferOpen);
+            Clear(5);
+            Tick();
+            Assert.IsTrue(RunEvents.IsCardOfferOpen);
+            Assert.AreEqual("hud.tutorial.cards.title", TutorialEvents.ActiveStationTitleKey);
+            Assert.IsFalse(_portal.activeSelf);
+            RunEvents.ResolveCardOffer(pick ? RunEvents.CurrentCardOffer.Get(0) : null);
+            Assert.IsTrue(_portal.activeSelf);
+            InvokeLifecycle(_director, "CaptureRewards");
+            var tower = new RunState(101);
+            var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<CardCatalog>(
+                "Assets/_Project/Data/Araf/Cards/CardCatalog_Default.asset");
+            var import = typeof(RunDirector).GetMethod("ImportTutorialCards", BindingFlags.Static | BindingFlags.NonPublic);
+            var ids = TutorialEvents.ConsumeCarryOverCardIds();
+            Assert.AreEqual(pick ? 1 : 0, import.Invoke(null, new object[] { tower, catalog, ids }));
+            Assert.AreEqual(pick ? 1 : 0, tower.Cards.Count);
+            if (pick)
+            {
+                Assert.AreSame(RunEvents.CurrentRun.Cards.Get(0), tower.Cards.Get(0));
+                Assert.AreEqual(RunEvents.CurrentRun.Stats.Count, tower.Stats.Count);
+            }
+            Assert.IsNull(TutorialEvents.ConsumeCarryOverCardIds());
+            Assert.AreEqual("hud.tutorial.sanctum.title", TutorialEvents.ActiveStationTitleKey);
+            Assert.AreEqual(TutorialStep.EnterTowerPortal, _director.Flow.Next);
+            Assert.AreEqual("ProceduralTower", TutorialEvents.FallbackTowerSceneName);
+            Assert.AreEqual(shards, MetaRuntime.Profile.SoulShards);
         }
 
-        /// <summary>An incomplete station prompt remains pinned after exit until its objective completes.</summary>
+        /// <summary>Any Meteor Slam (from JumpPad, Overlook, or Lunge+Slam) unlocks the Blade exit gate once enemies are cleared.</summary>
         [Test]
-        public void IncompleteStationPromptStaysVisibleAfterExitUntilCompleted()
+        public void BladeSlamWithoutMidAirLungeStillOpensExitGate()
         {
             EnableDirector();
-            var arbalest = Child("Arbalest").AddComponent<TutorialStationTrigger>();
-            arbalest.Configure(_director, TutorialRoom.Arbalest,
-                "hud.tutorial.arbalest.title", "hud.tutorial.arbalest.body", false, TutorialStep.ArbalestSuperDetonate, true);
-            var slide = Child("Slide").AddComponent<TutorialStationTrigger>();
-            slide.Configure(_director, TutorialRoom.Movement,
-                "hud.tutorial.slide.title", "hud.tutorial.slide.body", false, TutorialStep.Slide, true);
+            Enter(TutorialStep.Slide);
+            Enter(TutorialStep.Jump);
+            Enter(TutorialStep.BladeLunge);
+            InvokeLifecycle(_director, "OnLunge");
+            Clear(1);
+            Tick();
+            AdvanceDelay(0.65f);
+            // Slam from JumpPad/Overlook without pressing Lunge immediately prior.
+            Signal("OnSlam", true);
+            Clear(3);
+            Tick();
+            Assert.IsFalse(_gates[0].activeSelf);
+            Assert.AreEqual(TutorialStep.ArbalestPrimary, _director.Flow.Next);
+        }
 
-            Listener<Action>(_movement, nameof(PlayerMovement.OnSlideStarted))();
-            _director.HandleStationEntered(arbalest);
+        /// <summary>Killing enemies without the required technique respawns the wave until performed.</summary>
+        [Test]
+        public void KillingEnemiesWithoutTechniqueRespawnsWave()
+        {
+            EnableDirector();
+            Enter(TutorialStep.Slide);
+            Enter(TutorialStep.Jump);
+            Enter(TutorialStep.BladeLunge);
+            InvokeLifecycle(_director, "OnLunge");
+            Clear(1);
+            Tick();
+            AdvanceDelay(0.65f);
+            // Kill all 3 pit Ghouls without performing Meteor Slam -> schedules respawn.
+            Clear(3);
+            Tick();
+            Assert.IsTrue(_gates[0].activeSelf);
+            Assert.AreEqual(TutorialStep.BladeMeteorSlam, _director.Flow.Next);
+            AdvanceDelay(1.0f);
+            Assert.AreEqual(3, typeof(TutorialDirector).GetField("_count", Private).GetValue(_director));
+            // Now perform Meteor Slam and clear -> exit gate opens.
+            Signal("OnSlam", true);
+            Clear(3);
+            Tick();
+            Assert.IsFalse(_gates[0].activeSelf);
+            Assert.AreEqual(TutorialStep.ArbalestPrimary, _director.Flow.Next);
+        }
+
+        /// <summary>Opening the Kefaret Altar displays per-tab explanations (including Soul Shards) and clears on close.</summary>
+        [Test]
+        public void AltarTabsShowPerTabExplanationsAndClearOnClose()
+        {
+            RunEvents.RaiseAltarModalOpened();
             Assert.IsTrue(TutorialEvents.IsStationPromptVisible);
-            Assert.AreEqual("hud.tutorial.arbalest.title", TutorialEvents.ActiveStationTitleKey);
+            Assert.AreEqual("hud.hint.altar_tab.0.title", TutorialEvents.ActiveStationTitleKey);
 
-            // Leaving the trigger before completing the objective must NOT clear the prompt.
-            _director.HandleStationExited(arbalest);
-            Assert.IsTrue(TutorialEvents.IsStationPromptVisible);
-            Assert.AreEqual("hud.tutorial.arbalest.title", TutorialEvents.ActiveStationTitleKey);
+            TutorialEvents.RaiseAltarTabChanged(1);
+            Assert.AreEqual("hud.hint.altar_tab.1.title", TutorialEvents.ActiveStationTitleKey);
 
-            // Re-entering an already-completed trigger must NOT clear the active incomplete prompt.
-            _director.HandleStationEntered(slide);
-            Assert.IsTrue(TutorialEvents.IsStationPromptVisible);
-            Assert.AreEqual("hud.tutorial.arbalest.title", TutorialEvents.ActiveStationTitleKey);
+            TutorialEvents.RaiseAltarTabChanged(2);
+            Assert.AreEqual("hud.hint.altar_tab.2.title", TutorialEvents.ActiveStationTitleKey);
 
-            // Completing the required objective clears the prompt.
-            var detonate = (Action<bool>)typeof(ArbalestImpalerBolt)
-                .GetField(nameof(ArbalestImpalerBolt.OnImpalerDetonated), BindingFlags.Static | BindingFlags.NonPublic)
-                .GetValue(null);
-            detonate(true);
+            TutorialEvents.RaiseAltarTabChanged(3);
+            Assert.AreEqual("hud.hint.altar_tab.3.title", TutorialEvents.ActiveStationTitleKey);
+
+            RunEvents.RaiseAltarModalClosed();
             Assert.IsFalse(TutorialEvents.IsStationPromptVisible);
         }
     }

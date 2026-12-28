@@ -117,9 +117,66 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(controller.height, Is.EqualTo(2f).Within(0.0001f));
             Assert.That(controller.radius, Is.EqualTo(0.45f).Within(0.0001f));
             Assert.That(controller.center, Is.EqualTo(new Vector3(0f, 1f, 0f)));
+            var ghoul = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_Project/Prefabs/Enemies/Enemy_Ghoul_Stalker.prefab").GetComponent<CharacterController>();
+            float worldHeight = controller.height * controller.transform.lossyScale.y;
+            Assert.That(worldHeight, Is.EqualTo(2.465f).Within(.001f));
+            Assert.That(worldHeight, Is.GreaterThan(ghoul.height * ghoul.transform.lossyScale.y));
+            Assert.That(controller.radius * controller.transform.lossyScale.x,
+                Is.GreaterThan(ghoul.radius * ghoul.transform.lossyScale.x));
         }
 
-        /// <summary>Requires all view references and renderer arrays for the placeholder presentation.</summary>
+        [Test]
+        public void Giant_ClipsDriveTheRigAndShieldReturnsAfterSlam()
+        {
+            _instance = Object.Instantiate(_prefab);
+            var motion = _instance.GetComponent<PenitentMotion>();
+            Assert.That(motion, Is.Not.Null);
+            var data = new SerializedObject(motion);
+            foreach (string field in new[] { "block", "walk", "impact", "slam" })
+            {
+                var clip = (AnimationClip)Reference(data, field);
+                Assert.That(clip.length, Is.GreaterThan(0f), field);
+                Assert.That(clip.isLooping, Is.EqualTo(field == "walk"));
+            }
+            Assert.That(_instance.transform.Find("Visual/Placeholder").gameObject.activeSelf, Is.False);
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            object Call(string method, params object[] args) =>
+                typeof(PenitentMotion).GetMethod(method, flags).Invoke(motion, args);
+            var shield = (Transform)Reference(data, "shield");
+            var hand = (Transform)Reference(data, "wrist");
+            try
+            {
+                Call("OnEnable");
+                Vector3 guard = shield.position;
+                Call("SetMovement", 1f);
+                Call("AdvanceWalk", Vector3.forward * .625f);
+                Call("Sample", PenitentAttackPhase.Advance, 0f, .4f);
+                var clock = typeof(PenitentMotion).GetField("_walkTime", flags);
+                Assert.That((float)clock.GetValue(motion), Is.EqualTo(.384f).Within(.005f));
+                Call("AdvanceWalk", Vector3.forward * .625f + Vector3.up);
+                Assert.That((float)clock.GetValue(motion), Is.EqualTo(.384f).Within(.005f));
+                Assert.That(Vector3.Distance(guard, shield.position), Is.GreaterThan(.02f));
+                Call("React");
+                Call("Sample", PenitentAttackPhase.Advance, 0f, .2f);
+                Assert.That(Vector3.Distance(hand.position, shield.position), Is.LessThan(.5f * _instance.transform.lossyScale.x));
+                Call("Sample", PenitentAttackPhase.SlamWindup, .6f, .65f);
+                Assert.That(shield.position.y, Is.GreaterThan(3f));
+                Assert.That(Vector3.Distance(hand.position, shield.position), Is.LessThan(.4f * _instance.transform.lossyScale.x));
+                Vector3 contact = (Vector3)Call("SampleContact");
+                Assert.That(contact.y, Is.EqualTo(0f).Within(.02f));
+                Assert.That(contact.z, Is.InRange(.4f, 2f));
+                Assert.That(Vector3.Dot(shield.forward, Vector3.down), Is.GreaterThan(.99f));
+                Call("Sample", PenitentAttackPhase.SlamRecover, .6f, .6f);
+                Call("Sample", PenitentAttackPhase.GuardBroken, 0f, .2f);
+                Call("ResetPose");
+                Assert.That(Vector3.Distance(guard, shield.position), Is.LessThan(.001f));
+                Assert.That(_instance.transform.position, Is.EqualTo(Vector3.zero));
+            }
+            finally { Call("OnDisable"); }
+        }
+
+        /// <summary>Requires all view references and renderer arrays for the active art.</summary>
         [Test]
         public void ViewIsFullyWired()
         {
@@ -172,13 +229,16 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(Reference(new SerializedObject(plate), "owner"), Is.SameAs(_prefab.GetComponent<PenitentAI>()));
             SocketFollow follow = shield.GetComponent<SocketFollow>();
             Assert.That(follow, Is.Not.Null);
-            Assert.That(follow.Target, Is.SameAs(Required("Visual/Placeholder/ShieldPivot")));
+            Assert.That(follow.Target, Is.SameAs(Required("Visual/TowerShield")));
             Transform sockets = Required("Sockets");
             foreach (Transform socket in sockets)
             {
                 SocketFollow socketFollow = socket.GetComponent<SocketFollow>();
                 Assert.That(socketFollow, Is.Not.Null, socket.name);
-                Assert.That(socketFollow.Target, Is.Null, socket.name);
+                if (socket.name == "Socket_ShieldCenter") Assert.That(socketFollow.Target, Is.SameAs(follow.Target));
+                else if (socket.name == "Socket_Head") Assert.That(socketFollow.Target,
+                    Is.SameAs(Required("Hitboxes/Hitbox_Head").GetComponent<SocketFollow>().Target));
+                else Assert.That(socketFollow.Target, Is.Null, socket.name);
             }
         }
 
@@ -196,20 +256,21 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(sphere.radius, Is.GreaterThan(0f).And.LessThanOrEqualTo(0.08f));
             SocketFollow follow = face.GetComponent<SocketFollow>();
             Assert.That(follow, Is.Not.Null);
-            Assert.That(follow.Target, Is.Null);
-            Transform mark = Required("Visual/Placeholder/Face_Mark");
+            Assert.That(follow.Target, Is.SameAs(Required("Visual/FaceTarget")));
+            Transform mark = Required("Visual/TowerShield/Visor");
             Assert.That(mark.GetComponent<Renderer>(), Is.Not.Null);
             Assert.That(mark.GetComponent<Collider>(), Is.Null);
         }
 
-        /// <summary>The head hitbox has an unassigned SocketFollow so a model's head bone can drive it.</summary>
+        /// <summary>The head collider follows the animated skull.</summary>
         [Test]
-        public void HeadHitbox_HasUnassignedSocketFollow()
+        public void HeadHitbox_FollowsGiantHead()
         {
             Transform head = Required("Hitboxes/Hitbox_Head");
             SocketFollow follow = head.GetComponent<SocketFollow>();
             Assert.That(follow, Is.Not.Null);
-            Assert.That(follow.Target, Is.Null);
+            Assert.That(follow.Target.parent.name, Does.EndWith("Head"));
+            Assert.That(follow.Target.IsChildOf(Required("Visual/Model")), Is.True);
         }
 
         /// <summary>Standing-eye centre rays reach the face first through the visor at all required distances.</summary>
@@ -276,7 +337,7 @@ namespace RetroFPS.Tests.EditMode
             var data = new SerializedObject(_prefab.GetComponent<PenitentView>());
             SerializedProperty glows = data.FindProperty("glowRenderers");
             SerializedProperty tints = data.FindProperty("tintRenderers");
-            foreach (Renderer lid in Required("Visual/Placeholder/ShieldPivot").GetComponentsInChildren<Renderer>(true))
+            foreach (Renderer lid in Required("Visual/TowerShield/ShieldMesh").GetComponentsInChildren<Renderer>(true))
             {
                 bool bound = false;
                 for (int i = 0; i < glows.arraySize; i++)
@@ -413,6 +474,7 @@ namespace RetroFPS.Tests.EditMode
         public void Builder_RemovesLegacyLayoutAndKeepsOtherComponents()
         {
             _instance = Object.Instantiate(_prefab);
+            Object.DestroyImmediate(_instance.transform.Find("Visual/Model").gameObject);
             ConfigureInMemory(_instance);
             Transform telegraph = _instance.transform.Find("Telegraph");
             foreach (string name in new[] { "Glint", "SlamLine" })
@@ -447,6 +509,7 @@ namespace RetroFPS.Tests.EditMode
             {
                 ConfigureInMemory(instance);
                 Transform visual = instance.transform.Find("Visual");
+                Object.DestroyImmediate(visual.Find("Model").gameObject);
                 var model = new GameObject(animatorOnly ? "UserArt" : "Model");
                 model.transform.SetParent(visual, false);
                 model.transform.localPosition = new Vector3(1f, 2f, 3f);
@@ -520,6 +583,8 @@ namespace RetroFPS.Tests.EditMode
                 ConfigureInMemory(instance);
                 Transform visual = instance.transform.Find("Visual");
                 visual.Find("Placeholder").gameObject.SetActive(false);
+                visual.Find("Model").gameObject.SetActive(false);
+                visual.Find("TowerShield").gameObject.SetActive(false);
                 var model = new GameObject("Model");
                 model.transform.SetParent(visual, false);
                 var shield = new GameObject("sHiElD");

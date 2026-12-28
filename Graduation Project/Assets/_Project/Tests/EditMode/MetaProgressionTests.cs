@@ -130,10 +130,10 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(MetaUpgradeCatalog.GetLevelDescKey(id, 1), Is.Empty);
         }
 
-        [TestCase(0, 0, 2, 0f, false, 0f, 0f, 0f, 0f, 0f, 0f, 1f)]
-        [TestCase(1, 1, 2, -0.12f, false, 5f, 0f, 4f, 0f, 0f, 10f, 1f)]
-        [TestCase(2, 1, 3, -0.12f, true, 5f, 15f, 4f, 0.02f, 0f, 10f, 0.75f)]
-        [TestCase(3, 2, 3, -0.12f, true, 10f, 15f, 4f, 0.02f, 0.50f, 20f, 0.75f)]
+        [TestCase(0, 1, 2, 0f, false, 0f, 0f, 0f, 0f, 0f, 0f, 1f)]
+        [TestCase(1, 2, 2, -0.12f, false, 5f, 0f, 4f, 0f, 0f, 10f, 1f)]
+        [TestCase(2, 2, 3, -0.12f, true, 5f, 15f, 4f, 0.02f, 0f, 10f, 0.75f)]
+        [TestCase(3, 3, 3, -0.12f, true, 10f, 15f, 4f, 0.02f, 0.50f, 20f, 0.75f)]
         public void GameplayBonuses_MatchEveryLevel(int level, int rerolls, int choices, float recharge, bool refund,
             float wound, float sealHeal, float parryHeal, float window, float reflection, float health, float decay)
         {
@@ -161,7 +161,7 @@ namespace RetroFPS.Tests.EditMode
             var profile = new MetaProfileData();
             profile.AddSoulShards(1000);
             for (int level = 0; level < 3; level++) Assert.That(profile.TryPurchase(id), Is.True);
-            Assert.That(profile.RerollsPerRun, Is.EqualTo(id == MetaUpgradeId.FateDice ? 2 : 0));
+            Assert.That(profile.RerollsPerRun, Is.EqualTo(id == MetaUpgradeId.FateDice ? 3 : 1));
             Assert.That(profile.CardChoiceCount, Is.EqualTo(id == MetaUpgradeId.FateDice ? 3 : 2));
             Assert.That(profile.DashRechargePercentModifier, Is.EqualTo(id == MetaUpgradeId.WindStep ? -0.12f : 0f));
             Assert.That(profile.ParryRefundsDash, Is.EqualTo(id == MetaUpgradeId.WindStep));
@@ -509,7 +509,7 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(profile.TotalRuns, Is.Zero);
             Assert.That(profile.TotalVictories, Is.Zero);
             for (int i = 0; i < MetaUpgradeIds.Count; i++) Assert.That(profile.GetLevel((MetaUpgradeId)i), Is.Zero);
-            Assert.That(profile.RerollsPerRun, Is.Zero);
+            Assert.That(profile.RerollsPerRun, Is.EqualTo(MetaProfileData.BaseRerollsPerRun));
             Assert.That(profile.CardChoiceCount, Is.EqualTo(2));
             Assert.That(profile.OverhealDecayMultiplier, Is.EqualTo(1f));
         }

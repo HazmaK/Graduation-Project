@@ -86,19 +86,11 @@ Watcher prefabı 1. kademe düşüş zarını kullanır. Kefaretçi 2. kademedir
 **Beklenen can/öldürme (Ghoul, orta HP):** silah ≈ **1.2 HP**, headshot ≈ 2 HP, infaz ≈ **~10 HP**. Kritik HP'de silah ≈ 3 HP.
 Eski sistemde (çift zar ve sahte melee ile) pompalı öldürmesi başına ≈ 25+ HP düşüyordu. Bir düşman mermisi 18 hasar verir, yani artık yalnızca ateş ederek can toplamak mümkün değil.
 
-### 2.3 Cephane (`EnemyAmmoDropper`, düşman prefabları)
-| Parametre | Eski | Yeni |
-|---|---|---|
-| dropChance (silahla) | 0.65, kritik/“melee” garantili | **0.35**, yalnızca gerçek infaz garantili |
-| Silahla miktar (Shells / Bolts) | 4 / 15 (bonus 6 / 25) | **2 / 6** |
-| İnfazla miktar (Shells / Bolts) | — | **6 / 20** |
-| Pickup ömrü | 25 s | **15 s** |
-
-**Kaynak Geri Dönüş Oranı (RRR = beklenen kazanç / öldürme maliyeti):**
-- Pompalı öldürme (2 fişek): 0.35 × 2 = 0.7 fişek → **%35**
-- Arbalet öldürme (Ghoul ~7 ok): 0.35 × 6 = 2.1 ok → **%30**
-- İnfaz: 6 fişek = 3 pompalı öldürmesi, 20 ok = ~3 Ghoul. Döngüyü bu besler.
-- Hedef: Yalnızca silahla oynayan oyuncu başlangıç cephanesiyle (60 ok / 16 fişek) yaklaşık 20-25 öldürmede kurur. Her 3-4 öldürmede bir infaz yapan oyuncu ise cephanesini sürdürebilir.
+### 2.3 Cephane (Seçenek B)
+- PlayerAmmoInventory başlangıç / kapasite değerleri 35 / 75 ok ve 10 / 20 fişektir. EnemyAmmoDropper daha düşük doluluk oranına sahip türü seçer.
+- AmmoDropPolicy tüm düşmanlar için ortak sayaç ve zamanlayıcı tutar. Silah ödülü 2 fişek veya 4 oktur. %12 taban şans Blood Tempest ile yarıya iner. En düşük doluluk %20 altında çarpan 1,85, %20 ile %70 arasında 1,25’ten 0,45’e doğrusal azalır. %70 ve üzerinde düşüş ve sayaç ilerlemesi durur.
+- Uygun 7. silah öldürmesi garantilidir. Her başarılı düşüş sayacı sıfırlar. İnfaz 4 fişek veya 10 ok verir, 4 saniye bekler ve iki havuz da en az %90 doluyken ödül vermez. guaranteedDrop bu sınırları atlar.
+- WaveSpawnDirector %25 altında en fazla iki, %25–60 arasında en fazla bir, %60 ve üzerinde sıfır paket verir (2 fişek veya 6 ok). ArenaAmmoCache 32 saniyede yenilenir (4 fişek veya 10 ok).
 
 > [!note] Otomatik can yenilenmesi kapalı
 > `PlayerHealth.enableAutoHeal = false`. Saklanıp beklemek can kazandırmaz. Yukarıdaki can/öldürme hesapları oyuncunun **tek** can kaynağını tanımlar.
@@ -145,7 +137,7 @@ Eski sistemde (çift zar ve sahte melee ile) pompalı öldürmesi başına ≈ 2
 
 ### `EnemyAmmoDropper.cs`
 - **Konum:** `Assets/_Project/Scripts/Combat/EnemyAmmoDropper.cs`
-- **Sorumluluk:** Cephane düşüşü. Silahla öldürmede şansa bağlıdır, infazda garantili ve bol düşer. En düşük orandaki cephane türünü seçer.
+- **Sorumluluk:** Cephane düşüşü. Silahla öldürmede şansa bağlıdır, infazda ortak bekleme süresine ve doluluğa bağlıdır. En düşük orandaki cephane türünü seçer.
 
 ### `MeleeDamageScope.cs`
 - **Konum:** `Assets/_Project/Scripts/Core/MeleeDamageScope.cs`

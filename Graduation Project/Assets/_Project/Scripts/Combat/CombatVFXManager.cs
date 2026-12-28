@@ -191,6 +191,7 @@ namespace RetroFPS.Combat
         private readonly System.Collections.Generic.List<Material> _ownedMaterials = new System.Collections.Generic.List<Material>(8);
         private ParticleSystem _deathBloodBurstSystem;
         private ParticleSystem _pixelExplosionSystem;
+        private ParticleSystem _batImpactPixelSystem;
         private ParticleSystem.EmitParams _explosionEmitParams;
         private Texture2D _texSparkParticle;
         private Texture2D _texSmokeParticle;
@@ -577,6 +578,12 @@ namespace RetroFPS.Combat
             _pixelExplosionSystem = explosionObj.AddComponent<ParticleSystem>();
             SetupPixelExplosionParticleSystem(_pixelExplosionSystem);
 
+            // 2c. Yarasa Saldırı Topu 4-Kare Piksel Çarpışma Patlaması (renk paletini koruyan nötr yaşam eğrisi)
+            GameObject batImpactObj = new GameObject("VFX_Pool_BatPixelImpact");
+            batImpactObj.transform.SetParent(transform, false);
+            _batImpactPixelSystem = batImpactObj.AddComponent<ParticleSystem>();
+            SetupBatImpactPixelSystem(_batImpactPixelSystem);
+
             // 3. Çevre Tozu ve Duman Sistemi (Soft Billowing Smoke)
             GameObject dustObj = new GameObject("VFX_Pool_Dust");
             dustObj.transform.SetParent(transform);
@@ -857,6 +864,66 @@ namespace RetroFPS.Combat
                 }
             );
             colorOverLifetime.color = blastGrad;
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = _explosionMaterial;
+        }
+
+        private void SetupBatImpactPixelSystem(ParticleSystem ps)
+        {
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.duration = 1.0f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.20f, 0.34f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 1.4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.55f, 1.15f);
+            main.startRotation = 0f;
+            main.gravityModifier = -0.06f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 64;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = 4;
+            sheet.numTilesY = 1;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0.999f));
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f);
+
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.60f), new Keyframe(0.30f, 1.12f), new Keyframe(0.75f, 1.22f), new Keyframe(1f, 0.88f)));
+
+            var colorOverLifetime = ps.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+            Gradient neutralFade = new Gradient();
+            neutralFade.SetKeys(
+                new GradientColorKey[]
+                {
+                    new GradientColorKey(Color.white, 0f),
+                    new GradientColorKey(new Color(0.88f, 0.88f, 0.88f), 0.55f),
+                    new GradientColorKey(new Color(0.32f, 0.30f, 0.30f), 1f)
+                },
+                new GradientAlphaKey[]
+                {
+                    new GradientAlphaKey(1f, 0f),
+                    new GradientAlphaKey(0.95f, 0.50f),
+                    new GradientAlphaKey(0f, 1f)
+                }
+            );
+            colorOverLifetime.color = neutralFade;
 
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
@@ -1251,6 +1318,106 @@ namespace RetroFPS.Combat
         public void SpawnOccultEnergyBurst(Vector3 position, bool isDeflected)
         {
             // Kullanıcı tercihi doğrultusunda mor/mavi enerji patlaması devre dışı bırakıldı.
+        }
+
+        /// <summary>
+        /// Yarasa saldırı topu çarpışmasında oyunun Kan &amp; Cehennem Koru piksel diline uygun
+        /// 4-kare piksel patlama bulutu, piksel kor/kül kıvılcımları ve anlık darbe ışığı üretir.
+        /// </summary>
+        public void SpawnBatProjectileImpact(Vector3 position, Vector3 normal, bool isHeavy, bool isDeflected)
+        {
+            Vector3 safeNormal = normal.sqrMagnitude > 0.0001f ? normal.normalized : Vector3.up;
+            Vector3 origin = position + safeNormal * 0.06f;
+
+            Color coreColor = isDeflected
+                ? PixelBatAttackTextures.DeflectedCoreColor
+                : (isHeavy ? PixelBatAttackTextures.HeavyCoreColor : PixelBatAttackTextures.LightCoreColor);
+            Color midColor = isDeflected
+                ? PixelBatAttackTextures.DeflectedMidColor
+                : (isHeavy ? PixelBatAttackTextures.HeavyMidColor : PixelBatAttackTextures.LightMidColor);
+            Color edgeColor = isDeflected
+                ? PixelBatAttackTextures.DeflectedEdgeColor
+                : (isHeavy ? PixelBatAttackTextures.HeavyEdgeColor : PixelBatAttackTextures.LightEdgeColor);
+
+            if (isHeavy && !isDeflected && _pixelExplosionSystem != null)
+            {
+                // Ağır Hüküm Koru: 4-kare piksel ateş çekirdeği + çevre kor/is bulutları.
+                _explosionEmitParams.position = origin;
+                _explosionEmitParams.velocity = safeNormal * 0.45f;
+                _explosionEmitParams.startSize = 1.35f;
+                _explosionEmitParams.startLifetime = 0.34f;
+                _explosionEmitParams.startColor = Color.white;
+                _pixelExplosionSystem.Emit(_explosionEmitParams, 1);
+
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 offset = Random.insideUnitSphere * 0.42f;
+                    _explosionEmitParams.position = origin + offset;
+                    _explosionEmitParams.velocity = (safeNormal * 0.9f + offset.normalized * 1.4f);
+                    _explosionEmitParams.startSize = Random.Range(0.65f, 1.05f);
+                    _explosionEmitParams.startLifetime = Random.Range(0.22f, 0.36f);
+                    _explosionEmitParams.startColor = i % 2 == 0 ? new Color(0.85f, 0.35f, 0.16f, 0.96f) : Color.white;
+                    _pixelExplosionSystem.Emit(_explosionEmitParams, 1);
+                }
+            }
+            else if (_batImpactPixelSystem != null)
+            {
+                // Hafif Kan Kıvılcımı veya Yansıyan Karşı Hüküm: rengini koruyan 4-kare piksel patlama.
+                _explosionEmitParams.position = origin;
+                _explosionEmitParams.velocity = safeNormal * 0.35f;
+                _explosionEmitParams.startSize = isDeflected ? (isHeavy ? 1.45f : 0.95f) : 0.68f;
+                _explosionEmitParams.startLifetime = isDeflected ? 0.28f : 0.22f;
+                _explosionEmitParams.startColor = midColor;
+                _batImpactPixelSystem.Emit(_explosionEmitParams, 1);
+
+                if (isDeflected && isHeavy)
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector3 offset = Random.insideUnitSphere * 0.38f;
+                        _explosionEmitParams.position = origin + offset;
+                        _explosionEmitParams.velocity = safeNormal * 0.8f + offset.normalized * 1.3f;
+                        _explosionEmitParams.startSize = Random.Range(0.60f, 0.92f);
+                        _explosionEmitParams.startLifetime = Random.Range(0.20f, 0.30f);
+                        _explosionEmitParams.startColor = i == 0 ? coreColor : midColor;
+                        _batImpactPixelSystem.Emit(_explosionEmitParams, 1);
+                    }
+                }
+            }
+
+            if (_sparkParticleSystem != null)
+            {
+                _sparkParticleSystem.transform.position = origin;
+                _sparkParticleSystem.transform.rotation = Quaternion.identity;
+
+                int primaryCount = isHeavy ? 14 : 7;
+                int hotCount = isHeavy ? 8 : 4;
+                int ashCount = isHeavy ? 6 : 3;
+
+                _signalEmitParams.startColor = midColor;
+                _signalEmitParams.startLifetime = isHeavy ? 0.38f : 0.26f;
+                _signalEmitParams.startSize = isHeavy ? 0.26f : 0.18f;
+                _sparkParticleSystem.Emit(_signalEmitParams, primaryCount);
+
+                _signalEmitParams.startColor = coreColor;
+                _signalEmitParams.startLifetime = isHeavy ? 0.28f : 0.20f;
+                _signalEmitParams.startSize = isHeavy ? 0.20f : 0.14f;
+                _sparkParticleSystem.Emit(_signalEmitParams, hotCount);
+
+                _signalEmitParams.startColor = isDeflected ? new Color(1f, 0.86f, 0.30f, 0.95f) : edgeColor;
+                _signalEmitParams.startLifetime = isHeavy ? 0.44f : 0.30f;
+                _signalEmitParams.startSize = isHeavy ? 0.28f : 0.19f;
+                _sparkParticleSystem.Emit(_signalEmitParams, ashCount);
+            }
+
+            if (_muzzlePointLight != null)
+            {
+                _muzzlePointLight.transform.position = origin;
+                _muzzlePointLight.color = midColor;
+                _muzzlePointLight.intensity = isHeavy ? 6.2f : (isDeflected ? 5.0f : 3.2f);
+                _muzzlePointLight.enabled = true;
+                _muzzleLightTimer = isHeavy ? 0.06f : 0.04f;
+            }
         }
 
         /// <summary>

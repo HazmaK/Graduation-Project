@@ -21,6 +21,11 @@ namespace RetroFPS.Combat
         [Tooltip("Doğuş yüksekliği ofseti")]
         [SerializeField] private float dropHeightOffset = 0.8f;
 
+        [SerializeField] private bool guaranteedPair;
+
+        /// <summary>Overrides random and execution drops with exactly two healing orbs.</summary>
+        public void GuaranteePair() => guaranteedPair = true;
+
         private bool _lastDamageWasCritical = false;
 
         public int EnemyTier { get => enemyTier; set => enemyTier = value; }
@@ -45,7 +50,12 @@ namespace RetroFPS.Combat
             bool isCrit = isCriticalKill || _lastDamageWasCritical;
             Vector3 dropPosition = transform.position + Vector3.up * dropHeightOffset;
 
-            if (guaranteedDrop)
+            if (guaranteedPair)
+            {
+                manager.SpawnOrb(dropPosition - Vector3.right * 0.45f, manager.StandardOrbHeal);
+                manager.SpawnOrb(dropPosition + Vector3.right * 0.45f, manager.StandardOrbHeal);
+            }
+            else if (guaranteedDrop)
             {
                 // Kesin düşüş (elit/mini-boss): 1 küre garantili, infaz ile öldürülürse +1 küçük küre
                 float heal = (enemyTier >= 2) ? manager.HeavyOrbHeal : manager.StandardOrbHeal;

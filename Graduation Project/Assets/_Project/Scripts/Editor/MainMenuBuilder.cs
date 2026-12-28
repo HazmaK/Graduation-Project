@@ -181,7 +181,7 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("meta.upgrade.fate_dice.name", "Kader Zar\u0131", "Fate's Dice"),
                 new StringTable.Translation("meta.upgrade.fate_dice.lv1", "Her ko\u015fuda +1 kart yenileme hakk\u0131", "+1 card reroll per run"),
                 new StringTable.Translation("meta.upgrade.fate_dice.lv2", "Suna\u011f\u0131n sundu\u011fu kart se\u00e7imi 3'e \u00e7\u0131kar", "Card altars offer 3 choices"),
-                new StringTable.Translation("meta.upgrade.fate_dice.lv3", "Her ko\u015fuda toplam 2 kart yenileme hakk\u0131", "Total 2 card rerolls per run"),
+                new StringTable.Translation("meta.upgrade.fate_dice.lv3", "Her ko\u015fuda toplam 3 kart yenileme hakk\u0131", "Total 3 card rerolls per run"),
                 new StringTable.Translation("meta.upgrade.wind_step.name", "R\u00fczgar Ad\u0131m\u0131", "Wind Step"),
                 new StringTable.Translation("meta.upgrade.wind_step.lv1", "\u0130rade dolumu -%12", "Will recharge -12%"),
                 new StringTable.Translation("meta.upgrade.wind_step.lv2", "Parry +1 \u0130rade iade eder", "Parry restores +1 Will"),
@@ -285,6 +285,7 @@ namespace RetroFPS.Editor
         {
             (string key, string tr, string en)[] updates =
             {
+                ("meta.upgrade.fate_dice.lv3", "Her ko\u015fuda toplam 3 kart yenileme hakk\u0131", "Total 3 card rerolls per run"),
                 ("meta.upgrade.wind_step.lv1", "\u0130rade dolumu -%12", "Will recharge -12%"),
                 ("meta.upgrade.wind_step.lv2", "Parry +1 \u0130rade iade eder", "Parry restores +1 Will"),
                 ("meta.upgrade.wind_step.lv3", "+1 Maks. \u0130rade (4 pip)", "+1 Max Will (4 pips)"),

@@ -18,25 +18,42 @@ namespace RetroFPS.UI.HUD
     /// </summary>
     public sealed class PurificationShrineView : MonoBehaviour, IPauseEnvironment
     {
-        private const int MaxCardSlots = 6;
+        private const int MaxCardSlots = 9;
+        private const float FlipFrameDuration = 0.055f;
         private const float SacrificeHealAmount = 50f;
         private const float SacrificeOverhealCap = 175f;
         private const int SacrificeShardReward = 25;
 
-        private static readonly Color SelectedBorderColor = new Color(1f, 0.80f, 0.30f, 1f);
+        private static readonly Color SelectedBorderColor = new Color(1f, 0.84f, 0.34f, 1f);
         private static readonly Color UnselectedBorderColor = new Color(0.35f, 0.32f, 0.30f, 0.9f);
+        private static readonly int[] ForwardFlipOrder = { 1, 2, 3, 0 };
+        private static readonly int[] BackwardFlipOrder = { 3, 2, 1, 0 };
 
         [SerializeField] private GameObject modalLayer;
         [SerializeField] private GameObject promptRoot;
         [SerializeField] private TMP_Text promptLabel;
         [SerializeField] private TMP_Text titleText;
         [SerializeField] private TMP_Text subtitleText;
+        [SerializeField] private Image bookImage;
+        [SerializeField] private CanvasGroup pagesContentGroup;
         [SerializeField] private GameObject[] cardRowRoots;
         [SerializeField] private Button[] cardSelectButtons;
         [SerializeField] private Image[] cardRowBorders;
         [SerializeField] private Image[] cardRowIcons;
+        [SerializeField] private Image[] cardFaceImages;
+        [SerializeField] private Image[] cardArtImages;
         [SerializeField] private TMP_Text[] cardNameTexts;
         [SerializeField] private TMP_Text[] cardStatusTexts;
+        [SerializeField] private Image detailCardBody;
+        [SerializeField] private Image detailCardArt;
+        [SerializeField] private TMP_Text detailCardArchetypeText;
+        [SerializeField] private TMP_Text detailNameText;
+        [SerializeField] private TMP_Text detailStatusText;
+        [SerializeField] private TMP_Text detailBoonText;
+        [SerializeField] private TMP_Text detailCurseText;
+        [SerializeField] private Button prevPageButton;
+        [SerializeField] private Button nextPageButton;
+        [SerializeField] private Button closeButton;
         [SerializeField] private Button purifyButton;
         [SerializeField] private TMP_Text purifyLabel;
         [SerializeField] private Button empowerButton;
@@ -55,6 +72,11 @@ namespace RetroFPS.UI.HUD
         private BaseEventData _focusEvent;
         private PlayerHealth _cachedPlayer;
         private int _selectedIndex;
+        private int _currentPage;
+        private bool _flipping;
+        private bool _flipForward;
+        private float _flipElapsed;
+        private int _pendingPage;
         private bool _isOpen;
         private bool _ownsEnvironment;
         private bool _subscribed;
@@ -131,13 +153,16 @@ namespace RetroFPS.UI.HUD
             _buttonsBound = true;
             if (cardSelectButtons != null)
             {
-                if (cardSelectButtons.Length > 0 && cardSelectButtons[0] != null) cardSelectButtons[0].onClick.AddListener(SelectCard0);
-                if (cardSelectButtons.Length > 1 && cardSelectButtons[1] != null) cardSelectButtons[1].onClick.AddListener(SelectCard1);
-                if (cardSelectButtons.Length > 2 && cardSelectButtons[2] != null) cardSelectButtons[2].onClick.AddListener(SelectCard2);
-                if (cardSelectButtons.Length > 3 && cardSelectButtons[3] != null) cardSelectButtons[3].onClick.AddListener(SelectCard3);
-                if (cardSelectButtons.Length > 4 && cardSelectButtons[4] != null) cardSelectButtons[4].onClick.AddListener(SelectCard4);
-                if (cardSelectButtons.Length > 5 && cardSelectButtons[5] != null) cardSelectButtons[5].onClick.AddListener(SelectCard5);
+                for (int i = 0; i < cardSelectButtons.Length; i++)
+                {
+                    int slotIdx = i;
+                    if (cardSelectButtons[i] != null)
+                        cardSelectButtons[i].onClick.AddListener(() => SelectSlot(slotIdx));
+                }
             }
+            if (prevPageButton != null) prevPageButton.onClick.AddListener(PreviousPage);
+            if (nextPageButton != null) nextPageButton.onClick.AddListener(NextPage);
+            if (closeButton != null) closeButton.onClick.AddListener(Close);
             if (purifyButton != null) purifyButton.onClick.AddListener(OnPurifyClicked);
             if (empowerButton != null) empowerButton.onClick.AddListener(OnEmpowerClicked);
             if (sacrificeButton != null) sacrificeButton.onClick.AddListener(OnSacrificeClicked);
@@ -150,13 +175,12 @@ namespace RetroFPS.UI.HUD
             _buttonsBound = false;
             if (cardSelectButtons != null)
             {
-                if (cardSelectButtons.Length > 0 && cardSelectButtons[0] != null) cardSelectButtons[0].onClick.RemoveListener(SelectCard0);
-                if (cardSelectButtons.Length > 1 && cardSelectButtons[1] != null) cardSelectButtons[1].onClick.RemoveListener(SelectCard1);
-                if (cardSelectButtons.Length > 2 && cardSelectButtons[2] != null) cardSelectButtons[2].onClick.RemoveListener(SelectCard2);
-                if (cardSelectButtons.Length > 3 && cardSelectButtons[3] != null) cardSelectButtons[3].onClick.RemoveListener(SelectCard3);
-                if (cardSelectButtons.Length > 4 && cardSelectButtons[4] != null) cardSelectButtons[4].onClick.RemoveListener(SelectCard4);
-                if (cardSelectButtons.Length > 5 && cardSelectButtons[5] != null) cardSelectButtons[5].onClick.RemoveListener(SelectCard5);
+                for (int i = 0; i < cardSelectButtons.Length; i++)
+                    if (cardSelectButtons[i] != null) cardSelectButtons[i].onClick.RemoveAllListeners();
             }
+            if (prevPageButton != null) prevPageButton.onClick.RemoveListener(PreviousPage);
+            if (nextPageButton != null) nextPageButton.onClick.RemoveListener(NextPage);
+            if (closeButton != null) closeButton.onClick.RemoveListener(Close);
             if (purifyButton != null) purifyButton.onClick.RemoveListener(OnPurifyClicked);
             if (empowerButton != null) empowerButton.onClick.RemoveListener(OnEmpowerClicked);
             if (sacrificeButton != null) sacrificeButton.onClick.RemoveListener(OnSacrificeClicked);
@@ -184,9 +208,11 @@ namespace RetroFPS.UI.HUD
 
             _isOpen = true;
             _selectedIndex = 0;
+            _currentPage = 0;
             if (promptRoot != null) promptRoot.SetActive(false);
             modalLayer.SetActive(true);
             Refresh();
+            StartPageFlip(0, forward: true);
 
             EventSystem system = eventSystemGuard != null ? eventSystemGuard.ActiveSystem : EventSystem.current;
             Selectable focusTarget = purifyButton != null && purifyButton.IsInteractable()
@@ -210,6 +236,7 @@ namespace RetroFPS.UI.HUD
         {
             bool wasOpen = _isOpen;
             _isOpen = false;
+            _flipping = false;
             if (modalLayer != null && modalLayer.activeSelf) modalLayer.SetActive(false);
 
             if (_ownsEnvironment)
@@ -245,52 +272,82 @@ namespace RetroFPS.UI.HUD
             if (cancelLabel != null && strings != null)
                 cancelLabel.text = strings.Get("shrine.purify.action.cancel", language);
 
-            int count = cards != null ? Mathf.Min(cards.Count, MaxCardSlots) : 0;
-            if (_selectedIndex >= count) _selectedIndex = Mathf.Max(0, count - 1);
+            int totalCount = cards != null ? cards.Count : 0;
+            int totalPages = Mathf.Max(1, Mathf.CeilToInt(totalCount / (float)MaxCardSlots));
+            _currentPage = Mathf.Clamp(_currentPage, 0, totalPages - 1);
+            if (_selectedIndex >= totalCount) _selectedIndex = Mathf.Max(0, totalCount - 1);
+            if (prevPageButton != null) prevPageButton.gameObject.SetActive(totalPages > 1);
+            if (nextPageButton != null) nextPageButton.gameObject.SetActive(totalPages > 1);
+
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
+            if (bookImage != null && !_flipping && skin != null && skin.BookPages != null && skin.BookPages.Length > 0)
+                bookImage.sprite = skin.BookPages[0];
 
             string tagPurified = strings != null ? strings.Get("shrine.purify.tag.purified", language) : "PURIFIED";
             string tagEmpowered = strings != null ? strings.Get("shrine.purify.tag.empowered", language) : "EMPOWERED";
             string tagCursed = strings != null ? strings.Get("shrine.purify.tag.cursed", language) : "CURSED";
 
+            int pageStart = _currentPage * MaxCardSlots;
             if (cardRowRoots != null)
             {
                 for (int i = 0; i < cardRowRoots.Length; i++)
                 {
-                    bool active = i < count;
+                    int cardIdx = pageStart + i;
+                    bool active = cardIdx < totalCount;
                     if (cardRowRoots[i] != null) cardRowRoots[i].SetActive(active);
                     if (!active || cards == null) continue;
 
-                    CurseBlessingDefinition card = cards.Get(i);
-                    bool purified = cards.IsPurified(i);
-                    bool empowered = cards.IsEmpowered(i);
+                    CurseBlessingDefinition card = cards.Get(cardIdx);
+                    bool purified = cards.IsPurified(cardIdx);
+                    bool empowered = cards.IsEmpowered(cardIdx);
 
                     if (cardNameTexts != null && i < cardNameTexts.Length && cardNameTexts[i] != null)
                         cardNameTexts[i].text = strings != null && !string.IsNullOrEmpty(card.NameKey)
                             ? strings.Get(card.NameKey, language)
                             : card.Id;
 
+                    string statusStr = FormatStatusTag(purified, empowered, tagPurified, tagEmpowered, tagCursed);
                     if (cardStatusTexts != null && i < cardStatusTexts.Length && cardStatusTexts[i] != null)
-                    {
-                        if (purified && empowered) cardStatusTexts[i].text = tagPurified + " / " + tagEmpowered;
-                        else if (purified) cardStatusTexts[i].text = tagPurified;
-                        else if (empowered) cardStatusTexts[i].text = tagEmpowered;
-                        else cardStatusTexts[i].text = tagCursed;
-                    }
+                        cardStatusTexts[i].text = statusStr;
 
                     if (cardRowBorders != null && i < cardRowBorders.Length && cardRowBorders[i] != null)
-                        cardRowBorders[i].color = i == _selectedIndex ? SelectedBorderColor : UnselectedBorderColor;
-
-                    if (cardRowIcons != null && i < cardRowIcons.Length && cardRowIcons[i] != null && theme != null && theme.Skin != null)
                     {
-                        Sprite gem = theme.Skin.GetArchetypeGem((int)card.Archetype);
+                        bool isSelected = cardIdx == _selectedIndex;
+                        if (cardFaceImages != null && cardFaceImages.Length > i && cardFaceImages[i] != null)
+                            cardRowBorders[i].enabled = isSelected;
+                        else
+                            cardRowBorders[i].color = isSelected ? SelectedBorderColor : UnselectedBorderColor;
+                    }
+
+                    if (cardRowIcons != null && i < cardRowIcons.Length && cardRowIcons[i] != null && skin != null)
+                    {
+                        Sprite gem = skin.GetArchetypeGem((int)card.Archetype);
                         cardRowIcons[i].sprite = gem;
                         cardRowIcons[i].enabled = gem != null;
                         cardRowIcons[i].color = Color.white;
                     }
+
+                    if (cardFaceImages != null && i < cardFaceImages.Length && cardFaceImages[i] != null && skin != null)
+                    {
+                        Sprite face = skin.GetCardFace((int)card.Archetype);
+                        cardFaceImages[i].sprite = face;
+                        cardFaceImages[i].enabled = face != null;
+                    }
+
+                    if (cardArtImages != null && i < cardArtImages.Length && cardArtImages[i] != null && skin != null)
+                    {
+                        int artIndex = card.ArtIndex >= 0 ? card.ArtIndex : ComputeFallbackArtIndex(card.Id);
+                        Sprite art = skin.GetCardIllustration(artIndex);
+                        cardArtImages[i].sprite = art;
+                        cardArtImages[i].enabled = art != null;
+                    }
                 }
             }
 
-            bool hasSelection = cards != null && count > 0 && _selectedIndex < count;
+            bool hasSelection = cards != null && totalCount > 0 && _selectedIndex >= 0 && _selectedIndex < totalCount;
+            RefreshDetailPage(hasSelection ? cards.Get(_selectedIndex) : null, hasSelection && cards.IsPurified(_selectedIndex),
+                hasSelection && cards.IsEmpowered(_selectedIndex), language, skin, tagPurified, tagEmpowered, tagCursed);
+
             if (purifyButton != null)
                 purifyButton.interactable = hasSelection && !cards.IsPurified(_selectedIndex);
             if (empowerButton != null)
@@ -299,18 +356,107 @@ namespace RetroFPS.UI.HUD
                 sacrificeButton.interactable = hasSelection;
         }
 
-        private void SelectCard0() => SelectCard(0);
-        private void SelectCard1() => SelectCard(1);
-        private void SelectCard2() => SelectCard(2);
-        private void SelectCard3() => SelectCard(3);
-        private void SelectCard4() => SelectCard(4);
-        private void SelectCard5() => SelectCard(5);
-
-        private void SelectCard(int index)
+        private void RefreshDetailPage(CurseBlessingDefinition card, bool purified, bool empowered, LanguageSetting language,
+            UiSkinCatalog skin, string tagPurified, string tagEmpowered, string tagCursed)
         {
-            _selectedIndex = index;
+            if (card == null) return;
+            if (detailCardBody != null && skin != null)
+            {
+                Sprite face = skin.GetCardFace((int)card.Archetype);
+                detailCardBody.sprite = face;
+                detailCardBody.enabled = face != null;
+            }
+            if (detailCardArt != null && skin != null)
+            {
+                int artIndex = card.ArtIndex >= 0 ? card.ArtIndex : ComputeFallbackArtIndex(card.Id);
+                Sprite art = skin.GetCardIllustration(artIndex);
+                detailCardArt.sprite = art;
+                detailCardArt.enabled = art != null;
+            }
+            if (detailCardArchetypeText != null && strings != null)
+                detailCardArchetypeText.text = strings.Get(CardSetBonusCatalog.GetNameKey(card.Archetype), language);
+            if (detailNameText != null && strings != null)
+                detailNameText.text = !string.IsNullOrEmpty(card.NameKey) ? strings.Get(card.NameKey, language) : card.Id;
+            if (detailStatusText != null)
+            {
+                detailStatusText.text = FormatStatusTag(purified, empowered, tagPurified, tagEmpowered, tagCursed);
+                detailStatusText.color = purified && empowered ? new Color(0.58f, 0.34f, 0.05f, 1f)
+                    : purified ? new Color(0.11f, 0.34f, 0.56f, 1f)
+                    : empowered ? new Color(0.62f, 0.38f, 0.05f, 1f)
+                    : new Color(0.52f, 0.10f, 0.13f, 1f);
+            }
+            if (detailBoonText != null && strings != null)
+                detailBoonText.text = strings.Get(card.BoonKey, language);
+            if (detailCurseText != null && strings != null)
+            {
+                detailCurseText.text = strings.Get(card.CurseKey, language);
+                detailCurseText.fontStyle = purified ? FontStyles.Strikethrough : FontStyles.Normal;
+                detailCurseText.color = purified ? new Color(0.45f, 0.38f, 0.32f, 0.65f) : new Color(0.48f, 0.08f, 0.11f, 1f);
+            }
+        }
+
+        private static string FormatStatusTag(bool purified, bool empowered, string tagPurified, string tagEmpowered, string tagCursed)
+        {
+            if (purified && empowered) return tagPurified + " / " + tagEmpowered;
+            if (purified) return tagPurified;
+            if (empowered) return tagEmpowered;
+            return tagCursed;
+        }
+
+        private static int ComputeFallbackArtIndex(string cardId)
+        {
+            if (string.IsNullOrEmpty(cardId)) return 0;
+            uint hash = 2166136261u;
+            for (int i = 0; i < cardId.Length; i++) { hash ^= cardId[i]; hash *= 16777619u; }
+            return (int)(hash & 0x7FFFFFFFu);
+        }
+
+        private void SelectSlot(int slotIndex)
+        {
+            if (_flipping) return;
+            int cardIdx = _currentPage * MaxCardSlots + slotIndex;
+            CardInventory cards = RunEvents.CurrentRun?.Cards;
+            if (cards == null || cardIdx < 0 || cardIdx >= cards.Count) return;
+            _selectedIndex = cardIdx;
             MenuEvents.RaiseUiAudio(UiAudioEventType.Focus);
             Refresh();
+        }
+
+        private void PreviousPage()
+        {
+            CardInventory cards = RunEvents.CurrentRun?.Cards;
+            int totalPages = cards != null ? Mathf.Max(1, Mathf.CeilToInt(cards.Count / (float)MaxCardSlots)) : 1;
+            if (totalPages <= 1) return;
+            StartPageFlip((_currentPage + totalPages - 1) % totalPages, forward: false);
+        }
+
+        private void NextPage()
+        {
+            CardInventory cards = RunEvents.CurrentRun?.Cards;
+            int totalPages = cards != null ? Mathf.Max(1, Mathf.CeilToInt(cards.Count / (float)MaxCardSlots)) : 1;
+            if (totalPages <= 1) return;
+            StartPageFlip((_currentPage + 1) % totalPages, forward: true);
+        }
+
+        private void StartPageFlip(int targetPage, bool forward)
+        {
+            UiSkinCatalog skin = theme != null ? theme.Skin : null;
+            Sprite[] pages = skin != null ? skin.BookPages : null;
+            if (bookImage == null || pages == null || pages.Length < 4 || !Application.isPlaying)
+            {
+                _currentPage = targetPage;
+                _flipping = false;
+                if (pagesContentGroup != null) pagesContentGroup.alpha = 1f;
+                Refresh();
+                return;
+            }
+            _pendingPage = targetPage;
+            _flipForward = forward;
+            _flipping = true;
+            _flipElapsed = 0f;
+            if (pagesContentGroup != null) pagesContentGroup.alpha = 0f;
+            bookImage.sprite = pages[forward ? ForwardFlipOrder[0] : BackwardFlipOrder[0]];
+            MenuEvents.RaiseUiAudio(UiAudioEventType.Focus);
         }
 
         private void OnPurifyClicked()
@@ -403,6 +549,34 @@ namespace RetroFPS.UI.HUD
         private void Update()
         {
             if (!_isOpen) return;
+            if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
+            if (!Cursor.visible) Cursor.visible = true;
+
+            if (_flipping)
+            {
+                float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                _flipElapsed += dt;
+                int step = Mathf.FloorToInt(_flipElapsed / FlipFrameDuration);
+                int[] order = _flipForward ? ForwardFlipOrder : BackwardFlipOrder;
+                Sprite[] pages = theme != null && theme.Skin != null ? theme.Skin.BookPages : null;
+                if (pages != null && step < order.Length - 1)
+                {
+                    int frame = Mathf.Clamp(order[step], 0, pages.Length - 1);
+                    if (bookImage != null && pages[frame] != null) bookImage.sprite = pages[frame];
+                    if (pagesContentGroup != null) pagesContentGroup.alpha = 0f;
+                }
+                else
+                {
+                    if (bookImage != null && pages != null && pages.Length > 0 && pages[0] != null) bookImage.sprite = pages[0];
+                    _currentPage = _pendingPage;
+                    _selectedIndex = _currentPage * MaxCardSlots;
+                    _flipping = false;
+                    if (pagesContentGroup != null) pagesContentGroup.alpha = 1f;
+                    Refresh();
+                }
+                return;
+            }
+
             Keyboard keyboard = Keyboard.current;
             Gamepad gamepad = Gamepad.current;
             if ((keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||

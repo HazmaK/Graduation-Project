@@ -17,6 +17,8 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private bool archetypeOnParchment;
         [SerializeField] private UnityEngine.UI.Button button;
         [SerializeField] private CanvasGroup canvasGroup;
+        [SerializeField] private UnityEngine.UI.Image actionButtonImage;
+        [SerializeField] private Sprite actionIdleSprite, actionHoverSprite;
         [SerializeField] private Color commonColor = new Color(0.84f, 0.80f, 0.72f, 1f);
         [SerializeField] private Color rareColor = new Color(0.80f, 0.58f, 1.00f, 1f);
         [SerializeField] private Color relicColor = new Color(1.00f, 0.83f, 0.34f, 1f);
@@ -186,13 +188,16 @@ namespace RetroFPS.UI.HUD
                 if (archetypeGemImage != null) archetypeGemImage.enabled = visible && hasArchetypeGem;
             }
         }
-        /// <summary>Uses both a frame and scale to indicate focus.</summary>
+        /// <summary>Uses a frame or action-button sprite swap plus scale to indicate focus.</summary>
         public void SetSelected(bool selected)
         {
             isSelected = selected;
-            if (frame != null) frame.enabled = selected;
+            bool usesActionSprite = actionButtonImage != null && actionIdleSprite != null && actionHoverSprite != null;
+            if (usesActionSprite)
+                actionButtonImage.sprite = selected ? actionHoverSprite : actionIdleSprite;
+            if (frame != null) frame.enabled = selected && !usesActionSprite;
             if (!Application.isPlaying)
-                transform.localScale = selected ? Vector3.one * 1.025f : Vector3.one;
+                transform.localScale = selected ? Vector3.one * 1.04f : Vector3.one;
         }
 
         /// <summary>Prepares staggered entrance motion and initial opacity before reveal.</summary>

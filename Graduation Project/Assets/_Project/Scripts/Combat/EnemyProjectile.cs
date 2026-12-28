@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 
 namespace RetroFPS
 {
-    /// <summary>Enemy projectile with swept collision, parrying and optional pooled Eye-orb settings.</summary>
+    /// <summary>Enemy projectile with swept collision, parrying and optional pooled pixel Eye-orb settings.</summary>
     public class EnemyProjectile : MonoBehaviour
     {
         [Header("Flight")]
@@ -22,6 +22,14 @@ namespace RetroFPS
         [SerializeField, Tooltip("Reflected homing turn rate in degrees per second.")] private float reflectHomingDegPerSec;
         [SerializeField, Tooltip("Maximum angle to the shooter permitting homing; 180 permits all directions.")]
         private float reflectHomingMaxAngle = 180f;
+        [SerializeField, Tooltip("Unreflected homing turn rate in degrees per second (0 disables).")]
+        private float homingTurnRate;
+        [SerializeField, Tooltip("Distance in metres where unreflected homing permanently disengages.")]
+        private float homingStopDistance = 4.5f;
+        [SerializeField, Tooltip("Maximum seconds unreflected homing remains active.")]
+        private float homingMaxDuration = 2.6f;
+        [SerializeField, Tooltip("Maximum angle in degrees permitting unreflected homing before disengaging.")]
+        private float homingMaxAngle = 65f;
 
         [Header("Appearance")]
         [SerializeField, Tooltip("Fallback scale for legacy projectiles with zero local scale.")] private float fallbackScale = 0.40f;
@@ -30,9 +38,11 @@ namespace RetroFPS
         [SerializeField, Tooltip("Orb pulse angular frequency.")] private float pulseFrequency = 18f;
         [SerializeField, Tooltip("Orb pulse scale amplitude.")] private float pulseAmplitude = 0.12f;
         [SerializeField, Tooltip("Reflected orb tint.")] private Color deflectedColor = new Color(0.15f, 0.95f, 1f);
-        [SerializeField, Tooltip("Unreflected trail duration in seconds.")] private float trailTime = 0.22f;
-        [SerializeField, Tooltip("Unreflected trail starting width.")] private float trailStartWidth = 0.28f;
-        [SerializeField, Tooltip("Trail ending width.")] private float trailEndWidth = 0.02f;
+        [SerializeField, Tooltip("Unreflected light trail duration in seconds.")] private float trailTime = 0.22f;
+        [SerializeField, Tooltip("Unreflected light trail starting width.")] private float trailStartWidth = 0.26f;
+        [SerializeField, Tooltip("Heavy trail duration multiplier.")] private float heavyTrailTimeMultiplier = 1.45f;
+        [SerializeField, Tooltip("Heavy trail width multiplier.")] private float heavyTrailWidthMultiplier = 1.85f;
+        [SerializeField, Tooltip("Trail ending width.")] private float trailEndWidth = 0.03f;
         [SerializeField, Tooltip("Minimum distance between trail vertices.")] private float trailMinVertexDistance = 0.05f;
         [SerializeField, Tooltip("Reflected trail duration in seconds.")] private float deflectedTrailTime = 0.32f;
         [SerializeField, Tooltip("Reflected trail starting width.")] private float deflectedTrailStartWidth = 0.36f;
@@ -46,13 +56,33 @@ namespace RetroFPS
         private static readonly List<EnemyProjectile> _activeProjectiles = new List<EnemyProjectile>(128);
         private static PlayerParryController[] _playerParries;
         private static readonly Dictionary<Transform, ShooterBinding> ShooterBindings = new Dictionary<Transform, ShooterBinding>(128);
+
+        private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
-        private static readonly Gradient NormalTrailGradient = CreateTrailGradient(false);
-        private static readonly Gradient DeflectedTrailGradient = CreateTrailGradient(true);
+        private static readonly int CoreColorId = Shader.PropertyToID("_CoreColor");
+        private static readonly int MidColorId = Shader.PropertyToID("_MidColor");
+        private static readonly int EdgeColorId = Shader.PropertyToID("_EdgeColor");
+        private static readonly int UsePaletteId = Shader.PropertyToID("_UsePalette");
+        private static readonly int GlowIntensityId = Shader.PropertyToID("_GlowIntensity");
+        private static readonly int FrameCountId = Shader.PropertyToID("_FrameCount");
+        private static readonly int FrameRateId = Shader.PropertyToID("_FrameRate");
+        private static readonly int FrameOffsetId = Shader.PropertyToID("_FrameOffset");
+        private static readonly int SpinSpeedId = Shader.PropertyToID("_SpinSpeed");
+        private static readonly int SpinStepsId = Shader.PropertyToID("_SpinSteps");
+        private static readonly int ChargeProgressId = Shader.PropertyToID("_ChargeProgress");
+        private static readonly int PixelGridSizeId = Shader.PropertyToID("_PixelGridSize");
+        private static readonly int ViewOffsetId = Shader.PropertyToID("_ViewOffset");
+
+        private static readonly Gradient LightTrailGradient = CreateLightTrailGradient();
+        private static readonly Gradient HeavyTrailGradient = CreateHeavyTrailGradient();
+        private static readonly Gradient DeflectedTrailGradient = CreateDeflectedTrailGradient();
 
         private Transform _shooter;
         private Transform _originalShooter;
+        private Transform _homingTarget;
+        private float _homingTargetYOffset;
+        private bool _homingReleased;
         private IEncounterEnemy _originalEnemy;
         private IReflectPunishable _reflectPunishable;
         private float _age;
@@ -61,6 +91,13 @@ namespace RetroFPS
         private bool _isPooled;
         private Renderer _renderer;
         private TrailRenderer _trail;
+        private Transform _haloTransform;
+        private Renderer _haloRenderer;
+        private ParticleSystem _emberTrail;
+        private ParticleSystem.EmitParams _emberEmitParams;
+        private float _emberEmitAccumulator;
+        private float _framePhaseOffset;
+        private Color _launchColor = PixelBatAttackTextures.LightMidColor;
         private MaterialPropertyBlock _properties;
         private Vector3 _baseScale;
         private readonly RaycastHit[] _collisionHits = new RaycastHit[32];
@@ -168,21 +205,29 @@ namespace RetroFPS
             damage = projectileDamage;
             heavy = false;
             reflectHomingDegPerSec = 0f;
+            homingTurnRate = 0f;
+            _homingTarget = null;
+            _homingTargetYOffset = 0f;
+            _homingReleased = true;
             _baseScale = transform.localScale != Vector3.zero ? transform.localScale : Vector3.one * fallbackScale;
             CacheVisuals();
             BeginLaunch(shooter);
         }
 
-        internal void PrepareForPool(Renderer orbRenderer, TrailRenderer trail)
+        internal void PrepareForPool(Renderer orbRenderer, TrailRenderer trail,
+            Transform haloTransform = null, Renderer haloRenderer = null, ParticleSystem emberTrail = null)
         {
             _isPooled = true;
             _renderer = orbRenderer;
             _trail = trail;
+            _haloTransform = haloTransform;
+            _haloRenderer = haloRenderer;
+            _emberTrail = emberTrail;
             _properties = new MaterialPropertyBlock();
             SetupTrail();
         }
 
-        internal void InitializePooled(Transform shooter, in EnemyProjectileSettings settings)
+        internal void InitializePooled(Transform shooter, in EnemyProjectileSettings settings, float framePhaseOffset = 0f)
         {
             speed = settings.Speed;
             damage = settings.Damage;
@@ -192,10 +237,19 @@ namespace RetroFPS
             heavy = settings.Heavy;
             reflectHomingDegPerSec = settings.ReflectHomingDegPerSec;
             reflectHomingMaxAngle = settings.ReflectHomingMaxAngle;
+            _homingTarget = settings.HomingTarget;
+            _homingTargetYOffset = settings.HomingTargetYOffset;
+            homingTurnRate = settings.HomingTurnRate;
+            homingStopDistance = settings.HomingStopDistance;
+            homingMaxDuration = settings.HomingMaxDuration;
+            homingMaxAngle = settings.HomingMaxAngle;
+            _homingReleased = _homingTarget == null || homingTurnRate <= 0f;
+            _launchColor = settings.Color;
+            _framePhaseOffset = framePhaseOffset;
             _baseScale = Vector3.one * visualScale;
             transform.localScale = _baseScale;
             BeginLaunch(shooter);
-            SetTint(settings.Color);
+            ApplyPixelOrbVisuals(settings.Color, heavy, false);
         }
 
         private void BeginLaunch(Transform shooter)
@@ -225,11 +279,13 @@ namespace RetroFPS
                 }
             }
             _age = 0f;
+            _emberEmitAccumulator = 0f;
             _hasImpacted = false;
             _isDeflected = false;
             RefreshParryCache();
             SetupTrail();
-            _trail.Clear();
+            if (_trail != null) _trail.Clear();
+            if (_emberTrail != null) _emberTrail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
         private void CacheVisuals()
@@ -242,34 +298,142 @@ namespace RetroFPS
 
         private void SetupTrail()
         {
-            _trail.time = trailTime;
-            _trail.startWidth = trailStartWidth;
+            if (_trail == null) return;
+            _trail.time = heavy ? trailTime * heavyTrailTimeMultiplier : trailTime;
+            _trail.startWidth = heavy ? trailStartWidth * heavyTrailWidthMultiplier : trailStartWidth;
             _trail.endWidth = trailEndWidth;
             _trail.minVertexDistance = trailMinVertexDistance;
             if (_trail.sharedMaterial == null) _trail.sharedMaterial = EyeProjectilePool.SharedTrailMaterial;
-            _trail.colorGradient = NormalTrailGradient;
+            _trail.colorGradient = heavy ? HeavyTrailGradient : LightTrailGradient;
         }
 
-        private static Gradient CreateTrailGradient(bool deflected)
+        private static Gradient CreateLightTrailGradient()
         {
             Gradient gradient = new Gradient();
             gradient.SetKeys(
                 new[]
                 {
-                    new GradientColorKey(deflected ? new Color(0.2f, 0.95f, 1f) : new Color(0.95f, 0.2f, 1f), 0f),
-                    new GradientColorKey(deflected ? new Color(1f, 0.85f, 0.2f) : new Color(0.40f, 0.05f, 0.65f), 1f)
+                    new GradientColorKey(new Color(0.98f, 0.22f, 0.20f), 0f),
+                    new GradientColorKey(new Color(0.45f, 0.03f, 0.06f), 0.58f),
+                    new GradientColorKey(new Color(0.14f, 0.05f, 0.06f), 1f)
                 },
-                new[] { new GradientAlphaKey(deflected ? 0.95f : 0.85f, 0f), new GradientAlphaKey(0f, 1f) });
+                new[]
+                {
+                    new GradientAlphaKey(0.92f, 0f),
+                    new GradientAlphaKey(0.60f, 0.55f),
+                    new GradientAlphaKey(0f, 1f)
+                });
             return gradient;
         }
 
-        private void SetTint(Color color)
+        private static Gradient CreateHeavyTrailGradient()
         {
-            if (_renderer == null || _properties == null) return;
-            _properties.Clear();
-            _properties.SetColor(BaseColorId, color);
-            _properties.SetColor(ColorId, color);
-            _renderer.SetPropertyBlock(_properties);
+            Gradient gradient = new Gradient();
+            gradient.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1.00f, 0.84f, 0.30f), 0f),
+                    new GradientColorKey(new Color(0.98f, 0.32f, 0.05f), 0.45f),
+                    new GradientColorKey(new Color(0.24f, 0.06f, 0.04f), 1f)
+                },
+                new[]
+                {
+                    new GradientAlphaKey(0.96f, 0f),
+                    new GradientAlphaKey(0.76f, 0.55f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            return gradient;
+        }
+
+        private static Gradient CreateDeflectedTrailGradient()
+        {
+            Gradient gradient = new Gradient();
+            gradient.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(0.25f, 0.98f, 1.00f), 0f),
+                    new GradientColorKey(new Color(1.00f, 0.88f, 0.34f), 0.72f),
+                    new GradientColorKey(new Color(0.12f, 0.48f, 0.68f), 1f)
+                },
+                new[]
+                {
+                    new GradientAlphaKey(0.96f, 0f),
+                    new GradientAlphaKey(0.72f, 0.65f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            return gradient;
+        }
+
+        private void ApplyPixelOrbVisuals(Color baseColor, bool isHeavy, bool isDeflected)
+        {
+            if (_renderer != null && _properties != null)
+            {
+                _properties.Clear();
+                _properties.SetColor(BaseColorId, baseColor);
+                _properties.SetColor(ColorId, baseColor);
+                if (_isPooled)
+                {
+                    Texture2D sheet = isHeavy
+                        ? EyeProjectilePool.SharedHeavyOrbTexture
+                        : EyeProjectilePool.SharedLightOrbTexture;
+                    Color core = isDeflected
+                        ? PixelBatAttackTextures.DeflectedCoreColor
+                        : (isHeavy ? PixelBatAttackTextures.HeavyCoreColor : PixelBatAttackTextures.LightCoreColor);
+                    Color mid = isDeflected ? deflectedColor : baseColor;
+                    Color edge = isDeflected
+                        ? PixelBatAttackTextures.DeflectedEdgeColor
+                        : (isHeavy ? PixelBatAttackTextures.HeavyEdgeColor : PixelBatAttackTextures.LightEdgeColor);
+
+                    if (sheet != null) _properties.SetTexture(MainTexId, sheet);
+                    _properties.SetColor(CoreColorId, core);
+                    _properties.SetColor(MidColorId, mid);
+                    _properties.SetColor(EdgeColorId, edge);
+                    _properties.SetFloat(UsePaletteId, 1f);
+                    _properties.SetFloat(GlowIntensityId, isDeflected ? 2.5f : (isHeavy ? 2.3f : 2.0f));
+                    _properties.SetFloat(FrameCountId, isHeavy ? PixelBatAttackTextures.HeavyFrameCount : PixelBatAttackTextures.LightFrameCount);
+                    _properties.SetFloat(FrameRateId, isDeflected ? 16f : (isHeavy ? 12f : 14f));
+                    _properties.SetFloat(FrameOffsetId, _framePhaseOffset);
+                    _properties.SetFloat(SpinSpeedId, 0f);
+                    _properties.SetFloat(SpinStepsId, 0f);
+                    _properties.SetFloat(ChargeProgressId, 1f);
+                    _properties.SetFloat(PixelGridSizeId, isHeavy ? PixelBatAttackTextures.HeavyFrameSize : PixelBatAttackTextures.LightFrameSize);
+                    _properties.SetFloat(ViewOffsetId, 0.02f);
+                }
+                _renderer.SetPropertyBlock(_properties);
+            }
+
+            if (_haloTransform != null && _haloRenderer != null && _properties != null)
+            {
+                bool showHalo = _isPooled && (isHeavy || isDeflected);
+                _haloTransform.gameObject.SetActive(showHalo);
+                if (showHalo)
+                {
+                    _haloTransform.localScale = Vector3.one * (isDeflected ? 1.55f : 1.46f);
+                    Color haloCore = isDeflected ? PixelBatAttackTextures.DeflectedCoreColor : PixelBatAttackTextures.HeavyCoreColor;
+                    Color haloMid = isDeflected ? deflectedColor : baseColor;
+                    Color haloEdge = isDeflected ? PixelBatAttackTextures.DeflectedEdgeColor : PixelBatAttackTextures.HeavyEdgeColor;
+
+                    _properties.Clear();
+                    Texture2D ring = EyeProjectilePool.SharedRuneRingTexture;
+                    if (ring != null) _properties.SetTexture(MainTexId, ring);
+                    _properties.SetColor(BaseColorId, haloMid);
+                    _properties.SetColor(ColorId, haloMid);
+                    _properties.SetColor(CoreColorId, haloCore);
+                    _properties.SetColor(MidColorId, haloMid);
+                    _properties.SetColor(EdgeColorId, haloEdge);
+                    _properties.SetFloat(UsePaletteId, 1f);
+                    _properties.SetFloat(GlowIntensityId, isDeflected ? 2.4f : 1.85f);
+                    _properties.SetFloat(FrameCountId, 1f);
+                    _properties.SetFloat(FrameRateId, 0f);
+                    _properties.SetFloat(FrameOffsetId, _framePhaseOffset);
+                    _properties.SetFloat(SpinSpeedId, isDeflected ? -7.0f : 4.2f);
+                    _properties.SetFloat(SpinStepsId, 16f);
+                    _properties.SetFloat(ChargeProgressId, 1f);
+                    _properties.SetFloat(PixelGridSizeId, PixelBatAttackTextures.RuneRingSize);
+                    _properties.SetFloat(ViewOffsetId, -0.05f);
+                    _haloRenderer.SetPropertyBlock(_properties);
+                }
+            }
         }
 
         /// <summary>Reflects the projectile with the player's direction, speed and damage multipliers.</summary>
@@ -277,19 +441,21 @@ namespace RetroFPS
         {
             if (_hasImpacted) return;
             _isDeflected = true;
+            _homingReleased = true;
+            _homingTarget = null;
             _shooter = null;
             speed *= speedMultiplier;
             damage *= damageMultiplier;
             if (newDirection.sqrMagnitude > 0f) transform.rotation = Quaternion.LookRotation(newDirection);
             _age = 0f;
-            SetTint(deflectedColor);
+            ApplyPixelOrbVisuals(deflectedColor, heavy, true);
             _baseScale = heavy ? _baseScale * heavyDeflectScaleMultiplier : Vector3.one * deflectedScale;
             transform.localScale = _baseScale;
             if (_trail != null)
             {
                 _trail.colorGradient = DeflectedTrailGradient;
                 _trail.time = deflectedTrailTime;
-                _trail.startWidth = deflectedTrailStartWidth;
+                _trail.startWidth = heavy ? deflectedTrailStartWidth * 1.45f : deflectedTrailStartWidth;
             }
         }
 
@@ -297,22 +463,95 @@ namespace RetroFPS
         {
             if (GamePause.IsSimulationBlocked) return;
             if (_hasImpacted) return;
-            _age += Time.deltaTime;
+            float dt = Time.deltaTime;
+            _age += dt;
             if (_age >= lifetime)
             {
                 Release();
                 return;
             }
 
-            UpdateReflectHoming(Time.deltaTime);
-            float pulse = 1f + Mathf.Sin(Time.time * pulseFrequency) * pulseAmplitude;
+            UpdatePlayerHoming(dt);
+            UpdateReflectHoming(dt);
+            float steppedWave = Mathf.Round(Mathf.Sin(Time.time * pulseFrequency) * 2f) * 0.5f;
+            float pulse = 1f + steppedWave * pulseAmplitude;
             transform.localScale = _baseScale * pulse;
-            float stepDistance = speed * Time.deltaTime;
+            EmitFlightEmbers(dt);
+
+            float stepDistance = speed * dt;
             Vector3 stepMove = transform.forward * stepDistance;
             Collider initial = FindInitialOverlap();
             if (initial != null) HandleCollision(initial, transform.position, -transform.forward);
             else if (TryFindCollision(stepDistance, out RaycastHit hit)) HandleCollision(hit.collider, hit.point, hit.normal);
             else transform.position += stepMove;
+        }
+
+        private void EmitFlightEmbers(float dt)
+        {
+            if (!_isPooled || _emberTrail == null || dt <= 0f) return;
+            float rate = _isDeflected ? 46f : (heavy ? 40f : 22f);
+            _emberEmitAccumulator += rate * dt;
+            int count = Mathf.Min(3, (int)_emberEmitAccumulator);
+            if (count <= 0) return;
+            _emberEmitAccumulator -= count;
+
+            float spread = Mathf.Max(0.08f, visualScale * 0.28f);
+            Color core = _isDeflected
+                ? PixelBatAttackTextures.DeflectedCoreColor
+                : (heavy ? PixelBatAttackTextures.HeavyCoreColor : PixelBatAttackTextures.LightCoreColor);
+            Color mid = _isDeflected ? deflectedColor : _launchColor;
+            Color edge = _isDeflected
+                ? PixelBatAttackTextures.DeflectedEdgeColor
+                : (heavy ? PixelBatAttackTextures.HeavyEdgeColor : PixelBatAttackTextures.LightEdgeColor);
+
+            Vector3 backDrift = -transform.forward * (speed * 0.14f);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 offset = Random.insideUnitSphere * spread;
+                _emberEmitParams.position = transform.position + offset;
+                _emberEmitParams.velocity = backDrift + offset.normalized * Random.Range(0.4f, 1.4f) + Vector3.up * Random.Range(0.2f, 0.8f);
+                _emberEmitParams.startLifetime = heavy ? Random.Range(0.22f, 0.36f) : Random.Range(0.16f, 0.26f);
+                _emberEmitParams.startSize = heavy ? Random.Range(0.11f, 0.19f) : Random.Range(0.07f, 0.13f);
+                float roll = Random.value;
+                _emberEmitParams.startColor = roll < 0.25f ? core : (roll < 0.78f ? mid : edge);
+                _emberTrail.Emit(_emberEmitParams, 1);
+            }
+        }
+
+        private void UpdatePlayerHoming(float deltaTime)
+        {
+            if (_isDeflected || _homingReleased || homingTurnRate <= 0f) return;
+            if (_homingTarget == null || !_homingTarget.gameObject.activeInHierarchy)
+            {
+                _homingReleased = true;
+                return;
+            }
+            if (homingMaxDuration > 0f && _age >= homingMaxDuration)
+            {
+                _homingReleased = true;
+                return;
+            }
+
+            Vector3 targetPoint = _homingTarget.position + Vector3.up * _homingTargetYOffset;
+            Vector3 toTarget = targetPoint - transform.position;
+            float sqrDist = toTarget.sqrMagnitude;
+            if (sqrDist <= 0.0001f || (homingStopDistance > 0f && sqrDist <= homingStopDistance * homingStopDistance))
+            {
+                // Permanently release tracking at close range so dashes/sidesteps dodge cleanly.
+                _homingReleased = true;
+                return;
+            }
+
+            if (homingMaxAngle > 0f && Vector3.Angle(transform.forward, toTarget) > homingMaxAngle)
+            {
+                _homingReleased = true;
+                return;
+            }
+
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation,
+                Quaternion.LookRotation(toTarget),
+                homingTurnRate * deltaTime);
         }
 
         private void UpdateReflectHoming(float deltaTime)
@@ -398,7 +637,12 @@ namespace RetroFPS
             if (_hasImpacted) return;
             _hasImpacted = true;
             if (_isDeflected) OnDeflectedImpact?.Invoke(this, hitCollider);
-            if (CombatVFXManager.Instance != null) CombatVFXManager.Instance.SpawnOccultEnergyBurst(point, _isDeflected);
+            CombatVFXManager vfx = CombatVFXManager.Instance;
+            if (vfx != null)
+            {
+                if (_isPooled) vfx.SpawnBatProjectileImpact(point, normal, heavy, _isDeflected);
+                else vfx.SpawnOccultEnergyBurst(point, _isDeflected);
+            }
             bool punish = _isDeflected && _originalShooter != null && _reflectPunishable != null
                 && !(_reflectPunishable is Object punishable && punishable == null)
                 && (hitCollider.transform == _originalShooter || hitCollider.transform.IsChildOf(_originalShooter));
@@ -442,6 +686,8 @@ namespace RetroFPS
 
         private void Release()
         {
+            if (_emberTrail != null) _emberTrail.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (_haloTransform != null) _haloTransform.gameObject.SetActive(false);
             if (_isPooled) gameObject.SetActive(false);
             else Destroy(gameObject);
         }

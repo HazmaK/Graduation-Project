@@ -419,7 +419,15 @@ namespace RetroFPS.Pause
             finally { cancelling = false; }
         }
 
-        private void CacheScene(Scene scene) => gameplayScene = scene.IsValid() && scene.name != "MainMenu";
+        private void CacheScene(Scene scene)
+        {
+            gameplayScene = scene.IsValid() && scene.name != "MainMenu";
+            if (scene.IsValid() && Tutorial.TutorialEvents.IsInTutorial &&
+                !string.Equals(scene.name, Tutorial.TutorialEvents.DefaultTutorialSceneName, StringComparison.OrdinalIgnoreCase))
+            {
+                Tutorial.TutorialEvents.ExitTutorial();
+            }
+        }
         private void HandleActiveSceneChanged(Scene previous, Scene next)
         {
             CacheScene(next);

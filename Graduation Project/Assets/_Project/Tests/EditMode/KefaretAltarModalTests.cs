@@ -210,7 +210,7 @@ namespace RetroFPS.Tests.EditMode
             var run = new RunState(99);
             RunEvents.SetCurrentRun(run);
             Assert.That(run.Stats.Evaluate(StatId.MaxHealth, 100f), Is.EqualTo(100f));
-            Assert.That(run.RerollsRemaining, Is.Zero);
+            Assert.That(run.RerollsRemaining, Is.EqualTo(RunState.DefaultRerollsPerRun));
             Assert.That(run.CardChoiceCount, Is.EqualTo(2));
 
             RunEvents.RaiseAltarModalOpened();
@@ -224,15 +224,15 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(run.Stats.Evaluate(StatId.MaxHealth, 100f), Is.EqualTo(120f));
 
             Assert.That(MetaRuntime.TryPurchase(MetaUpgradeId.FateDice), Is.True);
-            Assert.That(run.RerollsRemaining, Is.EqualTo(1));
+            Assert.That(run.RerollsRemaining, Is.EqualTo(2));
             Assert.That(run.CardChoiceCount, Is.EqualTo(2));
 
             Assert.That(MetaRuntime.TryPurchase(MetaUpgradeId.FateDice), Is.True);
-            Assert.That(run.RerollsRemaining, Is.EqualTo(1));
+            Assert.That(run.RerollsRemaining, Is.EqualTo(2));
             Assert.That(run.CardChoiceCount, Is.EqualTo(3));
 
             Assert.That(MetaRuntime.TryPurchase(MetaUpgradeId.FateDice), Is.True);
-            Assert.That(run.RerollsRemaining, Is.EqualTo(2));
+            Assert.That(run.RerollsRemaining, Is.EqualTo(3));
             Assert.That(run.CardChoiceCount, Is.EqualTo(3));
 
             _modalView.Close();

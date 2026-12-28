@@ -1,4 +1,5 @@
 using System;
+using RetroFPS.Meta;
 using RetroFPS.Relics;
 using UnityEngine;
 using RetroFPS.Combat;
@@ -69,6 +70,10 @@ namespace RetroFPS.Run
         /// <summary>The currently open offer, or an empty offer when closed.</summary>
         public static CardOffer CurrentCardOffer => _currentCardOffer;
 
+        /// <summary>Whether the currently open offer has a reroll provider and at least one reroll charge remaining.</summary>
+        public static bool CanRerollCurrentOffer =>
+            _isCardOfferOpen && _currentRun != null && _activeOfferReroller != null && _currentRun.RerollsRemaining > 0;
+
         /// <summary>Raised when the arena reward slowdown begins.</summary>
         public static event Action OnArenaClearSlowMoStarted;
 
@@ -102,6 +107,8 @@ namespace RetroFPS.Run
         /// <summary>Raised after the current run successfully acquires an offered card.</summary>
         public static event Action<CurseBlessingDefinition> OnCardAcquired;
 
+        internal static void NotifyCarriedCard(CurseBlessingDefinition card) => OnCardAcquired?.Invoke(card);
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>Raised when the developer panel removes or clears cards from the active run.</summary>
         public static event Action OnDevCardsReset;
@@ -111,6 +118,7 @@ namespace RetroFPS.Run
         {
             if (card == null || _currentRun == null) return false;
             if (!_currentRun.Cards.TryAcquire(card)) return false;
+            MetaRuntime.TryDiscoverCard(card.Id);
             OnCardAcquired?.Invoke(card);
             return true;
         }
@@ -184,6 +192,8 @@ namespace RetroFPS.Run
             RaiseBoneKeysChanged(state?.BoneKeys ?? 0);
             OnArafChargeChanged?.Invoke(state != null && state.ArafChargeUsed);
         }
+
+        public static void PublishRun(RunState run) => SetCurrentRun(run);
 
         private static void ForwardArafChargeChanged(bool used) => OnArafChargeChanged?.Invoke(used);
 
@@ -449,7 +459,10 @@ namespace RetroFPS.Run
             _currentCardOffer = default;
             if (chosenOrNull == null && consumeRefuseOnNull) run?.TryConsumeRefuse();
             if (chosen != null && run != null && run.Cards.TryAcquire(chosen))
+            {
+                if (!RetroFPS.Tutorial.TutorialEvents.IsInTutorial) MetaRuntime.TryDiscoverCard(chosen.Id);
                 OnCardAcquired?.Invoke(chosen);
+            }
             else
                 chosen = null;
             OnCardOfferResolved?.Invoke(chosen);

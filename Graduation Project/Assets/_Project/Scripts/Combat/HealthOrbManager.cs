@@ -34,8 +34,10 @@ namespace RetroFPS.Combat
             }
         }
 
+        private const string DefaultHealthOrbResourcePath = "Pickups/HealthOrb_Potion";
+
         [Header("Havuz Ayarları")]
-        [Tooltip("Özel Can Küresi Prefabı. Boş bırakılırsa prosedürel zümrüt küre üretilir.")]
+        [Tooltip("Özel Can Küresi Prefabı. Boş bırakılırsa Resources/Pickups/HealthOrb_Potion veya prosedürel küre üretilir.")]
         [SerializeField] private GameObject healthOrbPrefab;
         [SerializeField] private int poolCapacity = 24;
 
@@ -138,6 +140,11 @@ namespace RetroFPS.Combat
 
         private void PrewarmPool()
         {
+            if (healthOrbPrefab == null)
+            {
+                healthOrbPrefab = Resources.Load<GameObject>(DefaultHealthOrbResourcePath);
+            }
+
             Transform poolRoot = new GameObject("OrbPool_Container").transform;
             poolRoot.SetParent(transform);
 

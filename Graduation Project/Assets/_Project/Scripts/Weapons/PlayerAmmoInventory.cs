@@ -11,12 +11,12 @@ namespace RetroFPS.Weapons
     public class PlayerAmmoInventory : MonoBehaviour
     {
         [Header("Arbalest Okları (Bolts)")]
-        [SerializeField] private int maxBolts = 120;
-        [SerializeField] private int startingBolts = 60;
+        [SerializeField] private int maxBolts = 75;
+        [SerializeField] private int startingBolts = 35;
 
         [Header("Pompalı Fişekleri (Shells)")]
-        [SerializeField] private int maxShells = 32;
-        [SerializeField] private int startingShells = 16;
+        [SerializeField] private int maxShells = 20;
+        [SerializeField] private int startingShells = 10;
 
         private int _currentBolts;
         private int _currentShells;

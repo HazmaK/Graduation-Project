@@ -70,6 +70,12 @@ namespace RetroFPS.UI.Menu
         [SerializeField] private Sprite[] cardBlankPurple;
         [SerializeField] private Sprite[] cardIllustrations;
 
+        [Header("Codex Book")]
+        [SerializeField] private Sprite[] bookPages;
+        [SerializeField] private Sprite bookChapterOn;
+        [SerializeField] private Sprite bookChapterOff;
+        [SerializeField] private Sprite iconCodexBook;
+
         [Header("Icons")]
         [SerializeField] private Sprite iconArrowLeft;
         [SerializeField] private Sprite iconArrowRight;
@@ -203,6 +209,15 @@ namespace RetroFPS.UI.Menu
         public Sprite[] CardBlankPurple => cardBlankPurple;
         /// <summary>Gets the tarot card illustration sprites.</summary>
         public Sprite[] CardIllustrations => cardIllustrations;
+
+        /// <summary>Gets the 4-frame open codex book page-flip animation sprites.</summary>
+        public Sprite[] BookPages => bookPages;
+        /// <summary>Gets the active chapter bookmark tab sprite for the codex book.</summary>
+        public Sprite BookChapterOn => bookChapterOn;
+        /// <summary>Gets the inactive chapter bookmark tab sprite for the codex book.</summary>
+        public Sprite BookChapterOff => bookChapterOff;
+        /// <summary>Gets the crimson grimoire icon sprite used to open the card codex.</summary>
+        public Sprite IconCodexBook => iconCodexBook;
 
         /// <summary>Gets the left arrow menu icon sprite.</summary>
         public Sprite IconArrowLeft => iconArrowLeft;

@@ -10,9 +10,9 @@ namespace RetroFPS.Combat
     {
         [SerializeField] private AmmoPickup ammoPickupPrefab;
         [SerializeField] private GameObject readyVisual;
-        [SerializeField, Min(0.01f)] private float respawnDelay = 18f;
-        [SerializeField, Min(1)] private int shellAmount = 6;
-        [SerializeField, Min(1)] private int boltAmount = 20;
+        [SerializeField, Min(0.01f)] private float respawnDelay = 32f;
+        [SerializeField, Min(1)] private int shellAmount = 4;
+        [SerializeField, Min(1)] private int boltAmount = 10;
         [SerializeField, Min(0f)] private float pickupHeight = 0.6f;
 
         private PlayerAmmoInventory _inventory;

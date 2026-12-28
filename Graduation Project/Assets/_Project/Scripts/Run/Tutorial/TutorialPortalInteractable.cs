@@ -1,62 +1,31 @@
-using RetroFPS.Pause;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace RetroFPS.Run.Tutorial
 {
-    /// <summary>Offers passage to the Tower from the Sanctum.</summary>
+    /// <summary>Walk-in exit enabled only after the arena offer resolves.</summary>
+    [RequireComponent(typeof(BoxCollider))]
     public sealed class TutorialPortalInteractable : MonoBehaviour
     {
         [SerializeField] private TutorialDirector director;
-        [SerializeField] private float interactRadius = 3.2f;
-        [SerializeField] private string promptKey = "hud.tutorial.portal.prompt";
-        private Transform _player;
-        private bool _visible;
 
-        /// <summary>Assigns the portal owner, interaction range and localized prompt.</summary>
-        public void Configure(TutorialDirector owner, float radius = 3.2f,
-            string worldPromptKey = "hud.tutorial.portal.prompt")
+        /// <summary>Fits the trigger to the opening between the portal pillars.</summary>
+        public void Configure(TutorialDirector owner)
         {
             director = owner;
-            interactRadius = radius;
-            promptKey = worldPromptKey;
-            if (isActiveAndEnabled) CachePlayer();
+            var box = GetComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = new Vector3(0f, 2.3f, 0f);
+            box.size = new Vector3(3.5f, 4.6f, 2f);
         }
 
-        private void OnEnable() => CachePlayer();
-        private void OnDisable() => ShowPrompt(false);
+        private void OnEnable() => RunEvents.RaiseWorldPromptChanged(false, null, null);
 
-        private void CachePlayer()
+        private static bool IsPlayer(Collider other) => other != null &&
+            (other.gameObject.layer == GameLayers.Player || other.CompareTag("Player"));
+
+        private void OnTriggerEnter(Collider other)
         {
-            _player = director != null ? director.PlayerTransform : null;
-            if (_player != null) return;
-            var movement = FindAnyObjectByType<PlayerMovement>();
-            if (movement != null) _player = movement.transform;
-        }
-
-        private void ShowPrompt(bool visible)
-        {
-            if (_visible == visible) return;
-            _visible = visible;
-            RunEvents.RaiseWorldPromptChanged(visible, visible ? promptKey : null, visible ? string.Empty : null);
-        }
-
-        private void Update()
-        {
-            if (_player == null || director == null || !director.isActiveAndEnabled || director.IsLoadingNextScene)
-            {
-                ShowPrompt(false);
-                return;
-            }
-
-            Vector3 delta = _player.position - transform.position;
-            ShowPrompt(delta.sqrMagnitude <= interactRadius * interactRadius && Mathf.Abs(delta.y) <= 3.5f);
-            if (!_visible || GamePause.IsGameplayInputBlocked) return;
-            var keyboard = Keyboard.current;
-            var gamepad = Gamepad.current;
-            if ((keyboard != null && keyboard.eKey.wasPressedThisFrame) ||
-                (gamepad != null && gamepad.buttonWest.wasPressedThisFrame))
-                director.CompleteTutorialAndEnterTower();
+            if (director != null && IsPlayer(other)) director.CompleteTutorialAndEnterTower();
         }
     }
 }

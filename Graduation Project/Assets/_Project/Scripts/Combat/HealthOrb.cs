@@ -56,7 +56,7 @@ namespace RetroFPS.Combat
 
         [Header("Fiziksel Salınım ve Görsel Efektler")]
         [Tooltip("Yerden ideal asılı kalma yüksekliği")]
-        [SerializeField] private float hoverHeight = 0.55f;
+        [SerializeField] private float hoverHeight = 0.42f;
 
         [Tooltip("Havada asılı kalma dikey dalgalanma genliği")]
         [SerializeField] private float bobAmplitude = 0.12f;
@@ -94,7 +94,8 @@ namespace RetroFPS.Combat
         private Transform _playerTransform;
         private PlayerHealth _playerHealth;
         private PlayerMovement _playerMovement;
-        private Renderer _renderer;
+        private Renderer[] _renderers;
+        private bool _renderersVisible = true;
         private MaterialPropertyBlock _propBlock;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -107,7 +108,7 @@ namespace RetroFPS.Combat
 
         private void Awake()
         {
-            _renderer = GetComponentInChildren<Renderer>();
+            _renderers = GetComponentsInChildren<Renderer>(true);
             _propBlock = new MaterialPropertyBlock();
 
             EnsureVisualMeshAndMaterial();
@@ -132,7 +133,7 @@ namespace RetroFPS.Combat
         /// </summary>
         private void EnsureVisualMeshAndMaterial()
         {
-            if (_renderer != null) return;
+            if (_renderers != null && _renderers.Length > 0) return;
 
             GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             visual.name = "OrbVisual";
@@ -141,9 +142,13 @@ namespace RetroFPS.Combat
             visual.transform.localScale = Vector3.one * 0.42f;
 
             Collider col = visual.GetComponent<Collider>();
-            if (col != null) Destroy(col);
+            if (col != null)
+            {
+                if (Application.isPlaying) Destroy(col);
+                else DestroyImmediate(col);
+            }
 
-            _renderer = visual.GetComponent<Renderer>();
+            Renderer fallbackRenderer = visual.GetComponent<Renderer>();
 
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
@@ -157,7 +162,21 @@ namespace RetroFPS.Combat
                 mat.EnableKeyword("_EMISSION");
                 mat.SetColor(EmissionColorId, orbEmissionColor);
             }
-            _renderer.sharedMaterial = mat;
+            fallbackRenderer.sharedMaterial = mat;
+            _renderers = new[] { fallbackRenderer };
+        }
+
+        private void SetRenderersEnabled(bool visible)
+        {
+            if (_renderers == null || _renderersVisible == visible) return;
+            _renderersVisible = visible;
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                if (_renderers[i] != null)
+                {
+                    _renderers[i].enabled = visible;
+                }
+            }
         }
 
         /// <summary>
@@ -177,22 +196,45 @@ namespace RetroFPS.Combat
             transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             gameObject.SetActive(true);
 
-            if (_renderer != null) _renderer.enabled = true;
+            _renderersVisible = false;
+            SetRenderersEnabled(true);
 
             // Fırlatma arkı: Hafif yukarı ve rastgele yatay koni (Pop impulse)
-            Vector2 randomCircle = Random.insideUnitCircle.normalized * Random.Range(1.2f, 2.5f);
-            _velocity = new Vector3(randomCircle.x, Random.Range(3.2f, 4.8f), randomCircle.y);
+            Vector2 randomCircle = Random.insideUnitCircle.normalized * Random.Range(1.0f, 2.0f);
+            _velocity = new Vector3(randomCircle.x, Random.Range(2.8f, 4.2f), randomCircle.y);
 
-            // Zemin temas yüksekliğini raycast ile bul
-            _restingY = ProbeRestingY(spawnPosition + Vector3.up * 0.5f, spawnPosition.y + hoverHeight);
+            // Havada kilitlenmeyi önlemek için iniş yüksekliği yalnızca düşüş fazında zeminden ölçülür
+            _restingY = float.NegativeInfinity;
 
             _state = OrbState.Launching;
         }
 
-        private float ProbeRestingY(Vector3 origin, float fallback)
+        private float ProbeRestingY(Vector3 origin)
         {
-            return CombatRaycast.Nearest(origin, Vector3.down, groundProbeDistance, GameLayers.GroundMask,
-                _groundHits, out RaycastHit hit) ? hit.point.y + hoverHeight : fallback;
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, _groundHits, groundProbeDistance,
+                GameLayers.GroundMask, QueryTriggerInteraction.Ignore);
+
+            float bestDist = float.PositiveInfinity;
+            float bestY = float.NegativeInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = _groundHits[i];
+                if (hit.normal.y < 0.45f) continue;
+                if (hit.distance < bestDist)
+                {
+                    bestDist = hit.distance;
+                    bestY = hit.point.y;
+                }
+            }
+
+            return bestDist < float.PositiveInfinity ? bestY + hoverHeight : float.NegativeInfinity;
+        }
+
+        private void DropToGround()
+        {
+            _velocity = Vector3.zero;
+            _restingY = float.NegativeInfinity;
+            _state = OrbState.Launching;
         }
 
         private void Update()
@@ -209,11 +251,11 @@ namespace RetroFPS.Combat
                 return;
             }
 
-            if (_lifeTimer <= blinkWarningDuration && _renderer != null)
+            if (_lifeTimer <= blinkWarningDuration && _renderers != null && _renderers.Length > 0)
             {
                 float blinkProgress = 1f - (_lifeTimer / blinkWarningDuration);
                 float blinkSpeed = Mathf.Lerp(8f, 26f, blinkProgress);
-                _renderer.enabled = (Mathf.Sin(Time.time * blinkSpeed) > 0f);
+                SetRenderersEnabled(Mathf.Sin(Time.time * blinkSpeed) > 0f);
             }
 
             // 2. Kendi ekseni etrafında gotik kristal dönüşü
@@ -239,24 +281,49 @@ namespace RetroFPS.Combat
         private void UpdateLaunching(float dt)
         {
             // Yerçekimi ivmesi
-            _velocity.y -= 14f * dt;
-            transform.position += _velocity * dt;
+            _velocity.y -= 16f * dt;
 
-            // Re-probe the ground under the orb every frame: the arc can carry it off a ledge, and a flying
-            // enemy can die higher than the spawn probe reaches. No ground below = keep falling until lifetime ends.
-            if (_velocity.y < 0f)
+            // Yatay hareketin duvarlara saplanmasını engelle (sıfır GC)
+            Vector3 horizStep = new Vector3(_velocity.x * dt, 0f, _velocity.z * dt);
+            float horizDist = horizStep.magnitude;
+            if (horizDist > 0.0001f)
             {
-                _restingY = ProbeRestingY(transform.position, float.NegativeInfinity);
+                int wallHits = Physics.RaycastNonAlloc(transform.position, horizStep / horizDist, _groundHits,
+                    horizDist + 0.24f, GameLayers.GroundMask, QueryTriggerInteraction.Ignore);
+                if (wallHits > 0)
+                {
+                    _velocity.x = 0f;
+                    _velocity.z = 0f;
+                    horizStep = Vector3.zero;
+                }
             }
 
-            // Zemin yüksekliğine ulaştığında yay hareketini bitir ve havada asılı kal
-            if (transform.position.y <= _restingY)
+            // Yükselirken tavana çarpmayı engelle
+            if (_velocity.y > 0f)
             {
-                Vector3 pos = transform.position;
-                pos.y = _restingY;
-                transform.position = pos;
-                _velocity = Vector3.zero;
-                _state = OrbState.Hovering;
+                float upDist = _velocity.y * dt + 0.28f;
+                int ceilHits = Physics.RaycastNonAlloc(transform.position, Vector3.up, _groundHits,
+                    upDist, GameLayers.GroundMask, QueryTriggerInteraction.Ignore);
+                if (ceilHits > 0)
+                {
+                    _velocity.y = 0f;
+                }
+            }
+
+            transform.position += new Vector3(horizStep.x, _velocity.y * dt, horizStep.z);
+
+            // Yalnızca düşüş fazında zemini tara ve yere indiğinde Hovering'e geç
+            if (_velocity.y <= 0f)
+            {
+                _restingY = ProbeRestingY(transform.position + Vector3.up * 0.25f);
+                if (transform.position.y <= _restingY)
+                {
+                    Vector3 pos = transform.position;
+                    pos.y = _restingY;
+                    transform.position = pos;
+                    _velocity = Vector3.zero;
+                    _state = OrbState.Hovering;
+                }
             }
         }
 
@@ -306,7 +373,7 @@ namespace RetroFPS.Combat
         {
             if (_playerTransform == null || _playerHealth == null || _playerHealth.IsDead)
             {
-                _state = OrbState.Hovering;
+                DropToGround();
                 return;
             }
 
@@ -339,7 +406,7 @@ namespace RetroFPS.Combat
                 : _playerHealth.Heal(_currentHealAmount, allowOverheal, overhealCap);
             if (!healed)
             {
-                _state = OrbState.Hovering;
+                DropToGround();
                 return;
             }
 

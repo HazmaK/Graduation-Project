@@ -113,8 +113,11 @@ namespace RetroFPS.Combat
 
         private Vector3 Fallback(Vector3 offset) => transform.position + transform.rotation * offset;
 
+        private PenitentMotion _motion;
+
         private void Awake()
         {
+            TryGetComponent(out _motion);
             _block = new MaterialPropertyBlock();
             _areaBlock = new MaterialPropertyBlock();
             CacheColors(tintRenderers, out _tints, out _tintEmission);
@@ -160,6 +163,7 @@ namespace RetroFPS.Combat
             _dead = _stunned = _guardLowered = _elite = false;
             _flashRemaining = _blockRemaining = _impactRemaining = 0f;
             if (visualRoot != null) visualRoot.gameObject.SetActive(true);
+            if (_motion != null) _motion.ResetPose();
             SetVisibility(tintRenderers, true);
             SetVisibility(glowRenderers, true);
             if (hitboxRoot != null) hitboxRoot.gameObject.SetActive(true);
@@ -249,6 +253,8 @@ namespace RetroFPS.Combat
         public void PlaySlamStrike()
         {
             EndSlamTelegraph();
+            if (_motion != null && slamImpactSocket != null)
+                slamImpactSocket.position = _motion.SampleContact();
             if (animator != null) animator.SetTrigger(SlamId);
             Pose(strikePosition, strikeEuler, poseDuration);
         }
@@ -257,6 +263,7 @@ namespace RetroFPS.Combat
         public void PlayBlockFeedback(Vector3 point, Vector3 normal)
         {
             _blockRemaining = blockFlashDuration;
+            if (_motion != null) _motion.React();
             Render();
         }
 
@@ -265,6 +272,7 @@ namespace RetroFPS.Combat
         {
             _flashRemaining = critical ? criticalFlashDuration : hitFlashDuration;
             _flashColor = critical ? criticalColor : hitColor;
+            if (_motion != null) _motion.React();
             if (animator != null) animator.SetTrigger(HitId);
             Render();
         }
@@ -282,6 +290,7 @@ namespace RetroFPS.Combat
         /// <summary>Updates the optional walking animation without lookups or allocations.</summary>
         public void SetMoveSpeed01(float normalizedSpeed)
         {
+            if (_motion != null) _motion.SetMovement(normalizedSpeed);
             if (animator != null) animator.SetFloat(SpeedId, Mathf.Clamp01(normalizedSpeed));
         }
 
@@ -326,7 +335,7 @@ namespace RetroFPS.Combat
 
         private void Pose(Vector3 position, Vector3 euler, float seconds)
         {
-            if (animator != null || shieldPivot == null) return;
+            if (_motion != null || animator != null || shieldPivot == null) return;
             _poseStart = shieldPivot.localPosition;
             _rotationStart = shieldPivot.localRotation;
             _poseEnd = position;

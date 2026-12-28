@@ -94,6 +94,21 @@ MonoBehaviour:
   enableFleshGibs: 1
   gibsPerDeath: 5
   gibExplosionForce: 7.5
+  customGibScale: 1
+  headGibMeshes: []
+  boneGibMeshes: []
+  fleshGibMeshes: []
+  headGibMaterial: {fileID: 0}
+  boneGibMaterial: {fileID: 0}
+  fleshGibMaterial: {fileID: 0}
+  enableSlamVFX: 1
+  customShockwaveRingTexture: {fileID: 0}
+  stoneDebrisLightColor: {r: 0.44, g: 0.41, b: 0.37, a: 0.96}
+  stoneDebrisDarkColor: {r: 0.18, g: 0.16, b: 0.15, a: 0.98}
+  slamDustColor: {r: 0.56, g: 0.52, b: 0.46, a: 0.88}
+  shockwaveLightColor: {r: 0.78, g: 0.75, b: 0.7, a: 0.85}
+  shockwaveHeavyColor: {r: 0.92, g: 0.89, b: 0.84, a: 0.95}
+  shockwaveDuration: 0.22
 --- !u!114 &2643248780253008453
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -106,6 +121,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 34d24a9b7632be64a9993921bf67318b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RetroFPS.Combat.DamageNumberSystem
+  boltsColor: {r: 0.1, g: 0.85, b: 1, a: 1}
+  shellsColor: {r: 1, g: 0.7, b: 0.15, a: 1}
   showDamageNumbers: 1
   popupLifetime: 0.7
   upwardForce: 2.8
@@ -139,7 +156,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32aa1caa6e8f24b4e80102a98e32ee58, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RetroFPS.Combat.HealthOrbManager
-  healthOrbPrefab: {fileID: 0}
+  healthOrbPrefab: {fileID: 5237551480718500452, guid: 51c5a899a8d630947b5e71ad9ea85498, type: 3}
   poolCapacity: 24
   baseDropChance: 0.12
   lowHealthThreshold: 0.3

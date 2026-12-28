@@ -144,6 +144,8 @@ namespace RetroFPS.Run.Tower
             }
 
             _currentLayout = layout;
+            _entranceModule = null;
+            _tutorialEntranceGate = null;
             int floorEncounterSeed = unchecked(runSeed ^ (floorIndex * 7919));
             TowerOathFork pendingChoice = null;
             RunRandom variantRng = RunRandom.Derive(floorEncounterSeed, RunStream.Cosmetic);
@@ -167,6 +169,7 @@ namespace RetroFPS.Run.Tower
                         if (vault != null) vault.GetComponentInChildren<LockedReliquaryInteractable>(true)?.ConfigureSecret();
                         break;
                     case TowerModuleKind.Entrance:
+                        _entranceModule = module;
                         _playerSpawn = module.PlayerSpawnAnchor != null ? module.PlayerSpawnAnchor : module.transform;
                         RunDirector run = FindAnyObjectByType<RunDirector>();
                         if (run != null) run.SetTowerFallbackRespawn(_playerSpawn);
@@ -193,6 +196,8 @@ namespace RetroFPS.Run.Tower
             }
 
             generatedRoot.gameObject.SetActive(true);
+            if (floorIndex == 0 && _pendingTutorialEntranceLock)
+                BuildTutorialEntranceGate();
             Physics.SyncTransforms();
             if (navMeshBaker == null) navMeshBaker = GetComponent<RuntimeNavMeshBaker>();
             if (navMeshBaker != null) navMeshBaker.Bake(generatedRoot);
@@ -200,16 +205,21 @@ namespace RetroFPS.Run.Tower
             if (logGeneration) Debug.Log($"Tower floor {floorIndex}, seed {runSeed}, {layout.Modules.Length} modules.", this);
             if (RunEvents.CurrentRun == null || RunEvents.CurrentRun.Phase == RunPhase.Tower)
             {
-                RenderSettings.fog = true;
-                RenderSettings.fogMode = FogMode.Linear;
-                RenderSettings.fogColor = profile.FogColor;
-                RenderSettings.ambientLight = profile.AmbientColor;
-                RenderSettings.fogStartDistance = profile.FogStart;
-                RenderSettings.fogEndDistance = profile.FogEnd;
+                ApplyFloorAtmosphere(profile);
                 RunEvents.RaiseTowerBanner(profile.FloorTitle, profile.FloorSubtitle);
             }
             OnFloorBuilt?.Invoke(_currentLayout);
             return true;
+        }
+
+        public static void ApplyFloorAtmosphere(in TowerFloorProfile profile)
+        {
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = profile.FogColor;
+            RenderSettings.ambientLight = profile.AmbientColor;
+            RenderSettings.fogStartDistance = profile.FogStart;
+            RenderSettings.fogEndDistance = profile.FogEnd;
         }
 
         private static void MarkTrialBranch(TowerFloorLayout layout, TowerPlacedModule room, TowerModule module)
@@ -268,6 +278,100 @@ namespace RetroFPS.Run.Tower
             controller.Configure(director, spawner, modifier, profile.EnemyDamageMultiplier,
                 profile.EnemySpeedMultiplier, profile.EnemyHealthMultiplier);
             if (choice != null) controller.BindChoice(choice, spawner, profile);
+        }
+
+        private TowerModule _entranceModule;
+        private GameObject _tutorialEntranceGate;
+        private bool _pendingTutorialEntranceLock;
+
+        /// <summary>Whether the Floor 1 Entrance Hall exit is currently sealed pending the Kefaret Altar lesson.</summary>
+        public bool IsEntranceExitLocked => _pendingTutorialEntranceLock || (_tutorialEntranceGate != null && _tutorialEntranceGate.activeSelf);
+
+        /// <summary>Seals the Floor 1 Entrance Hall main exit with an iron gate until the player inspects the Kefaret Altar.</summary>
+        public bool LockEntranceExitForTutorial()
+        {
+            _pendingTutorialEntranceLock = true;
+            if (_tutorialEntranceGate != null)
+            {
+                _tutorialEntranceGate.SetActive(true);
+                _pendingTutorialEntranceLock = false;
+                return true;
+            }
+            if (_entranceModule == null) return true; // Deferred until BuildFloor instantiates Entrance_Hall.
+            return BuildTutorialEntranceGate();
+        }
+
+        private bool BuildTutorialEntranceGate()
+        {
+            if (_entranceModule == null) return false;
+            TowerDoorSocket exitSocket = null;
+            TowerDoorSocket[] sockets = _entranceModule.Sockets;
+            if (sockets == null || sockets.Length == 0)
+                sockets = _entranceModule.GetComponentsInChildren<TowerDoorSocket>(true);
+            for (int i = 0; i < sockets.Length; i++)
+            {
+                if (sockets[i] != null && sockets[i].Role == TowerSocketRole.MainExit)
+                {
+                    exitSocket = sockets[i];
+                    break;
+                }
+            }
+            if (exitSocket == null) return false;
+            _pendingTutorialEntranceLock = false;
+
+            GameObject gateRoot = new GameObject("Tutorial_EntranceExitGate");
+            gateRoot.transform.SetParent(_entranceModule.transform, false);
+            gateRoot.transform.SetPositionAndRotation(exitSocket.transform.position, exitSocket.transform.rotation);
+
+            BoxCollider blocker = gateRoot.AddComponent<BoxCollider>();
+            blocker.center = new Vector3(0f, TowerDoorSocket.StandardHeight * 0.5f, 0f);
+            blocker.size = new Vector3(TowerDoorSocket.StandardWidth, TowerDoorSocket.StandardHeight, 0.5f);
+
+            Material ironMat = null;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (shader != null)
+            {
+                ironMat = new Material(shader);
+                ironMat.color = new Color(0.14f, 0.13f, 0.16f, 1f);
+            }
+
+            // Build gothic iron bars across the 6m x 5m exit doorway.
+            const int barCount = 9;
+            float spacing = (TowerDoorSocket.StandardWidth - 0.6f) / (barCount - 1);
+            for (int i = 0; i < barCount; i++)
+            {
+                GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bar.name = "Bar_" + i;
+                Destroy(bar.GetComponent<Collider>());
+                bar.transform.SetParent(gateRoot.transform, false);
+                bar.transform.localPosition = new Vector3(-2.7f + i * spacing, TowerDoorSocket.StandardHeight * 0.5f, 0f);
+                bar.transform.localScale = new Vector3(0.14f, TowerDoorSocket.StandardHeight, 0.18f);
+                if (ironMat != null) bar.GetComponent<Renderer>().sharedMaterial = ironMat;
+            }
+            for (int r = 0; r < 2; r++)
+            {
+                GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                rail.name = "Rail_" + r;
+                Destroy(rail.GetComponent<Collider>());
+                rail.transform.SetParent(gateRoot.transform, false);
+                rail.transform.localPosition = new Vector3(0f, r == 0 ? 1.4f : 3.6f, 0f);
+                rail.transform.localScale = new Vector3(TowerDoorSocket.StandardWidth, 0.22f, 0.24f);
+                if (ironMat != null) rail.GetComponent<Renderer>().sharedMaterial = ironMat;
+            }
+
+            _tutorialEntranceGate = gateRoot;
+            return true;
+        }
+
+        /// <summary>Opens the tutorial-sealed Entrance Hall exit gate once the player has inspected the Kefaret Altar.</summary>
+        public void UnlockEntranceExit()
+        {
+            bool wasLocked = _pendingTutorialEntranceLock || (_tutorialEntranceGate != null && _tutorialEntranceGate.activeSelf);
+            _pendingTutorialEntranceLock = false;
+            if (_tutorialEntranceGate != null && _tutorialEntranceGate.activeSelf)
+                _tutorialEntranceGate.SetActive(false);
+            if (wasLocked && Application.isPlaying && CombatAudio.Instance != null)
+                CombatAudio.Instance.PlayAmmoPickup();
         }
 
         private static bool Teleport(Vector3 position, float yaw)

@@ -149,6 +149,14 @@ MonoBehaviour:
   - {fileID: 21300000, guid: aeb4a4d9213c51b4ba86f47de0516839, type: 3}
   - {fileID: 21300000, guid: 0635cedd1dead0a49a772dc6d8b27a8b, type: 3}
   - {fileID: 21300000, guid: 70c273da96772e64bb70ade4cd615da7, type: 3}
+  bookPages:
+  - {fileID: 21300000, guid: 7978277ed8392b347bbacba60ee19cb5, type: 3}
+  - {fileID: 21300000, guid: 788143d0b47eae8459a031c5fe55933d, type: 3}
+  - {fileID: 21300000, guid: 77d47abb252b4e44198a02a4e4d1c1f4, type: 3}
+  - {fileID: 21300000, guid: 309dcb7c1c1cc8645a54aa6694fea49b, type: 3}
+  bookChapterOn: {fileID: 21300000, guid: 95059981ddd8747439e868abc414f2f7, type: 3}
+  bookChapterOff: {fileID: 21300000, guid: 55e936a662c8a7f44be685c5eb7209c4, type: 3}
+  iconCodexBook: {fileID: 21300000, guid: 9657778b711807248b37820efa668519, type: 3}
   iconArrowLeft: {fileID: 21300000, guid: ae5258a64662b4143a0d79fb6d0b89fc, type: 3}
   iconArrowRight: {fileID: 21300000, guid: 21377324b06d40247aeb32924898062e, type: 3}
   iconClose: {fileID: 21300000, guid: 3c92698429083f840b0c9b81c3c208c3, type: 3}

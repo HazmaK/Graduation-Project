@@ -265,6 +265,77 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(orb.transform.rotation, Is.EqualTo(before));
         }
 
+        /// <summary>Heavy unreflected homing steers gently and permanently disengages inside stop distance.</summary>
+        [Test]
+        public void HeavyHoming_SteersGentlyAndPermanentlyDisengagesAtStopDistance()
+        {
+            GameObject target = CreateObject("Player target", _origin + new Vector3(4f, 0f, 10f));
+            var settings = new EnemyProjectileSettings
+            {
+                Speed = 9f, Damage = 35f, CollisionRadius = 0.6f, VisualScale = 0.9f,
+                Lifetime = 7f, Heavy = true, Color = Color.red,
+                HomingTarget = target.transform, HomingTargetYOffset = 0f,
+                HomingTurnRate = 48f, HomingStopDistance = 4.5f,
+                HomingMaxDuration = 2.6f, HomingMaxAngle = 65f
+            };
+            EnemyProjectile orb = EyeProjectilePool.Launch(_shooter.transform, _origin, Vector3.forward, in settings);
+            MethodInfo playerHoming = typeof(EnemyProjectile).GetMethod("UpdatePlayerHoming", PrivateInstance);
+
+            // At 10.7m, within cone, steers smoothly at 48 deg/s (0.25s -> ~12 deg).
+            playerHoming.Invoke(orb, new object[] { 0.25f });
+            Assert.That(Vector3.Angle(Vector3.forward, orb.transform.forward), Is.EqualTo(12f).Within(0.1f));
+            Assert.That(Get<bool>(orb, "_homingReleased"), Is.False);
+
+            // Once target enters stop distance (<= 4.5m), tracking permanently disengages.
+            target.transform.position = _origin + new Vector3(2f, 0f, 3f);
+            Quaternion lockedRot = orb.transform.rotation;
+            playerHoming.Invoke(orb, new object[] { 0.25f });
+            Assert.That(orb.transform.rotation, Is.EqualTo(lockedRot));
+            Assert.That(Get<bool>(orb, "_homingReleased"), Is.True);
+
+            // Moving far away again must never re-engage tracking.
+            target.transform.position = _origin + new Vector3(6f, 0f, 12f);
+            playerHoming.Invoke(orb, new object[] { 0.25f });
+            Assert.That(orb.transform.rotation, Is.EqualTo(lockedRot));
+        }
+
+        /// <summary>Heavy homing disengages after max duration or cone break and clears on parry.</summary>
+        [Test]
+        public void HeavyHoming_DisengagesOnDurationOrConeBreakAndClearsOnDeflect()
+        {
+            GameObject target = CreateObject("Player target", _origin + new Vector3(4f, 0f, 10f));
+            var settings = new EnemyProjectileSettings
+            {
+                Speed = 9f, Damage = 35f, CollisionRadius = 0.6f, VisualScale = 0.9f,
+                Lifetime = 7f, Heavy = true, Color = Color.red,
+                HomingTarget = target.transform, HomingTurnRate = 48f,
+                HomingStopDistance = 4.5f, HomingMaxDuration = 2.6f, HomingMaxAngle = 65f
+            };
+            MethodInfo playerHoming = typeof(EnemyProjectile).GetMethod("UpdatePlayerHoming", PrivateInstance);
+
+            // Duration cutoff
+            EnemyProjectile orbA = EyeProjectilePool.Launch(_shooter.transform, _origin, Vector3.forward, in settings);
+            Set(orbA, "_age", 2.6f);
+            Quaternion rotA = orbA.transform.rotation;
+            playerHoming.Invoke(orbA, new object[] { 0.25f });
+            Assert.That(orbA.transform.rotation, Is.EqualTo(rotA));
+            Assert.That(Get<bool>(orbA, "_homingReleased"), Is.True);
+
+            // Cone cutoff (> 65 deg)
+            EnemyProjectile orbB = EyeProjectilePool.Launch(_shooter.transform, _origin, Vector3.forward, in settings);
+            target.transform.position = _origin + Vector3.right * 10f; // 90 deg off forward
+            Quaternion rotB = orbB.transform.rotation;
+            playerHoming.Invoke(orbB, new object[] { 0.25f });
+            Assert.That(orbB.transform.rotation, Is.EqualTo(rotB));
+            Assert.That(Get<bool>(orbB, "_homingReleased"), Is.True);
+
+            // Parry clears enemy homing target
+            EnemyProjectile orbC = EyeProjectilePool.Launch(_shooter.transform, _origin, Vector3.forward, in settings);
+            orbC.Deflect(Vector3.back);
+            Assert.That(Get<bool>(orbC, "_homingReleased"), Is.True);
+            Assert.That(Get<Transform>(orbC, "_homingTarget"), Is.Null);
+        }
+
         /// <summary>The existing launch API always disables homing.</summary>
         [Test]
         public void LegacyInitialize_LeavesHomingDisabled()

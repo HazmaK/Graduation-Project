@@ -173,7 +173,7 @@ namespace RetroFPS.UI.HUD
                 _stationActive = true;
                 _stationTitleKey = nextTitle;
                 _stationBodyKey = nextBody;
-                _completingStation = false;
+                if (_completingStation) return;
                 _completionTimer = 0f;
                 _stationFadingOut = false;
 
@@ -402,17 +402,44 @@ namespace RetroFPS.UI.HUD
         {
             LanguageSetting language = GameSettings.Current.Language;
             if (titleText != null)
-            {
-                titleText.text = strings != null && !string.IsNullOrEmpty(titleKey)
-                    ? strings.Get(titleKey, language)
-                    : string.Empty;
-            }
+                titleText.text = ResolveText(titleKey, language);
             if (bodyText != null)
+                bodyText.text = ResolveText(bodyKey, language);
+        }
+
+        private string ResolveText(string key, LanguageSetting language)
+        {
+            if (string.IsNullOrEmpty(key)) return string.Empty;
+            if (strings != null && strings.ContainsKey(key)) return strings.Get(key, language);
+            bool tr = language == LanguageSetting.Turkish;
+            return key switch
             {
-                bodyText.text = strings != null && !string.IsNullOrEmpty(bodyKey)
-                    ? strings.Get(bodyKey, language)
-                    : string.Empty;
-            }
+                "hud.hint.altar_tab.0.title" => tr ? "RUH CEVHERİ & YÜKSELTMELER" : "SOUL SHARDS & UPGRADES",
+                "hud.hint.altar_tab.0.body" => tr
+                    ? "Koşularda düşman ve boss keserek kalıcı Ruh Cevheri kazanırsın (ölsen de silinmez). Burada kalıcı Can, İrade ve Parry güçlendirmeleri aç!"
+                    : "Earn permanent Soul Shards from runs & bosses (kept on death). Spend them here for permanent Health, Will & Parry upgrades!",
+                "hud.hint.altar_tab.1.title" => tr ? "SUNAK • KADİM KARTLAR" : "ALTAR • UNLOCKABLE CARDS",
+                "hud.hint.altar_tab.1.body" => tr
+                    ? "Ruh Cevheri ile açtığın bu özel mekanik kartlar, kuledeki kart seçim havuzuna kalıcı olarak eklenir."
+                    : "Spend Soul Shards to permanently add these special mechanical cards to your Tower card offer pool.",
+                "hud.hint.altar_tab.2.title" => tr ? "SUNAK • SİLAH RÜNLERİ" : "ALTAR • WEAPON RUNES",
+                "hud.hint.altar_tab.2.body" => tr
+                    ? "Arbalet, Kılıç ve Pompalı'nın yeteneklerini değiştiren rünleri Ruh Cevheri ile aç; her silaha 1 rün kuşanabilirsin."
+                    : "Unlock runes with Soul Shards to modify Arbalest, Blade & Shotgun abilities; equip 1 rune per weapon.",
+                "hud.hint.altar_tab.3.title" => tr ? "SUNAK • GÖREVLER & RUH KAZANCI" : "ALTAR • BOUNTIES & SHARDS",
+                "hud.hint.altar_tab.3.body" => tr
+                    ? "Savaş hedeflerini tamamlayarak ekstra Ruh Cevheri kazan; kazandığın cevherleri diğer sekmelerde kalıcı güçlere harca!"
+                    : "Complete combat bounties for bonus Soul Shards, then spend them on permanent upgrades in the other tabs!",
+                "hud.hint.card_codex.title" => tr ? "KARTLAR & KART DEFTERİ [ESC]" : "CARDS & CARD CODEX [ESC]",
+                "hud.hint.card_codex.body" => tr
+                    ? "Kartların pasif güç ve 3'lü set bonusu verir. [ESC] → Kart Defteri'ni açıp keşfettiğin kartları incele!"
+                    : "Cards grant passive power and 3-card set bonuses. Press [ESC] → Card Codex to inspect your cards!",
+                "hud.hint.kefaret_altar.title" => tr ? "KEFARET SUNAĞI [E]" : "PENANCE ALTAR [E]",
+                "hud.hint.kefaret_altar.body" => tr
+                    ? "Önce önündeki Kefaret Sunağı'na [E] ile bak! Ruh Cevheri ile kalıcı güç açarsın; kapı sunağı inceleyince açılır."
+                    : "Inspect the Penance Altar [E] ahead first! Spend Soul Shards for permanent power; the exit opens after checking it.",
+                _ => strings != null ? strings.Get(key, language) : key
+            };
         }
 
         private void ApplyNormalColors()

@@ -534,6 +534,8 @@ namespace RetroFPS.Dev
                 _statusMessage = DevPanelActions.TeleportToKefaretAltar();
             if (GUILayout.Button("Kefaret Sunağı Menüsünü Aç", _buttonStyle, GUILayout.Height(34f)))
                 _statusMessage = DevPanelActions.OpenKefaretAltarModal(_pauseOverlay);
+            if (GUILayout.Button("Arındırma Sunağına Işınlan", _buttonStyle, GUILayout.Height(34f)))
+                _statusMessage = DevPanelActions.TeleportToPurificationShrine();
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();
 

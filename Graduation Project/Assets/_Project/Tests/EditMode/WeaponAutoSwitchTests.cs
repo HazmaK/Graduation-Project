@@ -78,6 +78,26 @@ namespace RetroFPS.Tests.EditMode
         }
 
         [Test]
+        public void LockedSlotsAreSkippedByEquipWheelAndDepletionWithoutRemovingWeapons()
+        {
+            SetAmmo(bolts: 1, shells: 4);
+            var shotgun = _controller.RegisteredWeapon(WeaponSlot.GothicShotgun);
+            _controller.SetSlotUnlocked(WeaponSlot.GothicShotgun, false);
+            _controller.EquipWeapon(WeaponSlot.GothicShotgun);
+            Assert.AreEqual(WeaponSlot.RepeaterArbalest, _controller.CurrentSlot);
+            Invoke(_controller, "Cycle", -1);
+            Assert.AreEqual(WeaponSlot.ExecutionerBlade, _controller.CurrentSlot);
+            Invoke(_controller, "Cycle", 1);
+            Assert.AreEqual(WeaponSlot.RepeaterArbalest, _controller.CurrentSlot);
+            Invoke(_controller, "HandlePrimaryFireTrigger", true);
+            Invoke(_controller, "TickPendingAutoSwitch", _controller.AutoSwitchDelay);
+            Assert.AreEqual(WeaponSlot.ExecutionerBlade, _controller.CurrentSlot);
+            _controller.UnlockAllSlots();
+            _controller.EquipWeapon(WeaponSlot.GothicShotgun);
+            Assert.AreSame(shotgun, _controller.ActiveWeapon);
+        }
+
+        [Test]
         public void ArbalestDepletionSwitchesToShotgunAfterDelayWhenShotgunHasShells()
         {
             SetAmmo(bolts: 1, shells: 4);

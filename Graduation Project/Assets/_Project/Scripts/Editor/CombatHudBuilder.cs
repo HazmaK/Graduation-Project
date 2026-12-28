@@ -138,6 +138,11 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("hud.card.archetype.blood_oath", "KAD\u0130M KAN", "BLOOD OATH"),
                 new StringTable.Translation("hud.card.set.unlock2", "SET 2/3 A\u00c7AR!", "UNLOCKS 2/3 SET!"),
                 new StringTable.Translation("hud.card.set.unlock3", "SET 3/3 A\u00c7AR!", "UNLOCKS 3/3 SET!"),
+                new StringTable.Translation("hud.codex.title", "KART DEFTER\u0130", "CARD CODEX"),
+                new StringTable.Translation("hud.codex.unknown_name", "???", "???"),
+                new StringTable.Translation("hud.codex.unknown_desc", "Bu kart hen\u00fcz ke\u015ffedilmedi.\nKule'de veya Araf'ta bu kart\u0131 se\u00e7erek deftere i\u015fle.", "Not yet discovered.\nAcquire this card in the Tower or Purgatory to record it."),
+                new StringTable.Translation("hud.codex.discovered_count", "KE\u015eFED\u0130LEN: {0} / {1}", "DISCOVERED: {0} / {1}"),
+                new StringTable.Translation("hud.codex.page_hint", "A/D: SAYFA \u00c7EV\u0130R   ESC: KAPAT", "A/D: TURN PAGE   ESC: CLOSE"),
                 new StringTable.Translation("hud.card.blood_debt.name", "Kan Borcu", "Blood Debt"),
                 new StringTable.Translation("hud.card.blood_debt.boon", "T\u00fcm hasar +%25", "All damage +25%"),
                 new StringTable.Translation("hud.card.blood_debt.curse", "Maksimum can -%18", "Max health -18%"),
@@ -480,7 +485,7 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("hud.prompt.secret_open", "[E] GİZLİ ERZAĞI AL (+5 RUH CEVHERİ)", "[E] TAKE HIDDEN SUPPLIES (+5 SOUL SHARDS)"),
                 new StringTable.Translation("hud.prompt.cursed_open", "[E] 3 ELİTİ YEN (+14 RUH CEVHERİ VE YADİGÂR)", "[E] DEFEAT 3 ELITES (+14 SOUL SHARDS AND RELIC)"),
                 new StringTable.Translation("hud.hint.kefaret_altar.title", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
-                new StringTable.Translation("hud.hint.kefaret_altar.body", "Ruh Cevheri harcayarak kal\u0131c\u0131 g\u00fc\u00e7lendirmeler, kartlar ve silah r\u00fcnleri a\u00e7.", "Spend Soul Shards to unlock permanent upgrades, relics, and weapon runes."),
+                new StringTable.Translation("hud.hint.kefaret_altar.body", "Ruh Cevherlerini Kefaret Sunağı’nda harca. Kalıcı güçlendirmeler, kartlar ve silah rünleri aç.", "Spend Soul Shards at the Penance Altar to unlock permanent upgrades, cards and weapon runes."),
                 new StringTable.Translation("hud.hint.curse_cards.title", "L\u00dcTUF VE LANET KARTLARI", "BOON & CURSE CARDS"),
                 new StringTable.Translation("hud.hint.curse_cards.body", "Her kart g\u00fc\u00e7l\u00fc bir L\u00fctuf ve bir Lanet bedeli ta\u015f\u0131r \u2014 setleri biriktir.", "Each card pairs a Boon with a Curse price \u2014 stack matching archetypes."),
                 new StringTable.Translation("hud.hint.oath_fork.title", "YEM\u0130N AYRIMI", "OATH FORK"),
@@ -493,33 +498,54 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("hud.hint.purification_shrine.body", "Bir kart\u0131n lanetini ar\u0131nd\u0131r, l\u00fctfunu y\u00fccelt veya can i\u00e7in feda et.", "Cleanse a card's curse, empower its boon, or sacrifice it for health."),
                 new StringTable.Translation("hud.hint.araf_second_chance.title", "ARAF: \u0130K\u0130NC\u0130 \u015eANS", "PURGATORY: SECOND CHANCE"),
                 new StringTable.Translation("hud.hint.araf_second_chance.body", "\u00d6l\u00fcmc\u00fcl darbe seni Araf'a \u00e7eker \u2014 geri d\u00f6nmek i\u00e7in 3 m\u00fchr\u00fc k\u0131r!", "A fatal blow drags you into Purgatory \u2014 break 3 seals to return!"),
-                new StringTable.Translation("hud.tutorial.slide.title", "KAYMA", "SLIDE"),
-                new StringTable.Translation("hud.tutorial.slide.body", "[C / CTRL] Al\u00e7ak ge\u00e7idin alt\u0131ndan kayarak ge\u00e7", "[C / CTRL] Slide underneath the low archway"),
-                new StringTable.Translation("hud.tutorial.dash.title", "ATILMA & \u0130RADE", "DASH & WILL"),
-                new StringTable.Translation("hud.tutorial.dash.body", "[SPACE + SHIFT] Bo\u015fluktan at\u0131l \u2014 \u0130rade harcar ve k\u0131sa dokunulmazl\u0131k verir", "[SPACE + SHIFT] Jump-dash across the chasm \u2014 spends Will for brief invulnerability"),
-                new StringTable.Translation("hud.tutorial.jumppad.title", "SI\u00c7RAMA PLAKASI", "JUMP PAD"),
-                new StringTable.Translation("hud.tutorial.jumppad.body", "Zemindeki ta\u015f plakadan \u00fcst kata f\u0131rlat\u0131l", "Step onto the rune pad to launch to the upper hall"),
-                new StringTable.Translation("hud.tutorial.arbalest.title", "[1] ARBALET \u2022 KOR KAZI\u011eI", "[1] ARBALEST \u2022 EMBER STAKE"),
-                new StringTable.Translation("hud.tutorial.arbalest.body", "Sa\u011f T\u0131k ile Kor Kaz\u0131\u011f\u0131 sapla, ard\u0131ndan vurarak S\u00fcper Patlama yapt\u0131r", "Right-Click to lodge an Ember Stake, then shoot it to Super-Detonate"),
-                new StringTable.Translation("hud.tutorial.arbalest_retry.title", "KOR KAZI\u011eI DENEMES\u0130", "EMBER STAKE PRACTICE"),
-                new StringTable.Translation("hud.tutorial.arbalest_retry.body", "Sa\u011f T\u0131k ile Kor Kaz\u0131\u011f\u0131 saplay\u0131p ate\u015f ederek S\u00fcper Patlama yapt\u0131r!", "Right-Click to stick an Ember Stake, then shoot it to Super-Detonate!"),
-                new StringTable.Translation("hud.tutorial.blade_lunge.title", "[2] CELLAT KILICI \u2022 H\u00dcCUM", "[2] EXECUTIONER \u2022 LUNGE"),
-                new StringTable.Translation("hud.tutorial.blade_lunge.body", "Sol T\u0131k: 3'l\u00fc Kombo | Sa\u011f T\u0131k ile d\u00fc\u015fmanlara H\u00fccum (Lunge) at!", "LMB: 3-Hit Combo | Right-Click to Lunge straight through enemies!"),
-                new StringTable.Translation("hud.tutorial.blade_slam.title", "[2] LUNGE + METEOR SLAM", "[2] LUNGE + METEOR SLAM"),
-                new StringTable.Translation("hud.tutorial.blade_slam.body", "S\u0131\u00e7rama plakas\u0131yla veya yukar\u0131 H\u00fccumla havalan, a\u015fa\u011f\u0131 bak\u0131p Sa\u011f T\u0131kla d\u00fc\u015fmanlara \u00e7ak\u0131l!", "Launch via Jump Pad or upward Lunge, look down and Right-Click to Slam!"),
-                new StringTable.Translation("hud.tutorial.shotgun.title", "[3] POMPALI \u2022 KANCA", "[3] SHOTGUN \u2022 MEAT HOOK"),
-                new StringTable.Translation("hud.tutorial.shotgun.body", "Sa\u011f T\u0131k ile kanca noktas\u0131na veya hedefe \u00e7ekil, yak\u0131ndan patlat", "Right-Click to grapple an anchor or target, then blast up close"),
-                new StringTable.Translation("hud.tutorial.shotgun_retry.title", "ET KANCASI DENEMES\u0130", "MEAT HOOK PRACTICE"),
-                new StringTable.Translation("hud.tutorial.shotgun_retry.body", "Pompal\u0131 [3] ile Sa\u011f T\u0131k at\u0131p d\u00fc\u015fmana kancayla \u00e7ekilerek yak\u0131ndan vur!", "Use Shotgun [3] Right-Click to Meat Hook an enemy, then blast them!"),
-                new StringTable.Translation("hud.tutorial.blade.title", "[2] CELLAT KILICI \u2022 M\u00dcH\u00dcR", "[2] EXECUTIONER \u2022 SEAL"),
-                new StringTable.Translation("hud.tutorial.blade.body", "Sol T\u0131k: 3'l\u00fc Kombo | Sa\u011f T\u0131k: H\u00fccum veya Havadan \u00c7ak\u0131lma ile \u00e7atlak m\u00fchr\u00fc k\u0131r", "LMB: 3-Hit Combo | RMB: Lunge or Air Slam to shatter the cracked seal"),
-                new StringTable.Translation("hud.tutorial.parry.title", "[Q / ORTA TIK] KAR\u015eI H\u00dcK\u00dcM", "[Q / MMB] COUNTER-VERDICT"),
-                new StringTable.Translation("hud.tutorial.parry.body", "D\u00fc\u015fman mermisini tam gelirken yans\u0131t \u2014 d\u00fc\u015fen Can K\u00fcrelerini topla", "Reflect the enemy projectile just before impact \u2014 collect Health Orbs"),
-                new StringTable.Translation("hud.tutorial.parry_retry.title", "KAR\u015eI H\u00dcK\u00dcM DENEMES\u0130", "PARRY PRACTICE"),
-                new StringTable.Translation("hud.tutorial.parry_retry.body", "Mermiyi [Q] veya Orta T\u0131k ile geri yans\u0131tmay\u0131 dene!", "Try reflecting the projectile back with [Q] or Middle Mouse!"),
-                new StringTable.Translation("hud.tutorial.sanctum.title", "SINAV TAMAMLANDI", "TRIAL COMPLETE"),
-                new StringTable.Translation("hud.tutorial.sanctum.body", "\u0130stedi\u011fin kadar pratik yap veya Kule Kap\u0131s\u0131'ndan [E] ile ana oyuna gir", "Practice freely or press [E] at the Tower Gate to enter the Tower"),
-                new StringTable.Translation("hud.tutorial.portal.prompt", "[E] KULEYE G\u0130R", "[E] ENTER THE TOWER"),
+                new StringTable.Translation("hud.hint.relic.bell_of_penance.title", "[F] KEFARET \u00c7ANI", "[F] BELL OF PENANCE"),
+                new StringTable.Translation("hud.hint.relic.bell_of_penance.body", "Yak\u0131ndaki d\u00fc\u015fmanlar\u0131 sersemletir ve gard k\u0131rar. \u00d6ld\u00fcrme (+1) ve Parry (+2) ile \u015farj olur.", "Stuns nearby foes and shatters guards. Recharges on kills (+1) and parries (+2)."),
+                new StringTable.Translation("hud.hint.relic.blood_chalice.title", "[F] KAN KADEH\u0130", "[F] BLOOD CHALICE"),
+                new StringTable.Translation("hud.hint.relic.blood_chalice.body", "Can/fazla can yakar, 4 sn s\u0131n\u0131rs\u0131z \u0130rade verir. \u00d6ld\u00fcrme (+1) ve Parry (+2) ile \u015farj olur.", "Burns health/overheal for 4s infinite Will. Recharges on kills (+1) and parries (+2)."),
+                new StringTable.Translation("hud.hint.relic.cinder_flask.title", "[F] KOR \u015e\u0130\u015eES\u0130", "[F] CINDER FLASK"),
+                new StringTable.Translation("hud.hint.relic.cinder_flask.body", "Vurulunca s\u00fcper patlayan kor \u00e7ekirde\u011fi atar. \u00d6ld\u00fcrme (+1) ve Parry (+2) ile \u015farj olur.", "Hurls an ember core you can shoot to super-detonate. Recharges on kills (+1) and parries (+2)."),
+                new StringTable.Translation("hud.hint.relic.purgatory_mirror.title", "[F] ARAF AYNASI", "[F] PURGATORY MIRROR"),
+                new StringTable.Translation("hud.hint.relic.purgatory_mirror.body", "\u0130lk darbeyi 3x yans\u0131t\u0131r ve +1 \u0130rade verir. \u00d6ld\u00fcrme (+1) ve Parry (+2) ile \u015farj olur.", "Reflects the next hit for 3x damage and +1 Will. Recharges on kills (+1) and parries (+2)."),
+                new StringTable.Translation("hud.hint.relic.bone_magnet.title", "[F] KEM\u0130K MIKNATISI", "[F] BONE MAGNET"),
+                new StringTable.Translation("hud.hint.relic.bone_magnet.body", "T\u00fcm k\u00fcre ve cephaneyi \u00e7eker, +35 fazla can verir. \u00d6ld\u00fcrme (+1) ve Parry (+2) ile \u015farj olur.", "Vacuums all orbs & ammo and grants +35 overheal. Recharges on kills (+1) and parries (+2)."),
+                new StringTable.Translation("hud.hint.card_codex.title", "KARTLAR & KART DEFTER\u0130 [ESC]", "CARDS & CARD CODEX [ESC]"),
+                new StringTable.Translation("hud.hint.card_codex.body", "Kartlar\u0131n pasif g\u00fc\u00e7 ve 3'l\u00fc set bonusu verir. [ESC] \u2192 Kart Defteri'ni a\u00e7\u0131p ke\u015ffetti\u011fin kartlar\u0131 incele!", "Cards grant passive power and 3-card set bonuses. Press [ESC] \u2192 Card Codex to inspect your cards!"),
+                new StringTable.Translation("hud.hint.altar_tab.0.title", "RUH CEVHER\u0130 & Y\u00dcKSELTMELER", "SOUL SHARDS & UPGRADES"),
+                new StringTable.Translation("hud.hint.altar_tab.0.body", "Ko\u015fularda d\u00fc\u015fman ve boss keserek kal\u0131c\u0131 Ruh Cevheri kazan\u0131rs\u0131n (\u00f6lsen de silinmez). Burada kal\u0131c\u0131 Can, \u0130rade ve Parry g\u00fc\u00e7lendirmeleri a\u00e7!", "Earn permanent Soul Shards from runs & bosses (kept on death). Spend them here for permanent Health, Will & Parry upgrades!"),
+                new StringTable.Translation("hud.hint.altar_tab.1.title", "SUNAK \u2022 \u00d6ZEL KARTLAR", "ALTAR \u2022 UNLOCKABLE CARDS"),
+                new StringTable.Translation("hud.hint.altar_tab.1.body", "Ruh Cevheri ile a\u00e7t\u0131\u011f\u0131n bu \u00f6zel mekanik kartlar, kuledeki kart se\u00e7im havuzuna kal\u0131c\u0131 olarak eklenir.", "Spend Soul Shards to permanently add these special mechanical cards to your Tower card offer pool."),
+                new StringTable.Translation("hud.hint.altar_tab.2.title", "SUNAK \u2022 S\u0130LAH R\u00dcNLER\u0130", "ALTAR \u2022 WEAPON RUNES"),
+                new StringTable.Translation("hud.hint.altar_tab.2.body", "Arbalet, K\u0131l\u0131\u00e7 ve Pompal\u0131'n\u0131n yeteneklerini de\u011fi\u015ftiren r\u00fcnleri Ruh Cevheri ile a\u00e7; her silaha 1 r\u00fcn ku\u015fanabilirsin.", "Unlock runes with Soul Shards to modify Arbalest, Blade & Shotgun abilities; equip 1 rune per weapon."),
+                new StringTable.Translation("hud.hint.altar_tab.3.title", "SUNAK \u2022 G\u00d6REVLER & RUH KAZANCI", "ALTAR \u2022 BOUNTIES & SHARDS"),
+                new StringTable.Translation("hud.hint.altar_tab.3.body", "Sava\u015f hedeflerini tamamlayarak ekstra Ruh Cevheri kazan; kazand\u0131\u011f\u0131n cevherleri di\u011fer sekmelerde kal\u0131c\u0131 g\u00fc\u00e7lere harca!", "Complete combat bounties for bonus Soul Shards, then spend them on permanent upgrades in the other tabs!"),
+                new StringTable.Translation("hud.tutorial.slide.title", "KULE GİRİŞİ", "TOWER ENTRANCE"),
+                new StringTable.Translation("hud.tutorial.slide.body", "Koşarken kemerin hemen önünde [C / CTRL] tuşuna bas. Tek kayışta geç.", "Run toward the arch. Press [C / CTRL] just before it to slide through."),
+                new StringTable.Translation("hud.tutorial.jump.title", "TAŞ ENGEL", "STONE BARRIER"),
+                new StringTable.Translation("hud.tutorial.jump.body", "[SPACE] Koşarken zıpla. Duvarı ve boşluğu aş.", "[SPACE] Take a running jump over the wall and gap."),
+                new StringTable.Translation("hud.tutorial.blade_lunge.title", "[2] CELLAT KILICI", "[2] EXECUTIONER BLADE"),
+                new StringTable.Translation("hud.tutorial.blade_lunge.body", "Gulyabaniye nişan al. [Sağ tık] ile Cellat Hücumu yap ve onu öldür.", "Aim at the ghoul. Use Executioner's Lunge [RMB] and finish it off."),
+                new StringTable.Translation("hud.tutorial.blade_slam.title", "HÜCUM + GÖKTAŞI DARBESİ", "LUNGE + METEOR SLAM"),
+                new StringTable.Translation("hud.tutorial.blade_slam.body", "Plakadan sıçra. [Sağ tık] ile hücum et. Havada aşağı bakıp tekrar [Sağ tık] ile yere çakıl. Üçünü de öldür.", "Jump pad → Lunge [RMB] → look down mid-air → Meteor Slam [RMB]. Kill all three ghouls."),
+                new StringTable.Translation("hud.tutorial.arbalest_primary.title", "[1] ARBALET AÇILDI", "[1] ARBALEST UNLOCKED"),
+                new StringTable.Translation("hud.tutorial.arbalest_primary.body", "Sol tıkı basılı tut. Karşıdaki iki gulyabanıyı indir.", "Hold left click to fire. Drop both ghouls across the gallery."),
+                new StringTable.Translation("hud.tutorial.arbalest.title", "KOR KAZIĞI", "EMBER STAKE"),
+                new StringTable.Translation("hud.tutorial.arbalest.body", "Sağ tıkla gruba kazık sapla. Kazığı sol tıkla vurup üçüne birden hasar ver.", "Right-click to plant a stake in the group. Shoot it to Super-Detonate and hit all three."),
+                new StringTable.Translation("hud.tutorial.arbalest_retry.title", "SÜPER PATLAMA", "SUPER-DETONATION"),
+                new StringTable.Translation("hud.tutorial.arbalest_retry.body", "Sağ tıkla kazığı sapla, sonra kazığa ateş et. Grubu temizle.", "Plant a stake with right click, then shoot the stake. Clear the group."),
+                new StringTable.Translation("hud.tutorial.shotgun.title", "[3] POMPALI AÇILDI", "[3] SHOTGUN UNLOCKED"),
+                new StringTable.Translation("hud.tutorial.shotgun.body", "Sağ tıkla Et Kancası’nı halkaya veya düşmana tak. Karşıya geç. Halka İrade harcamaz.", "Right-click the ring or an enemy to Meat Hook across. The ring costs no Will."),
+                new StringTable.Translation("hud.tutorial.blast.title", "YAKIN ATIŞ", "POINT-BLANK SHOT"),
+                new StringTable.Translation("hud.tutorial.blast.body", "[3] Karşı kıyıda sol tıkla ateş et. Tüm düşmanları indir.", "[3] Left-click to blast enemies on the far ledge. Finish them all."),
+                new StringTable.Translation("hud.tutorial.parry.title", "KARŞI HÜKÜM", "COUNTER-VERDICT"),
+                new StringTable.Translation("hud.tutorial.parry.body", "Küre çarpmadan [Q / Orta tık] ile geri sektir. Gözcüyü öldür, iki can küresini topla.", "Parry just before impact [Q / MMB] to reflect the orb. Kill the Watcher and collect both Health Orbs."),
+                new StringTable.Translation("hud.tutorial.wave1.title", "DALGA 1/2", "WAVE 1/2"),
+                new StringTable.Translation("hud.tutorial.wave1.body", "Üç gulyabanıyı ve uçan gözü öldür. Hareket etmeyi bırakma.", "Kill three ghouls and one flying eye. Keep moving."),
+                new StringTable.Translation("hud.tutorial.wave2.title", "DALGA 2/2", "WAVE 2/2"),
+                new StringTable.Translation("hud.tutorial.wave2.body", "Üç gulyabanı ve iki uçan göz kaldı. Kanca ve sıçrama plakalarını kullan.", "Clear three ghouls and two flying eyes. Use the hook and jump pads."),
+                new StringTable.Translation("hud.tutorial.cards.title", "TAROT KARTI SEÇ", "CHOOSE A TAROT CARD"),
+                new StringTable.Translation("hud.tutorial.cards.body", "Her kart bir Lütuf ve bir Lanet verir. Bedelleri karşılaştır ve bir kart seç.", "Each card grants a Boon and a Curse. Compare the costs and choose one."),
+                new StringTable.Translation("hud.tutorial.sanctum.title", "KULE KAPISI", "TOWER GATE"),
+                new StringTable.Translation("hud.tutorial.sanctum.body", "Turuncu kapıdan geç. Seçtiğin kartı kuleye taşı.", "Walk through the orange portal. Your chosen card goes with you."),
                 new StringTable.Translation("hud.tutorial.completed", "TAMAMLANDI", "COMPLETED")
             };
             if (strings.UpsertEntries(defaults)) EditorUtility.SetDirty(strings);
@@ -793,7 +819,10 @@ namespace RetroFPS.Editor
             BuildPurifyPrompt(safe, out GameObject purifyPromptRoot, out TMP_Text purifyPromptLabel);
             HudEventSystemGuard guard = BuildEventSystem(root);
             RectTransform offers = Rect("CardOfferLayer", canvasRect); Stretch(offers);
-            BuildCardOffer(offers, canvasRect);
+            RectTransform codexLayer = Rect("CardCodexLayer", canvasRect); Stretch(codexLayer);
+            CardCodexView codexView = BuildCardCodex(codexLayer, canvasRect);
+            BuildCardOffer(offers, canvasRect, codexView);
+            codexLayer.SetAsLastSibling();
             RectTransform altarModal = Rect("AltarModalLayer", canvasRect); Stretch(altarModal);
             BuildInGameAltarModal(altarModal, canvasRect, altarPromptRoot, altarPromptLabel, guard);
             RectTransform purifyModal = Rect("PurificationShrineLayer", canvasRect); Stretch(purifyModal);
@@ -962,7 +991,7 @@ namespace RetroFPS.Editor
             bannerRoot.SetAsLastSibling();
         }
 
-        private static void BuildCardOffer(RectTransform layer, RectTransform canvas)
+        private static void BuildCardOffer(RectTransform layer, RectTransform canvas, CardCodexView codexView)
         {
             var layerGroup = Component<CanvasGroup>(layer.gameObject);
             layerGroup.alpha = 1f;
@@ -987,13 +1016,21 @@ namespace RetroFPS.Editor
             title.font = Palette.TitleFont; title.fontStyle = FontStyles.Normal;
             title.color = Palette.Focus; title.alignment = TextAlignmentOptions.Center;
             title.transform.SetAsLastSibling();
+            // Remove any legacy right-side CodexButton inside Content and place a larger one in the open left space.
+            RetireLabels(content, "CodexButton");
+            UnityEngine.UI.Button codexBtn = BuildCodexIconButton(layer, "CodexButton", 0f, 0f, 116f);
+            RectTransform codexBtnRect = codexBtn.GetComponent<RectTransform>();
+            codexBtnRect.anchorMin = codexBtnRect.anchorMax = codexBtnRect.pivot = new Vector2(0f, 0.5f);
+            codexBtnRect.anchoredPosition = new Vector2(180f, 40f);
             CardOfferChoiceView first = BuildOfferChoice("First", content, 34);
             CardOfferChoiceView second = BuildOfferChoice("Second", content, 500);
             CardOfferChoiceView third = BuildOfferChoice("Third", content, 966);
             RectTransform refuseRect = Plate("Refuse", content, new Vector2(360, 56));
             refuseRect.anchoredPosition = new Vector2(340, -848);
-            SkinButtonVisual(refuseRect, Skin?.ButtonSecondaryIdle);
-            refuseRect.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            SkinButtonVisual(refuseRect, Skin?.ButtonPrimaryIdle);
+            var refuseImg = refuseRect.GetComponent<UnityEngine.UI.Image>();
+            refuseImg.raycastTarget = true;
+            RetireLabels(refuseRect, "SelectionFrame");
             var refuseGroup = Component<CanvasGroup>(refuseRect.gameObject);
             refuseGroup.alpha = 1f;
             // CardOfferView formats refuse count dynamically (REDDET ({0}) / REFUSE ({0})); avoid LocalizedText overwriting it.
@@ -1002,22 +1039,51 @@ namespace RetroFPS.Editor
             if (staleRefuseLocalized != null) Object.DestroyImmediate(staleRefuseLocalized, true);
             refuseLabel.alignment = TextAlignmentOptions.Center;
             refuseLabel.color = Palette.Focus;
+            refuseLabel.raycastTarget = false;
             var refuse = Component<CardOfferChoiceView>(refuseRect.gameObject);
             Set(refuse, "canvasGroup", refuseGroup);
-            Set(refuse, "nameText", refuseLabel); Set(refuse, "frame", ChoiceFrame(refuseRect, 360, 56));
+            Set(refuse, "nameText", refuseLabel);
+            Set(refuse, "frame", (Object)null);
+            Set(refuse, "actionButtonImage", refuseImg);
+            Set(refuse, "actionIdleSprite", Skin?.ButtonPrimaryIdle);
+            Set(refuse, "actionHoverSprite", Skin?.ButtonPrimaryHover);
             WireChoiceButton(refuse, refuseRect);
             RectTransform rerollRect = Plate("RerollButton", content, new Vector2(380, 56));
             rerollRect.anchoredPosition = new Vector2(740, -848);
             SkinButtonVisual(rerollRect, Skin?.ButtonPrimaryIdle);
-            rerollRect.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            var rerollImg = rerollRect.GetComponent<UnityEngine.UI.Image>();
+            rerollImg.raycastTarget = true;
+            Component<UiButtonHoverScale>(rerollRect.gameObject);
             var rerollGroup = Component<CanvasGroup>(rerollRect.gameObject);
             rerollGroup.alpha = 1f;
+            rerollGroup.interactable = true;
+            rerollGroup.blocksRaycasts = true;
             TMP_Text rerollLabel = Label("Label", rerollRect, null, 24, 24, 6, 332, 44);
             rerollLabel.alignment = TextAlignmentOptions.Center;
             rerollLabel.color = Palette.Focus;
+            rerollLabel.raycastTarget = false;
             var rerollBtn = Component<UnityEngine.UI.Button>(rerollRect.gameObject);
-            rerollBtn.targetGraphic = rerollRect.GetComponent<UnityEngine.UI.Image>();
-            rerollBtn.transition = UnityEngine.UI.Selectable.Transition.None;
+            rerollBtn.targetGraphic = rerollImg;
+            if (Skin != null && Skin.ButtonPrimaryHover != null && Skin.ButtonPrimaryPressed != null)
+            {
+                rerollBtn.transition = UnityEngine.UI.Selectable.Transition.SpriteSwap;
+                rerollBtn.spriteState = new UnityEngine.UI.SpriteState
+                {
+                    highlightedSprite = Skin.ButtonPrimaryHover,
+                    selectedSprite = Skin.ButtonPrimaryHover,
+                    pressedSprite = Skin.ButtonPrimaryPressed,
+                    disabledSprite = Skin.ButtonPrimaryIdle
+                };
+            }
+            else
+            {
+                rerollBtn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+                var rerollColors = rerollBtn.colors;
+                rerollColors.normalColor = Color.white;
+                rerollColors.highlightedColor = new Color(1.18f, 1.10f, 0.90f, 1f);
+                rerollColors.pressedColor = new Color(0.75f, 0.70f, 0.65f, 1f);
+                rerollBtn.colors = rerollColors;
+            }
             rerollBtn.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
             TMP_Text hint = Label("Hint", content, "hud.card.hint", 22, 0, 924, 1440, 40);
             hint.alignment = TextAlignmentOptions.Center;
@@ -1033,7 +1099,287 @@ namespace RetroFPS.Editor
             Set(view, "offerCanvasGroup", layerGroup); Set(view, "offerAudio", offerAudio);
             Set(view, "first", first); Set(view, "second", second); Set(view, "third", third); Set(view, "refuse", refuse);
             Set(view, "rerollButton", rerollBtn); Set(view, "rerollLabel", rerollLabel);
+            Set(view, "codexButton", codexBtn); Set(view, "codexView", codexView);
             layer.SetAsLastSibling(); layer.gameObject.SetActive(false);
+        }
+
+        private static UnityEngine.UI.Button BuildCodexIconButton(Transform parent, string name, float x, float y, float size)
+        {
+            RectTransform rect = At(name, parent, x, y, size, size);
+            var bg = Component<UnityEngine.UI.Image>(rect.gameObject);
+            bg.sprite = FirstSprite(Skin?.SlotBronze, theme.Chip);
+            bg.color = Color.white;
+            bg.type = bg.sprite != null && bg.sprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+            bg.raycastTarget = true;
+            float iconSize = size * 0.78f;
+            float pad = (size - iconSize) * 0.5f;
+            var icon = Image("Icon", rect, FirstSprite(Skin?.IconCodexBook, Skin?.IconRelicDefault), Color.white, pad, pad, iconSize, iconSize);
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            var btn = Component<UnityEngine.UI.Button>(rect.gameObject);
+            btn.targetGraphic = bg;
+            btn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.15f, 1.08f, 0.92f, 1f);
+            colors.pressedColor = new Color(0.78f, 0.72f, 0.65f, 1f);
+            colors.selectedColor = colors.highlightedColor;
+            colors.fadeDuration = 0.06f;
+            btn.colors = colors;
+            btn.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+            return btn;
+        }
+
+        private static CardCodexView BuildCardCodex(RectTransform layer, RectTransform canvas)
+        {
+            // Dedicated high sorting order ensures the codex renders cleanly above both CombatHud (100) and PauseMenu (200).
+            Canvas codexCanvas = Component<Canvas>(layer.gameObject);
+            codexCanvas.overrideSorting = true;
+            codexCanvas.sortingOrder = 250;
+            Component<UnityEngine.UI.GraphicRaycaster>(layer.gameObject);
+
+            var backdropImg = Image("Backdrop", layer, null, new Color(0.03f, 0.02f, 0.03f, 0.84f), 0, 0, 0, 0);
+            Stretch(backdropImg.rectTransform);
+            backdropImg.raycastTarget = true;
+            var backdropBtn = Component<UnityEngine.UI.Button>(backdropImg.gameObject);
+            backdropBtn.transition = UnityEngine.UI.Selectable.Transition.None;
+            backdropBtn.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+
+            const float bookW = 1152f;
+            const float bookH = 954f;
+            RectTransform bookRoot = Rect("BookRoot", layer);
+            bookRoot.anchorMin = bookRoot.anchorMax = bookRoot.pivot = Vector2.one * 0.5f;
+            bookRoot.anchoredPosition = Vector2.zero;
+            bookRoot.sizeDelta = new Vector2(bookW, bookH);
+
+            // Right-edge chapter tabs tucked behind the book's right leather cover.
+            var chapterBtns = new UnityEngine.UI.Button[4];
+            var chapterTabs = new UnityEngine.UI.Image[4];
+            for (int c = 0; c < 4; c++)
+            {
+                RectTransform tabRect = At("ChapterTab" + c, bookRoot, bookW - 18f, 196f + c * 108f, 76f, 84f);
+                var tabImg = Component<UnityEngine.UI.Image>(tabRect.gameObject);
+                tabImg.sprite = c == 0 ? Skin?.BookChapterOn : Skin?.BookChapterOff;
+                tabImg.color = Color.white;
+                tabImg.preserveAspect = false;
+                tabImg.raycastTarget = true;
+                var gem = Image("Gem", tabRect, Skin != null ? Skin.GetArchetypeGem(c) : theme.Diamond, Color.white, 24f, 22f, 36f, 36f);
+                gem.preserveAspect = true;
+                gem.raycastTarget = false;
+                var tabBtn = Component<UnityEngine.UI.Button>(tabRect.gameObject);
+                tabBtn.targetGraphic = tabImg;
+                tabBtn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+                tabBtn.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+                chapterBtns[c] = tabBtn;
+                chapterTabs[c] = tabImg;
+            }
+
+            Sprite defaultBook = Skin != null && Skin.BookPages != null && Skin.BookPages.Length > 0 ? Skin.BookPages[0] : null;
+            var bookImage = Image("BookImage", bookRoot, defaultBook, Color.white, 0f, 0f, bookW, bookH);
+            bookImage.preserveAspect = true;
+            bookImage.raycastTarget = true;
+
+            RectTransform pagesContent = Rect("PagesContent", bookRoot);
+            Stretch(pagesContent);
+            CanvasGroup pagesGroup = Component<CanvasGroup>(pagesContent.gameObject);
+            pagesGroup.alpha = 1f;
+
+            Color inkDark = new Color(0.14f, 0.08f, 0.05f, 1f);
+            Color inkSepia = new Color(0.32f, 0.21f, 0.15f, 1f);
+            Color inkRule = new Color(0.45f, 0.32f, 0.22f, 0.65f);
+
+            // Left page: archetype chapter title + 3x3 card grid.
+            TMP_Text chapterTitle = Label("ChapterTitle", pagesContent, null, 28f, 106f, 146f, 286f, 40f);
+            chapterTitle.font = Palette.TitleFont;
+            chapterTitle.fontStyle = FontStyles.Bold;
+            chapterTitle.color = inkDark;
+            chapterTitle.alignment = TextAlignmentOptions.MidlineLeft;
+            TMP_Text chapterCount = Label("ChapterCount", pagesContent, null, 22f, 396f, 150f, 128f, 34f);
+            chapterCount.color = inkSepia;
+            chapterCount.alignment = TextAlignmentOptions.MidlineRight;
+            Image("LeftRule", pagesContent, null, inkRule, 106f, 194f, 418f, 2f);
+
+            var slotViews = new CardCodexSlotView[9];
+            const float slotW = 120f;
+            const float slotH = 186f;
+            const float gapX = 18f;
+            const float gapY = 16f;
+            const float gridStartX = 116f;
+            const float gridStartY = 212f;
+            for (int i = 0; i < 9; i++)
+            {
+                int row = i / 3;
+                int col = i % 3;
+                float sx = gridStartX + col * (slotW + gapX);
+                float sy = gridStartY + row * (slotH + gapY);
+                RectTransform slotRect = At("Slot" + i, pagesContent, sx, sy, slotW, slotH);
+                var hitImg = Component<UnityEngine.UI.Image>(slotRect.gameObject);
+                hitImg.color = new Color(0f, 0f, 0f, 0.001f);
+                hitImg.raycastTarget = true;
+
+                // 54x66 art cutout scaled by 1.2x inside 120x186 Tarot card.
+                var slotArt = Image("CardArt", slotRect, null, Color.white, 27.6f, 34.8f, 64.8f, 79.2f);
+                slotArt.preserveAspect = false;
+                slotArt.enabled = false;
+                var slotBody = Image("CardBody", slotRect, null, Color.white, 0f, 0f, slotW, slotH);
+                Stretch(slotBody.rectTransform);
+                slotBody.preserveAspect = true;
+                var slotFrame = Image("SelectionFrame", slotRect, FirstSprite(Skin?.FrameCornerAccent, theme.Chip), new Color(1f, 0.84f, 0.34f, 1f), -4f, -4f, slotW + 8f, slotH + 8f);
+                slotFrame.type = UnityEngine.UI.Image.Type.Sliced;
+                slotFrame.fillCenter = false;
+                slotFrame.pixelsPerUnitMultiplier = MainMenuBuilder.SafePanelPpm(slotFrame.sprite, new Vector2(slotW + 8f, slotH + 8f), 2f);
+                slotFrame.enabled = false;
+
+                var slotView = Component<CardCodexSlotView>(slotRect.gameObject);
+                Set(slotView, "cardBody", slotBody);
+                Set(slotView, "cardArt", slotArt);
+                Set(slotView, "selectionFrame", slotFrame);
+                slotViews[i] = slotView;
+            }
+
+            TMP_Text pageHint = Label("PageHint", pagesContent, null, 16f, 106f, 822f, 418f, 28f);
+            pageHint.color = inkSepia;
+            pageHint.alignment = TextAlignmentOptions.Center;
+
+            // Right page: overall discovery counter + large selected card showcase + details.
+            TMP_Text totalDiscovered = Label("TotalDiscovered", pagesContent, null, 20f, 626f, 150f, 418f, 34f);
+            totalDiscovered.fontStyle = FontStyles.Bold;
+            totalDiscovered.color = inkSepia;
+            totalDiscovered.alignment = TextAlignmentOptions.Center;
+            Image("RightRule", pagesContent, null, inkRule, 626f, 194f, 418f, 2f);
+
+            RectTransform detailCardPivot = At("DetailCard", pagesContent, 735f, 210f, 200f, 310f);
+            var detailArt = Image("CardArt", detailCardPivot, null, Color.white, 46f, 58f, 108f, 132f);
+            detailArt.preserveAspect = false;
+            detailArt.enabled = false;
+            var detailBody = Image("CardBody", detailCardPivot, null, Color.white, 0f, 0f, 200f, 310f);
+            Stretch(detailBody.rectTransform);
+            detailBody.preserveAspect = true;
+            TMP_Text detailArchetype = Label("Archetype", detailCardPivot, null, 14f, 28f, 250f, 144f, 26f);
+            detailArchetype.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+            detailArchetype.alignment = TextAlignmentOptions.Center;
+            detailArchetype.color = inkDark;
+            detailArchetype.enableAutoSizing = true;
+            detailArchetype.fontSizeMin = 10f;
+            detailArchetype.fontSizeMax = 14f;
+
+            TMP_Text detailName = Label("DetailName", pagesContent, null, 28f, 626f, 530f, 418f, 38f);
+            detailName.font = Palette.TitleFont;
+            detailName.fontStyle = FontStyles.Bold;
+            detailName.color = inkDark;
+            detailName.alignment = TextAlignmentOptions.Center;
+            detailName.enableAutoSizing = true;
+            detailName.fontSizeMin = 20f;
+            detailName.fontSizeMax = 28f;
+
+            TMP_Text detailRarity = Label("DetailRarity", pagesContent, null, 17f, 626f, 568f, 418f, 24f);
+            detailRarity.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+            detailRarity.alignment = TextAlignmentOptions.Center;
+
+            RectTransform effectGroup = At("DetailEffects", pagesContent, 626f, 598f, 418f, 248f);
+            Image("BoonBg", effectGroup, null, new Color(0.08f, 0.36f, 0.18f, 0.14f), 0f, 0f, 418f, 74f);
+            Image("BoonBar", effectGroup, null, new Color(0.10f, 0.44f, 0.22f, 0.85f), 0f, 0f, 5f, 74f);
+            TMP_Text detailBoon = Label("Boon", effectGroup, null, 18f, 14f, 6f, 394f, 62f);
+            detailBoon.color = new Color(0.06f, 0.30f, 0.14f, 1f);
+            detailBoon.textWrappingMode = TextWrappingModes.Normal;
+            detailBoon.alignment = TextAlignmentOptions.MidlineLeft;
+            detailBoon.enableAutoSizing = true;
+            detailBoon.fontSizeMin = 14f;
+            detailBoon.fontSizeMax = 18f;
+
+            Image("CurseBg", effectGroup, null, new Color(0.48f, 0.08f, 0.12f, 0.14f), 0f, 84f, 418f, 74f);
+            Image("CurseBar", effectGroup, null, new Color(0.56f, 0.10f, 0.14f, 0.85f), 0f, 84f, 5f, 74f);
+            TMP_Text detailCurse = Label("Curse", effectGroup, null, 18f, 14f, 90f, 394f, 62f);
+            detailCurse.color = new Color(0.48f, 0.08f, 0.11f, 1f);
+            detailCurse.textWrappingMode = TextWrappingModes.Normal;
+            detailCurse.alignment = TextAlignmentOptions.MidlineLeft;
+            detailCurse.enableAutoSizing = true;
+            detailCurse.fontSizeMin = 14f;
+            detailCurse.fontSizeMax = 18f;
+
+            TMP_Text detailFlavor = Label("Flavor", effectGroup, null, 16f, 8f, 168f, 402f, 76f);
+            detailFlavor.color = inkSepia;
+            detailFlavor.fontStyle = FontStyles.Italic;
+            detailFlavor.textWrappingMode = TextWrappingModes.Normal;
+            detailFlavor.alignment = TextAlignmentOptions.Top;
+            detailFlavor.enableAutoSizing = true;
+            detailFlavor.fontSizeMin = 13f;
+            detailFlavor.fontSizeMax = 16f;
+
+            TMP_Text detailLockedHint = Label("DetailLockedHint", pagesContent, null, 20f, 640f, 594f, 390f, 180f);
+            detailLockedHint.color = inkSepia;
+            detailLockedHint.fontStyle = FontStyles.Italic;
+            detailLockedHint.textWrappingMode = TextWrappingModes.Normal;
+            detailLockedHint.alignment = TextAlignmentOptions.Center;
+            detailLockedHint.gameObject.SetActive(false);
+
+            // Prev / Next page arrows and Close button.
+            UnityEngine.UI.Button prevBtn = BuildSmallBookNavButton(bookRoot, "PrevPageButton", -72f, 448f, 56f, Skin?.IconArrowLeft);
+            UnityEngine.UI.Button nextBtn = BuildSmallBookNavButton(bookRoot, "NextPageButton", bookW + 66f, 448f, 56f, Skin?.IconArrowRight);
+            UnityEngine.UI.Button closeBtn = BuildSmallBookNavButton(bookRoot, "CloseButton", bookW - 44f, 86f, 48f, Skin?.IconClose);
+
+            // Host CardCodexView on the active Canvas so ActiveInstance is always ready for PauseMenu and CardOffer.
+            if (layer.TryGetComponent(out CardCodexView staleCodex)) Object.DestroyImmediate(staleCodex);
+            var codex = Component<CardCodexView>(canvas.gameObject);
+            var catalog = AssetDatabase.LoadAssetAtPath<RetroFPS.Run.Cards.CardCatalog>("Assets/_Project/Data/Araf/Cards/CardCatalog_Default.asset");
+            Set(codex, "cardCatalog", catalog);
+            Set(codex, "strings", strings);
+            Set(codex, "theme", theme);
+            Set(codex, "codexLayer", layer.gameObject);
+            Set(codex, "pagesContentGroup", pagesGroup);
+            Set(codex, "bookImage", bookImage);
+            Set(codex, "backdropButton", backdropBtn);
+            Set(codex, "closeButton", closeBtn);
+            Set(codex, "prevPageButton", prevBtn);
+            Set(codex, "nextPageButton", nextBtn);
+            Set(codex, "chapterTitleText", chapterTitle);
+            Set(codex, "chapterCountText", chapterCount);
+            Set(codex, "totalDiscoveredText", totalDiscovered);
+            Set(codex, "detailCardBody", detailBody);
+            Set(codex, "detailCardArt", detailArt);
+            Set(codex, "detailCardArchetypeText", detailArchetype);
+            Set(codex, "detailNameText", detailName);
+            Set(codex, "detailRarityText", detailRarity);
+            Set(codex, "detailEffectGroup", effectGroup.gameObject);
+            Set(codex, "detailBoonText", detailBoon);
+            Set(codex, "detailCurseText", detailCurse);
+            Set(codex, "detailFlavorText", detailFlavor);
+            Set(codex, "detailLockedHintText", detailLockedHint);
+            Set(codex, "pageHintText", pageHint);
+            var codexSo = new SerializedObject(codex);
+            SetObjectArray(codexSo, "chapterButtons", chapterBtns);
+            SetObjectArray(codexSo, "chapterTabImages", chapterTabs);
+            SetObjectArray(codexSo, "slots", slotViews);
+            codexSo.ApplyModifiedPropertiesWithoutUndo();
+
+            layer.gameObject.SetActive(false);
+            return codex;
+        }
+
+        private static UnityEngine.UI.Button BuildSmallBookNavButton(Transform parent, string name, float x, float y, float size, Sprite iconSprite)
+        {
+            RectTransform rect = At(name, parent, x, y, size, size);
+            var bg = Component<UnityEngine.UI.Image>(rect.gameObject);
+            bg.sprite = FirstSprite(Skin?.SlotBronze, theme.Chip);
+            bg.color = Color.white;
+            bg.type = bg.sprite != null && bg.sprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+            bg.raycastTarget = true;
+            float iconSize = size * 0.56f;
+            float pad = (size - iconSize) * 0.5f;
+            var icon = Image("Icon", rect, iconSprite, Color.white, pad, pad, iconSize, iconSize);
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            var btn = Component<UnityEngine.UI.Button>(rect.gameObject);
+            btn.targetGraphic = bg;
+            btn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.15f, 1.08f, 0.92f, 1f);
+            colors.pressedColor = new Color(0.75f, 0.70f, 0.65f, 1f);
+            colors.fadeDuration = 0.06f;
+            btn.colors = colors;
+            btn.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+            return btn;
         }
 
         private static CardOfferChoiceView BuildOfferChoice(string name, Transform content, float x)
@@ -1900,107 +2246,190 @@ namespace RetroFPS.Editor
         private static void BuildPurificationShrineModal(RectTransform layer, RectTransform canvas,
             GameObject promptRoot, TMP_Text promptLabel, HudEventSystemGuard guard)
         {
-            var backdrop = Image("Backdrop", layer, null, theme.DeathOverlay, 0, 0, 0, 0);
+            // Clean legacy children so upgrading from the old flat panel to the animated book leaves zero leftovers.
+            for (int c = layer.childCount - 1; c >= 0; c--)
+                Object.DestroyImmediate(layer.GetChild(c).gameObject);
+
+            var backdrop = Image("Backdrop", layer, null, new Color(0.03f, 0.02f, 0.03f, 0.84f), 0, 0, 0, 0);
             Stretch(backdrop.rectTransform);
             backdrop.raycastTarget = true;
 
-            RectTransform panel = Rect("PurifyPanel", layer);
-            panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * 0.5f;
-            panel.anchoredPosition = Vector2.zero;
-            panel.sizeDelta = new Vector2(960f, 760f);
-            var blocker = Component<UnityEngine.UI.Image>(panel.gameObject);
-            blocker.color = new Color(0f, 0f, 0f, 0.92f);
-            blocker.raycastTarget = true;
-            RectTransform plate = OrnatePlate("PanelPlate", panel, new Vector2(960f, 760f), Skin?.PanelOrnateIron);
-            plate.SetAsFirstSibling();
+            const float bookW = 1152f;
+            const float bookH = 954f;
+            RectTransform bookRoot = Rect("BookRoot", layer);
+            bookRoot.anchorMin = bookRoot.anchorMax = bookRoot.pivot = Vector2.one * 0.5f;
+            // Shift slightly left so KOŞU STATLARI (RunStatsSidebar) remains fully visible on the right.
+            bookRoot.anchoredPosition = new Vector2(-190f, 0f);
+            bookRoot.sizeDelta = new Vector2(bookW, bookH);
 
-            TMP_Text title = Label("Title", panel, null, 40f, 40f, 20f, 880f, 52f);
-            title.font = Palette.TitleFont; title.alignment = TextAlignmentOptions.Center; title.color = new Color(0.75f, 0.92f, 1f, 1f);
-            TMP_Text subtitle = Label("Subtitle", panel, null, 20f, 40f, 76f, 880f, 30f);
-            subtitle.alignment = TextAlignmentOptions.Center; subtitle.color = Palette.Text;
-            Image("TitleRule", panel, null, new Color(0.45f, 0.78f, 1f, 1f), 280f, 110f, 400f, theme.BannerRuleHeight);
+            Sprite defaultBook = Skin != null && Skin.BookPages != null && Skin.BookPages.Length > 0 ? Skin.BookPages[0] : null;
+            var bookImage = Image("BookImage", bookRoot, defaultBook, Color.white, 0f, 0f, bookW, bookH);
+            bookImage.preserveAspect = true;
+            bookImage.raycastTarget = true;
 
-            const int maxCards = 6;
+            RectTransform pagesContent = Rect("PagesContent", bookRoot);
+            Stretch(pagesContent);
+            CanvasGroup pagesGroup = Component<CanvasGroup>(pagesContent.gameObject);
+            pagesGroup.alpha = 1f;
+
+            Color inkDark = new Color(0.14f, 0.08f, 0.05f, 1f);
+            Color inkSepia = new Color(0.32f, 0.21f, 0.15f, 1f);
+            Color inkRule = new Color(0.45f, 0.32f, 0.22f, 0.65f);
+
+            // Left page: Shrine title + 3x3 grid of the player's held Tarot cards.
+            TMP_Text title = Label("Title", pagesContent, null, 28f, 106f, 144f, 418f, 36f);
+            title.font = Palette.TitleFont; title.fontStyle = FontStyles.Bold;
+            title.alignment = TextAlignmentOptions.Center; title.color = inkDark;
+            TMP_Text subtitle = Label("Subtitle", pagesContent, null, 15f, 106f, 178f, 418f, 22f);
+            subtitle.alignment = TextAlignmentOptions.Center; subtitle.color = inkSepia;
+            subtitle.enableAutoSizing = true; subtitle.fontSizeMin = 12f; subtitle.fontSizeMax = 15f;
+            Image("LeftRule", pagesContent, null, inkRule, 106f, 204f, 418f, 2f);
+
+            const int maxCards = 9;
             var cardRows = new GameObject[maxCards];
             var cardButtons = new UnityEngine.UI.Button[maxCards];
             var cardBorders = new UnityEngine.UI.Image[maxCards];
-            var cardIcons = new UnityEngine.UI.Image[maxCards];
-            var cardNames = new TMP_Text[maxCards];
+            var cardFaces = new UnityEngine.UI.Image[maxCards];
+            var cardArts = new UnityEngine.UI.Image[maxCards];
             var cardStatuses = new TMP_Text[maxCards];
+
+            const float slotW = 120f;
+            const float slotH = 186f;
+            const float gapX = 18f;
+            const float gapY = 18f;
+            const float gridStartX = 116f;
+            const float gridStartY = 218f;
             for (int i = 0; i < maxCards; i++)
             {
-                float y = 130f + i * 68f;
-                RectTransform row = Plate("CardRow" + i, panel, new Vector2(880f, 60f));
-                row.anchoredPosition = new Vector2(40f, -y);
-                var rowImg = row.GetComponent<UnityEngine.UI.Image>();
-                rowImg.raycastTarget = true;
-                var btn = Component<UnityEngine.UI.Button>(row.gameObject);
-                btn.targetGraphic = rowImg;
+                int r = i / 3;
+                int col = i % 3;
+                float sx = gridStartX + col * (slotW + gapX);
+                float sy = gridStartY + r * (slotH + gapY);
+
+                RectTransform slot = At("CardSlot" + i, pagesContent, sx, sy, slotW, slotH);
+                var hitImg = Component<UnityEngine.UI.Image>(slot.gameObject);
+                hitImg.color = new Color(0f, 0f, 0f, 0.001f);
+                hitImg.raycastTarget = true;
+                var btn = Component<UnityEngine.UI.Button>(slot.gameObject);
+                btn.targetGraphic = hitImg;
                 btn.transition = UnityEngine.UI.Selectable.Transition.None;
-                var border = Image("SelectionBorder", row, theme.Chip, new Color(0.35f, 0.32f, 0.30f, 0.9f), 0f, 0f, 880f, 60f);
-                Stretch(border.rectTransform);
+                btn.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+
+                var art = Image("CardArt", slot, null, Color.white, 27.6f, 34.8f, 64.8f, 79.2f);
+                art.preserveAspect = false;
+                art.enabled = false;
+                var face = Image("CardBody", slot, null, Color.white, 0f, 0f, slotW, slotH);
+                Stretch(face.rectTransform);
+                face.preserveAspect = true;
+
+                // Compact status plaque inside the card's built-in lower parchment frame.
+                TMP_Text statusText = Label("Status", slot, null, 11f, 14f, 148f, 92f, 20f);
+                statusText.alignment = TextAlignmentOptions.Center;
+                statusText.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+                statusText.color = inkDark;
+                statusText.enableAutoSizing = true;
+                statusText.fontSizeMin = 8f;
+                statusText.fontSizeMax = 11f;
+
+                var border = Image("SelectionBorder", slot, FirstSprite(Skin?.FrameCornerAccent, theme.Chip), new Color(1f, 0.84f, 0.34f, 1f), -4f, -4f, slotW + 8f, slotH + 8f);
                 border.type = UnityEngine.UI.Image.Type.Sliced;
                 border.fillCenter = false;
-                border.pixelsPerUnitMultiplier = 0.5f;
-                var cardIcon = Image("CardIcon" + i, row, null, Color.white, 16f, 18f, 24f, 24f);
-                cardIcon.preserveAspect = true;
-                cardIcon.enabled = false;
-                TMP_Text nameText = Label("Name", row, null, 22f, 50f, 12f, 528f, 36f);
-                nameText.color = Palette.Focus;
-                TMP_Text statusText = Label("Status", row, null, 18f, 590f, 14f, 272f, 32f);
-                statusText.alignment = TextAlignmentOptions.MidlineRight;
-                statusText.color = Palette.Text;
+                border.pixelsPerUnitMultiplier = MainMenuBuilder.SafePanelPpm(border.sprite, new Vector2(slotW + 8f, slotH + 8f), 2f);
+                border.enabled = false;
 
-                cardRows[i] = row.gameObject;
+                cardRows[i] = slot.gameObject;
                 cardButtons[i] = btn;
                 cardBorders[i] = border;
-                cardIcons[i] = cardIcon;
-                cardNames[i] = nameText;
+                cardFaces[i] = face;
+                cardArts[i] = art;
                 cardStatuses[i] = statusText;
             }
 
-            RectTransform purifyRect = Plate("PurifyButton", panel, new Vector2(280f, 56f));
-            purifyRect.anchoredPosition = new Vector2(40f, -564f);
+            // Right page: Selected card large showcase + Boon/Curse + 3 clean full-width action buttons + Cancel.
+            RectTransform detailCard = At("DetailCard", pagesContent, 755f, 144f, 160f, 248f);
+            var detailArt = Image("CardArt", detailCard, null, Color.white, 36.8f, 46.4f, 86.4f, 105.6f);
+            detailArt.preserveAspect = false;
+            detailArt.enabled = false;
+            var detailBody = Image("CardBody", detailCard, null, Color.white, 0f, 0f, 160f, 248f);
+            Stretch(detailBody.rectTransform);
+            detailBody.preserveAspect = true;
+            TMP_Text detailArch = Label("Archetype", detailCard, null, 12f, 22f, 200f, 116f, 22f);
+            detailArch.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+            detailArch.alignment = TextAlignmentOptions.Center;
+            detailArch.color = inkDark;
+            detailArch.enableAutoSizing = true; detailArch.fontSizeMin = 9f; detailArch.fontSizeMax = 12f;
+
+            TMP_Text detailName = Label("DetailName", pagesContent, null, 26f, 626f, 398f, 418f, 34f);
+            detailName.font = Palette.TitleFont; detailName.fontStyle = FontStyles.Bold;
+            detailName.alignment = TextAlignmentOptions.Center; detailName.color = inkDark;
+            detailName.enableAutoSizing = true; detailName.fontSizeMin = 18f; detailName.fontSizeMax = 26f;
+
+            TMP_Text detailStatus = Label("DetailStatus", pagesContent, null, 16f, 626f, 432f, 418f, 24f);
+            detailStatus.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
+            detailStatus.alignment = TextAlignmentOptions.Center;
+
+            Image("BoonBg", pagesContent, null, new Color(0.08f, 0.36f, 0.18f, 0.14f), 626f, 462f, 418f, 60f);
+            Image("BoonBar", pagesContent, null, new Color(0.10f, 0.44f, 0.22f, 0.85f), 626f, 462f, 5f, 60f);
+            TMP_Text detailBoon = Label("DetailBoon", pagesContent, null, 16f, 640f, 466f, 394f, 52f);
+            detailBoon.color = new Color(0.06f, 0.30f, 0.14f, 1f);
+            detailBoon.textWrappingMode = TextWrappingModes.Normal;
+            detailBoon.alignment = TextAlignmentOptions.MidlineLeft;
+            detailBoon.enableAutoSizing = true; detailBoon.fontSizeMin = 13f; detailBoon.fontSizeMax = 16f;
+
+            Image("CurseBg", pagesContent, null, new Color(0.48f, 0.08f, 0.12f, 0.14f), 626f, 528f, 418f, 60f);
+            Image("CurseBar", pagesContent, null, new Color(0.56f, 0.10f, 0.14f, 0.85f), 626f, 528f, 5f, 60f);
+            TMP_Text detailCurse = Label("DetailCurse", pagesContent, null, 16f, 640f, 532f, 394f, 52f);
+            detailCurse.color = new Color(0.48f, 0.08f, 0.11f, 1f);
+            detailCurse.textWrappingMode = TextWrappingModes.Normal;
+            detailCurse.alignment = TextAlignmentOptions.MidlineLeft;
+            detailCurse.enableAutoSizing = true; detailCurse.fontSizeMin = 13f; detailCurse.fontSizeMax = 16f;
+
+            RectTransform purifyRect = Plate("PurifyButton", pagesContent, new Vector2(400f, 54f));
+            purifyRect.anchoredPosition = new Vector2(635f, -604f);
             SkinButtonVisual(purifyRect, Skin?.ButtonPrimaryIdle);
             purifyRect.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
             var purifyBtn = Component<UnityEngine.UI.Button>(purifyRect.gameObject);
             purifyBtn.targetGraphic = purifyRect.GetComponent<UnityEngine.UI.Image>();
-            purifyBtn.transition = UnityEngine.UI.Selectable.Transition.None;
-            TMP_Text purifyLbl = Label("Label", purifyRect, null, 18f, 16f, 5f, 248f, 46f);
+            purifyBtn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+            TMP_Text purifyLbl = Label("Label", purifyRect, null, 20f, 18f, 4f, 364f, 46f);
             purifyLbl.alignment = TextAlignmentOptions.Center; purifyLbl.color = new Color(0.75f, 0.92f, 1f, 1f);
-            purifyLbl.textWrappingMode = TextWrappingModes.Normal; purifyLbl.enableAutoSizing = true; purifyLbl.fontSizeMin = 13f; purifyLbl.fontSizeMax = 18f;
+            purifyLbl.enableAutoSizing = true; purifyLbl.fontSizeMin = 14f; purifyLbl.fontSizeMax = 20f;
 
-            RectTransform empowerRect = Plate("EmpowerButton", panel, new Vector2(280f, 56f));
-            empowerRect.anchoredPosition = new Vector2(340f, -564f);
+            RectTransform empowerRect = Plate("EmpowerButton", pagesContent, new Vector2(400f, 54f));
+            empowerRect.anchoredPosition = new Vector2(635f, -666f);
             SkinButtonVisual(empowerRect, Skin?.ButtonPrimaryIdle);
             empowerRect.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
             var empowerBtn = Component<UnityEngine.UI.Button>(empowerRect.gameObject);
             empowerBtn.targetGraphic = empowerRect.GetComponent<UnityEngine.UI.Image>();
-            empowerBtn.transition = UnityEngine.UI.Selectable.Transition.None;
-            TMP_Text empowerLbl = Label("Label", empowerRect, null, 18f, 16f, 5f, 248f, 46f);
-            empowerLbl.alignment = TextAlignmentOptions.Center; empowerLbl.color = new Color(1f, 0.82f, 0.30f, 1f);
-            empowerLbl.textWrappingMode = TextWrappingModes.Normal; empowerLbl.enableAutoSizing = true; empowerLbl.fontSizeMin = 13f; empowerLbl.fontSizeMax = 18f;
+            empowerBtn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+            TMP_Text empowerLbl = Label("Label", empowerRect, null, 20f, 18f, 4f, 364f, 46f);
+            empowerLbl.alignment = TextAlignmentOptions.Center; empowerLbl.color = new Color(1f, 0.84f, 0.34f, 1f);
+            empowerLbl.enableAutoSizing = true; empowerLbl.fontSizeMin = 14f; empowerLbl.fontSizeMax = 20f;
 
-            RectTransform sacrificeRect = Plate("SacrificeButton", panel, new Vector2(280f, 56f));
-            sacrificeRect.anchoredPosition = new Vector2(640f, -564f);
+            RectTransform sacrificeRect = Plate("SacrificeButton", pagesContent, new Vector2(400f, 54f));
+            sacrificeRect.anchoredPosition = new Vector2(635f, -728f);
             SkinButtonVisual(sacrificeRect, Skin?.ButtonPrimaryIdle);
             sacrificeRect.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
             var sacrificeBtn = Component<UnityEngine.UI.Button>(sacrificeRect.gameObject);
             sacrificeBtn.targetGraphic = sacrificeRect.GetComponent<UnityEngine.UI.Image>();
-            sacrificeBtn.transition = UnityEngine.UI.Selectable.Transition.None;
-            TMP_Text sacrificeLbl = Label("Label", sacrificeRect, null, 17f, 16f, 5f, 248f, 46f);
-            sacrificeLbl.alignment = TextAlignmentOptions.Center; sacrificeLbl.color = Palette.Danger;
-            sacrificeLbl.textWrappingMode = TextWrappingModes.Normal; sacrificeLbl.enableAutoSizing = true; sacrificeLbl.fontSizeMin = 13f; sacrificeLbl.fontSizeMax = 17f;
+            sacrificeBtn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+            TMP_Text sacrificeLbl = Label("Label", sacrificeRect, null, 18f, 18f, 4f, 364f, 46f);
+            sacrificeLbl.alignment = TextAlignmentOptions.Center; sacrificeLbl.color = new Color(1f, 0.45f, 0.45f, 1f);
+            sacrificeLbl.enableAutoSizing = true; sacrificeLbl.fontSizeMin = 13f; sacrificeLbl.fontSizeMax = 18f;
 
-            RectTransform cancelRect = Plate("CancelButton", panel, new Vector2(280f, 56f));
-            cancelRect.anchoredPosition = new Vector2(340f, -660f);
+            RectTransform cancelRect = Plate("CancelButton", pagesContent, new Vector2(240f, 48f));
+            cancelRect.anchoredPosition = new Vector2(715f, -796f);
             SkinButtonVisual(cancelRect, Skin?.ButtonSecondaryIdle);
             cancelRect.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
             var cancelBtn = Component<UnityEngine.UI.Button>(cancelRect.gameObject);
             cancelBtn.targetGraphic = cancelRect.GetComponent<UnityEngine.UI.Image>();
-            cancelBtn.transition = UnityEngine.UI.Selectable.Transition.None;
-            TMP_Text cancelLbl = Label("Label", cancelRect, null, 22f, 8f, 6f, 264f, 44f);
-            cancelLbl.alignment = TextAlignmentOptions.Center; cancelLbl.color = Palette.Text;
+            cancelBtn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+            TMP_Text cancelLbl = Label("Label", cancelRect, null, 20f, 12f, 4f, 216f, 40f);
+            cancelLbl.alignment = TextAlignmentOptions.Center; cancelLbl.color = Palette.Focus;
+
+            UnityEngine.UI.Button prevBtn = BuildSmallBookNavButton(bookRoot, "PrevPageButton", -68f, 448f, 52f, Skin?.IconArrowLeft);
+            UnityEngine.UI.Button nextBtn = BuildSmallBookNavButton(bookRoot, "NextPageButton", bookW + 16f, 448f, 52f, Skin?.IconArrowRight);
+            UnityEngine.UI.Button closeBtn = BuildSmallBookNavButton(bookRoot, "CloseButton", bookW - 44f, 86f, 48f, Skin?.IconClose);
 
             var view = Component<PurificationShrineView>(canvas.gameObject);
             Set(view, "modalLayer", layer.gameObject);
@@ -2008,6 +2437,18 @@ namespace RetroFPS.Editor
             Set(view, "promptLabel", promptLabel);
             Set(view, "titleText", title);
             Set(view, "subtitleText", subtitle);
+            Set(view, "bookImage", bookImage);
+            Set(view, "pagesContentGroup", pagesGroup);
+            Set(view, "detailCardBody", detailBody);
+            Set(view, "detailCardArt", detailArt);
+            Set(view, "detailCardArchetypeText", detailArch);
+            Set(view, "detailNameText", detailName);
+            Set(view, "detailStatusText", detailStatus);
+            Set(view, "detailBoonText", detailBoon);
+            Set(view, "detailCurseText", detailCurse);
+            Set(view, "prevPageButton", prevBtn);
+            Set(view, "nextPageButton", nextBtn);
+            Set(view, "closeButton", closeBtn);
             Set(view, "purifyButton", purifyBtn);
             Set(view, "purifyLabel", purifyLbl);
             Set(view, "empowerButton", empowerBtn);
@@ -2024,8 +2465,8 @@ namespace RetroFPS.Editor
             SetObjectArray(so, "cardRowRoots", cardRows);
             SetObjectArray(so, "cardSelectButtons", cardButtons);
             SetObjectArray(so, "cardRowBorders", cardBorders);
-            SetObjectArray(so, "cardRowIcons", cardIcons);
-            SetObjectArray(so, "cardNameTexts", cardNames);
+            SetObjectArray(so, "cardFaceImages", cardFaces);
+            SetObjectArray(so, "cardArtImages", cardArts);
             SetObjectArray(so, "cardStatusTexts", cardStatuses);
             so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -2305,7 +2746,7 @@ namespace RetroFPS.Editor
         {
             Canvas overlayCanvas = Component<Canvas>(overlay.gameObject);
             overlayCanvas.overrideSorting = true;
-            overlayCanvas.sortingOrder = 160;
+            overlayCanvas.sortingOrder = 210;
 
             CanvasGroup overlayGroup = Component<CanvasGroup>(overlay.gameObject);
             overlayGroup.alpha = 1f;

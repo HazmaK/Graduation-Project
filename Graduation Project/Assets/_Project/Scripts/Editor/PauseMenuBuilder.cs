@@ -82,6 +82,7 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("pause.new_run_load_error", "Yeni koşu başlatılamadı. Tekrar deneyin.", "Could not start a new run. Try again."),
                 new StringTable.Translation("pause.skip_tutorial", "EĞİTİMİ GEÇ", "SKIP TUTORIAL"),
                 new StringTable.Translation("pause.skip_tutorial_prompt", "Eğitimden çıkıp Kule'ye girmek istiyor musun?", "Skip training and enter the Tower?"),
+                new StringTable.Translation("pause.controls", "KONTROLLER", "CONTROLS"),
                 new StringTable.Translation("pause.main_menu", "ANA MENÜ", "MAIN MENU"),
                 new StringTable.Translation("pause.main_menu_prompt", "Ana menüye dönülsün mü? Bu koşudaki ilerleme kaybolacak.", "Return to the main menu? This run's progress will be lost."),
                 new StringTable.Translation("pause.main_menu_load_error", "Ana menü yüklenemedi. Tekrar deneyin.", "Could not load the main menu. Try again.")
@@ -288,11 +289,11 @@ namespace RetroFPS.Editor
                 RectTransform panelRect = (RectTransform)pausePanelT;
                 panelRect.anchorMin = panelRect.anchorMax = panelRect.pivot = new Vector2(0f, 0.5f);
                 panelRect.anchoredPosition = Vector2.zero;
-                Size(panelRect, 580f, 500f);
+                Size(panelRect, 580f, 584f);
                 Sprite pausePanelSprite = SkinOr(skin != null ? skin.PanelOrnateIron : null, "PanelFrame_A");
                 pausePanelImage.sprite = pausePanelSprite;
                 pausePanelImage.type = UnityEngine.UI.Image.Type.Sliced;
-                pausePanelImage.pixelsPerUnitMultiplier = SafePanelPpm(pausePanelSprite, new Vector2(580f, 500f), 2f);
+                pausePanelImage.pixelsPerUnitMultiplier = SafePanelPpm(pausePanelSprite, new Vector2(580f, 584f), 2f);
                 pausePanelImage.color = Color.white;
                 pausePanelImage.raycastTarget = false;
                 pausePanelT.SetAsFirstSibling();
@@ -350,8 +351,8 @@ namespace RetroFPS.Editor
                 if (menu != null)
                 {
                     menu.anchorMin = menu.anchorMax = menu.pivot = new Vector2(0f, 0.5f);
-                    menu.anchoredPosition = new Vector2(50f, -32f);
-                    Size(menu, 480f, 320f);
+                    menu.anchoredPosition = new Vector2(50f, 8f);
+                    Size(menu, 480f, 304f);
                     if (menu.TryGetComponent(out UnityEngine.UI.VerticalLayoutGroup layout))
                     {
                         layout.spacing = 16f;
@@ -364,6 +365,83 @@ namespace RetroFPS.Editor
                         Size((RectTransform)child, 480f, 64f);
                         SharedSettingsPanelBuilder.RefreshButtonVisuals(child.gameObject, skin, 34f);
                     }
+                }
+
+                // Controls & Guide button aligned directly beneath MenuList inside PausePanel.
+                Transform guideBtnT = rootView.Find("ControlsGuideButton");
+                UnityEngine.UI.Button guideBtn;
+                if (guideBtnT == null)
+                {
+                    guideBtn = Button(rootView, "ControlsGuideButton", "pause.controls", 0f, 0f, 480f, 64f);
+                    guideBtnT = guideBtn.transform;
+                }
+                else
+                {
+                    guideBtn = guideBtnT.GetComponent<UnityEngine.UI.Button>();
+                    TMP_Text lbl = guideBtnT.GetComponentInChildren<TMP_Text>(true);
+                    if (lbl != null) Localize(lbl, "pause.controls");
+                }
+                RectTransform guideBtnRect = (RectTransform)guideBtnT;
+                guideBtnRect.anchorMin = guideBtnRect.anchorMax = guideBtnRect.pivot = new Vector2(0f, 0.5f);
+                guideBtnRect.anchoredPosition = new Vector2(50f, -196f);
+                Size(guideBtnRect, 480f, 64f);
+                SharedSettingsPanelBuilder.RefreshButtonVisuals(guideBtnT.gameObject, skin, 34f);
+
+                // Build or rebuild the 3-tab Controls / Weapons / Abilities guide panel on SafeArea.
+                Transform safeAreaT = root.transform.Find("SafeArea");
+                PauseGuidePanelView guideView = safeAreaT != null ? BuildOrRebuildGuidePanel(safeAreaT, skin) : null;
+
+                // Bronze-framed Card Codex book icon button beside the top-right of PausePanel.
+                Transform codexT = rootView.Find("CodexButton");
+                RectTransform codexRect = codexT != null ? (RectTransform)codexT : Rect("CodexButton", rootView);
+                codexRect.anchorMin = codexRect.anchorMax = codexRect.pivot = new Vector2(0f, 0.5f);
+                codexRect.anchoredPosition = new Vector2(600f, 244f);
+                Size(codexRect, 92f, 92f);
+                UnityEngine.UI.Image codexBg = codexRect.GetComponent<UnityEngine.UI.Image>();
+                if (codexBg == null) codexBg = codexRect.gameObject.AddComponent<UnityEngine.UI.Image>();
+                Sprite slotSprite = skin != null && skin.SlotBronze != null ? skin.SlotBronze : SkinOr(null, "PanelFrame_A");
+                codexBg.sprite = slotSprite;
+                codexBg.type = slotSprite != null && slotSprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+                codexBg.color = Color.white;
+                codexBg.raycastTarget = true;
+
+                Transform iconT = codexRect.Find("Icon");
+                UnityEngine.UI.Image codexIcon;
+                if (iconT == null)
+                {
+                    codexIcon = Image(codexRect, "Icon", null, Color.white, 0f, 0f, 68f, 68f);
+                    iconT = codexIcon.transform;
+                }
+                else
+                {
+                    codexIcon = iconT.GetComponent<UnityEngine.UI.Image>();
+                }
+                RectTransform iconRect = (RectTransform)iconT;
+                Centre(iconRect);
+                Size(iconRect, 68f, 68f);
+                codexIcon.sprite = skin != null ? (skin.IconCodexBook != null ? skin.IconCodexBook : skin.IconRelicDefault) : null;
+                codexIcon.preserveAspect = true;
+                codexIcon.color = Color.white;
+                codexIcon.raycastTarget = false;
+
+                UnityEngine.UI.Button codexBtn = codexRect.GetComponent<UnityEngine.UI.Button>();
+                if (codexBtn == null) codexBtn = codexRect.gameObject.AddComponent<UnityEngine.UI.Button>();
+                codexBtn.targetGraphic = codexBg;
+                codexBtn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+                var codexColors = codexBtn.colors;
+                codexColors.normalColor = Color.white;
+                codexColors.highlightedColor = new Color(1.15f, 1.08f, 0.92f, 1f);
+                codexColors.pressedColor = new Color(0.75f, 0.70f, 0.65f, 1f);
+                codexColors.selectedColor = codexColors.highlightedColor;
+                codexColors.fadeDuration = 0.06f;
+                codexBtn.colors = codexColors;
+                codexBtn.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+
+                if (root.TryGetComponent(out PauseMenuController pauseController))
+                {
+                    Set(pauseController, "codexButton", codexBtn);
+                    Set(pauseController, "guideButton", guideBtn);
+                    Set(pauseController, "guidePanel", guideView);
                 }
             }
 
@@ -565,6 +643,366 @@ namespace RetroFPS.Editor
                 if (reference == null || !AssetDatabase.Contains(reference)) throw new InvalidOperationException("Nonpersistent input reference: " + fields[i]);
             }
         }
+        private static PauseGuidePanelView BuildOrRebuildGuidePanel(Transform safeAreaT, UiSkinCatalog skin)
+        {
+            Transform existing = safeAreaT.Find("GuidePanel");
+            if (existing != null) Object.DestroyImmediate(existing.gameObject);
+
+            const float panelW = 1160f;
+            const float panelH = 820f;
+            RectTransform root = Rect("GuidePanel", safeAreaT);
+            Centre(root);
+            Size(root, panelW, panelH);
+            CanvasGroup group = Group(root.gameObject);
+            group.alpha = 0f;
+            group.interactable = false;
+            group.blocksRaycasts = false;
+
+            Sprite bgSprite = SkinOr(skin != null ? skin.PanelOrnateGold : null, "PanelFrame_A");
+            var bg = root.gameObject.AddComponent<UnityEngine.UI.Image>();
+            bg.sprite = bgSprite;
+            bg.type = UnityEngine.UI.Image.Type.Sliced;
+            bg.pixelsPerUnitMultiplier = SafePanelPpm(bgSprite, new Vector2(panelW, panelH), 2f);
+            bg.color = Color.white;
+            bg.raycastTarget = true;
+
+            // Header bar
+            Sprite headerSprite = skin != null ? (skin.TitleBarCrimson != null ? skin.TitleBarCrimson : skin.TitleBarDark) : null;
+            var header = Image(root, "HeaderBar", headerSprite, headerSprite != null ? Color.white : theme.RowBand, 0f, 0f, 520f, 52f);
+            header.type = headerSprite != null ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+            header.pixelsPerUnitMultiplier = StripPpm(headerSprite, 52f);
+            header.raycastTarget = false;
+            header.rectTransform.anchorMin = header.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            header.rectTransform.pivot = new Vector2(0.5f, 1f);
+            header.rectTransform.anchoredPosition = new Vector2(0f, -26f);
+
+            RectTransform titleRect = Rect("Title", header.transform);
+            Stretch(titleRect);
+            TMP_Text titleText = titleRect.gameObject.AddComponent<TextMeshProUGUI>();
+            titleText.font = theme.TitleFont != null ? theme.TitleFont : theme.UiFont;
+            titleText.fontSize = 30f;
+            titleText.fontStyle = FontStyles.Bold;
+            titleText.alignment = TextAlignmentOptions.Center;
+            titleText.color = theme.Focus;
+            titleText.raycastTarget = false;
+
+            // 3 Tabs: Controls | Weapons | Abilities
+            var tabButtons = new UnityEngine.UI.Button[3];
+            var tabBgs = new UnityEngine.UI.Image[3];
+            var tabLabels = new TMP_Text[3];
+            var tabPages = new GameObject[3];
+            const float tabW = 280f;
+            const float tabH = 48f;
+            const float tabGap = 24f;
+            float tabsStartX = -(tabW * 3f + tabGap * 2f) * 0.5f + tabW * 0.5f;
+            for (int t = 0; t < 3; t++)
+            {
+                RectTransform tabRect = Rect("Tab" + t, root);
+                tabRect.anchorMin = tabRect.anchorMax = new Vector2(0.5f, 1f);
+                tabRect.pivot = new Vector2(0.5f, 1f);
+                tabRect.anchoredPosition = new Vector2(tabsStartX + t * (tabW + tabGap), -94f);
+                Size(tabRect, tabW, tabH);
+                var tabImg = tabRect.gameObject.AddComponent<UnityEngine.UI.Image>();
+                Sprite tabSprite = skin != null ? (t == 0 ? skin.ButtonTabActive : skin.ButtonTabIdle) : null;
+                tabImg.sprite = tabSprite;
+                tabImg.type = tabSprite != null ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+                tabImg.pixelsPerUnitMultiplier = StripPpm(tabSprite, tabH);
+                tabImg.color = Color.white;
+                tabImg.raycastTarget = true;
+
+                RectTransform lblRect = Rect("Label", tabRect);
+                Stretch(lblRect);
+                TMP_Text lbl = lblRect.gameObject.AddComponent<TextMeshProUGUI>();
+                lbl.font = theme.UiFont;
+                lbl.fontSize = 22f;
+                lbl.fontStyle = FontStyles.Bold;
+                lbl.alignment = TextAlignmentOptions.Center;
+                lbl.color = t == 0 ? new Color(0.10f, 0.06f, 0.05f, 1f) : theme.Focus;
+                lbl.raycastTarget = false;
+
+                var btn = tabRect.gameObject.AddComponent<UnityEngine.UI.Button>();
+                btn.targetGraphic = tabImg;
+                btn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+                btn.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+
+                tabButtons[t] = btn;
+                tabBgs[t] = tabImg;
+                tabLabels[t] = lbl;
+
+                RectTransform pageRect = Rect("Page" + t, root);
+                pageRect.anchorMin = new Vector2(0f, 0f);
+                pageRect.anchorMax = new Vector2(1f, 1f);
+                pageRect.offsetMin = new Vector2(56f, 102f);
+                pageRect.offsetMax = new Vector2(-56f, -158f);
+                tabPages[t] = pageRect.gameObject;
+                pageRect.gameObject.SetActive(t == 0);
+            }
+
+            // Page 0: Controls (11 rows, clean 2-column zebra-striped table)
+            var controlKeys = new TMP_Text[11];
+            var controlDescs = new TMP_Text[11];
+            Transform page0 = tabPages[0].transform;
+            for (int i = 0; i < 11; i++)
+            {
+                float y = -i * 49f;
+                if ((i & 1) == 0)
+                {
+                    var band = Image(page0, "Row" + i, null, new Color(0f, 0f, 0f, 0.24f), 0f, 0f, 0f, 44f);
+                    band.rectTransform.anchorMin = new Vector2(0f, 1f);
+                    band.rectTransform.anchorMax = new Vector2(1f, 1f);
+                    band.rectTransform.pivot = new Vector2(0.5f, 1f);
+                    band.rectTransform.anchoredPosition = new Vector2(0f, y);
+                    band.rectTransform.sizeDelta = new Vector2(0f, 44f);
+                    band.raycastTarget = false;
+                }
+                RectTransform keyPill = Rect("KeyPill" + i, page0);
+                keyPill.anchorMin = keyPill.anchorMax = new Vector2(0f, 1f);
+                keyPill.pivot = new Vector2(0f, 1f);
+                keyPill.anchoredPosition = new Vector2(12f, y - 4f);
+                Size(keyPill, 240f, 36f);
+                var pillImg = keyPill.gameObject.AddComponent<UnityEngine.UI.Image>();
+                pillImg.color = new Color(0.18f, 0.13f, 0.14f, 0.92f);
+                pillImg.raycastTarget = false;
+                TMP_Text keyTxt = CreateGuideText("Key" + i, keyPill, 20f, FontStyles.Bold, theme.GoldAccent, TextAlignmentOptions.Center);
+                Stretch(keyTxt.rectTransform);
+
+                RectTransform descRect = Rect("Desc" + i, page0);
+                descRect.anchorMin = new Vector2(0f, 1f);
+                descRect.anchorMax = new Vector2(1f, 1f);
+                descRect.pivot = new Vector2(0f, 1f);
+                descRect.anchoredPosition = new Vector2(272f, y - 2f);
+                descRect.sizeDelta = new Vector2(-286f, 40f);
+                TMP_Text descTxt = descRect.gameObject.AddComponent<TextMeshProUGUI>();
+                descTxt.font = theme.UiFont;
+                descTxt.fontSize = 20f;
+                descTxt.color = theme.Focus;
+                descTxt.alignment = TextAlignmentOptions.MidlineLeft;
+                descTxt.enableAutoSizing = true;
+                descTxt.fontSizeMin = 15f;
+                descTxt.fontSizeMax = 20f;
+                descTxt.raycastTarget = false;
+
+                controlKeys[i] = keyTxt;
+                controlDescs[i] = descTxt;
+            }
+
+            // Page 1: Weapons (3 detailed cards with weapon icons)
+            var weaponTitles = new TMP_Text[3];
+            var weaponDescs = new TMP_Text[3];
+            Sprite[] weaponIcons =
+            {
+                skin != null ? skin.IconWeaponCrossbow : null,
+                skin != null ? skin.IconWeaponBlade : null,
+                skin != null ? skin.IconWeaponShotgun : null
+            };
+            Transform page1 = tabPages[1].transform;
+            for (int i = 0; i < 3; i++)
+            {
+                float y = -i * 182f;
+                RectTransform card = Rect("WeaponCard" + i, page1);
+                card.anchorMin = new Vector2(0f, 1f);
+                card.anchorMax = new Vector2(1f, 1f);
+                card.pivot = new Vector2(0.5f, 1f);
+                card.anchoredPosition = new Vector2(0f, y);
+                card.sizeDelta = new Vector2(0f, 166f);
+                var cardBg = card.gameObject.AddComponent<UnityEngine.UI.Image>();
+                cardBg.color = new Color(0.08f, 0.06f, 0.08f, 0.72f);
+                cardBg.raycastTarget = false;
+
+                RectTransform slot = Rect("IconSlot", card);
+                slot.anchorMin = slot.anchorMax = new Vector2(0f, 0.5f);
+                slot.pivot = new Vector2(0f, 0.5f);
+                slot.anchoredPosition = new Vector2(20f, 0f);
+                Size(slot, 96f, 96f);
+                var slotImg = slot.gameObject.AddComponent<UnityEngine.UI.Image>();
+                slotImg.sprite = skin != null ? skin.SlotBronze : null;
+                slotImg.type = slotImg.sprite != null && slotImg.sprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+                slotImg.color = Color.white;
+                slotImg.raycastTarget = false;
+
+                var icon = Image(slot, "Icon", weaponIcons[i], Color.white, 0f, 0f, 68f, 68f);
+                Centre(icon.rectTransform);
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+
+                RectTransform wTitleRect = Rect("Title", card);
+                wTitleRect.anchorMin = new Vector2(0f, 1f);
+                wTitleRect.anchorMax = new Vector2(1f, 1f);
+                wTitleRect.pivot = new Vector2(0f, 1f);
+                wTitleRect.anchoredPosition = new Vector2(138f, -14f);
+                wTitleRect.sizeDelta = new Vector2(-156f, 34f);
+                TMP_Text wTitle = wTitleRect.gameObject.AddComponent<TextMeshProUGUI>();
+                wTitle.font = theme.TitleFont != null ? theme.TitleFont : theme.UiFont;
+                wTitle.fontSize = 24f;
+                wTitle.fontStyle = FontStyles.Bold;
+                wTitle.color = theme.GoldAccent;
+                wTitle.alignment = TextAlignmentOptions.MidlineLeft;
+                wTitle.raycastTarget = false;
+
+                RectTransform wDescRect = Rect("Desc", card);
+                wDescRect.anchorMin = new Vector2(0f, 0f);
+                wDescRect.anchorMax = new Vector2(1f, 1f);
+                wDescRect.pivot = new Vector2(0f, 1f);
+                wDescRect.offsetMin = new Vector2(138f, 12f);
+                wDescRect.offsetMax = new Vector2(-18f, -52f);
+                TMP_Text wDesc = wDescRect.gameObject.AddComponent<TextMeshProUGUI>();
+                wDesc.font = theme.UiFont;
+                wDesc.fontSize = 18f;
+                wDesc.color = theme.Focus;
+                wDesc.alignment = TextAlignmentOptions.TopLeft;
+                wDesc.textWrappingMode = TextWrappingModes.Normal;
+                wDesc.enableAutoSizing = true;
+                wDesc.fontSizeMin = 14f;
+                wDesc.fontSizeMax = 18f;
+                wDesc.raycastTarget = false;
+
+                weaponTitles[i] = wTitle;
+                weaponDescs[i] = wDesc;
+            }
+
+            // Page 2: Abilities & Core Systems (5 rows with icons)
+            var abilityTitles = new TMP_Text[5];
+            var abilityDescs = new TMP_Text[5];
+            Sprite[] abilityIcons =
+            {
+                skin != null ? skin.GemDiamondRed : null,
+                skin != null ? skin.IconParryShield : null,
+                skin != null ? skin.GemDiamondGold : null,
+                skin != null ? skin.IconRelicDefault : null,
+                skin != null ? skin.IconSkull : null
+            };
+            Transform page2 = tabPages[2].transform;
+            for (int i = 0; i < 5; i++)
+            {
+                float y = -i * 108f;
+                RectTransform card = Rect("AbilityCard" + i, page2);
+                card.anchorMin = new Vector2(0f, 1f);
+                card.anchorMax = new Vector2(1f, 1f);
+                card.pivot = new Vector2(0.5f, 1f);
+                card.anchoredPosition = new Vector2(0f, y);
+                card.sizeDelta = new Vector2(0f, 96f);
+                var cardBg = card.gameObject.AddComponent<UnityEngine.UI.Image>();
+                cardBg.color = new Color(0.08f, 0.06f, 0.08f, 0.72f);
+                cardBg.raycastTarget = false;
+
+                RectTransform slot = Rect("IconSlot", card);
+                slot.anchorMin = slot.anchorMax = new Vector2(0f, 0.5f);
+                slot.pivot = new Vector2(0f, 0.5f);
+                slot.anchoredPosition = new Vector2(16f, 0f);
+                Size(slot, 66f, 66f);
+                var slotImg = slot.gameObject.AddComponent<UnityEngine.UI.Image>();
+                slotImg.sprite = skin != null ? skin.SlotIronRiveted : null;
+                slotImg.type = slotImg.sprite != null && slotImg.sprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+                slotImg.color = Color.white;
+                slotImg.raycastTarget = false;
+
+                var icon = Image(slot, "Icon", abilityIcons[i], Color.white, 0f, 0f, 44f, 44f);
+                Centre(icon.rectTransform);
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+
+                RectTransform aTitleRect = Rect("Title", card);
+                aTitleRect.anchorMin = new Vector2(0f, 1f);
+                aTitleRect.anchorMax = new Vector2(1f, 1f);
+                aTitleRect.pivot = new Vector2(0f, 1f);
+                aTitleRect.anchoredPosition = new Vector2(100f, -10f);
+                aTitleRect.sizeDelta = new Vector2(-118f, 28f);
+                TMP_Text aTitle = aTitleRect.gameObject.AddComponent<TextMeshProUGUI>();
+                aTitle.font = theme.TitleFont != null ? theme.TitleFont : theme.UiFont;
+                aTitle.fontSize = 21f;
+                aTitle.fontStyle = FontStyles.Bold;
+                aTitle.color = theme.GoldAccent;
+                aTitle.alignment = TextAlignmentOptions.MidlineLeft;
+                aTitle.raycastTarget = false;
+
+                RectTransform aDescRect = Rect("Desc", card);
+                aDescRect.anchorMin = new Vector2(0f, 0f);
+                aDescRect.anchorMax = new Vector2(1f, 1f);
+                aDescRect.pivot = new Vector2(0f, 1f);
+                aDescRect.offsetMin = new Vector2(100f, 8f);
+                aDescRect.offsetMax = new Vector2(-16f, -38f);
+                TMP_Text aDesc = aDescRect.gameObject.AddComponent<TextMeshProUGUI>();
+                aDesc.font = theme.UiFont;
+                aDesc.fontSize = 17f;
+                aDesc.color = theme.Focus;
+                aDesc.alignment = TextAlignmentOptions.TopLeft;
+                aDesc.textWrappingMode = TextWrappingModes.Normal;
+                aDesc.enableAutoSizing = true;
+                aDesc.fontSizeMin = 13f;
+                aDesc.fontSizeMax = 17f;
+                aDesc.raycastTarget = false;
+
+                abilityTitles[i] = aTitle;
+                abilityDescs[i] = aDesc;
+            }
+
+            // Back button
+            RectTransform backRect = Rect("BackButton", root);
+            backRect.anchorMin = backRect.anchorMax = new Vector2(0.5f, 0f);
+            backRect.pivot = new Vector2(0.5f, 0f);
+            backRect.anchoredPosition = new Vector2(0f, 30f);
+            Size(backRect, 260f, 54f);
+            var backImg = backRect.gameObject.AddComponent<UnityEngine.UI.Image>();
+            Sprite backSprite = skin != null ? skin.ButtonSecondaryIdle : null;
+            backImg.sprite = backSprite;
+            backImg.type = backSprite != null ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+            backImg.pixelsPerUnitMultiplier = StripPpm(backSprite, 54f);
+            backImg.color = Color.white;
+            backImg.raycastTarget = true;
+            TMP_Text backLabel = CreateGuideText("Label", backRect, 24f, FontStyles.Bold, theme.Focus, TextAlignmentOptions.Center);
+            Stretch(backLabel.rectTransform);
+            var backBtn = backRect.gameObject.AddComponent<UnityEngine.UI.Button>();
+            backBtn.targetGraphic = backImg;
+            backBtn.transition = UnityEngine.UI.Selectable.Transition.ColorTint;
+            backBtn.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+
+            var view = safeAreaT.gameObject.GetComponent<PauseGuidePanelView>();
+            if (view == null) view = safeAreaT.gameObject.AddComponent<PauseGuidePanelView>();
+            Set(view, "theme", theme);
+            Set(view, "panelRoot", root.gameObject);
+            Set(view, "panelGroup", group);
+            Set(view, "titleText", titleText);
+            Set(view, "backButton", backBtn);
+            Set(view, "backLabel", backLabel);
+            var so = new SerializedObject(view);
+            SetObjectArrayProp(so, "tabButtons", tabButtons);
+            SetObjectArrayProp(so, "tabBackgrounds", tabBgs);
+            SetObjectArrayProp(so, "tabLabels", tabLabels);
+            SetObjectArrayProp(so, "tabPages", tabPages);
+            SetObjectArrayProp(so, "controlKeyTexts", controlKeys);
+            SetObjectArrayProp(so, "controlDescTexts", controlDescs);
+            SetObjectArrayProp(so, "weaponTitleTexts", weaponTitles);
+            SetObjectArrayProp(so, "weaponDescTexts", weaponDescs);
+            SetObjectArrayProp(so, "abilityTitleTexts", abilityTitles);
+            SetObjectArrayProp(so, "abilityDescTexts", abilityDescs);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            root.gameObject.SetActive(false);
+            return view;
+        }
+
+        private static TMP_Text CreateGuideText(string name, Transform parent, float size, FontStyles style, Color color, TextAlignmentOptions align)
+        {
+            RectTransform rect = Rect(name, parent);
+            TMP_Text txt = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            txt.font = theme.UiFont;
+            txt.fontSize = size;
+            txt.fontStyle = style;
+            txt.color = color;
+            txt.alignment = align;
+            txt.raycastTarget = false;
+            return txt;
+        }
+
+        private static void SetObjectArrayProp(SerializedObject so, string propName, Object[] items)
+        {
+            SerializedProperty prop = so.FindProperty(propName);
+            if (prop == null) return;
+            prop.arraySize = items != null ? items.Length : 0;
+            for (int i = 0; i < prop.arraySize; i++)
+                prop.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
+
         private static void SetBool(Object target, string property, bool value)
         { var so = new SerializedObject(target); so.FindProperty(property).boolValue = value; so.ApplyModifiedPropertiesWithoutUndo(); }
         private static void Save(GameObject root, string path)

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace RetroFPS.Tests.EditMode
 {
-    /// <summary>Checks the prefab produced by RetroFPS/Build Flying Eye.</summary>
+    /// <summary>Checks the prefab produced by RetroFPS/Build Bat Enemy (Build Flying Eye).</summary>
     public sealed class FlyingEyePrefabTests
     {
         private const string PrefabPath = "Assets/_Project/Prefabs/Enemies/Enemy_FlyingEye_Watcher.prefab";
@@ -19,7 +19,7 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(_prefab, Is.Not.Null, "The existing Flying Eye prefab must be present.");
         }
 
-        /// <summary>Requires the complete migrated hierarchy.</summary>
+        /// <summary>Requires the complete migrated hierarchy including pixel telegraph parts.</summary>
         [TestCase("Visual")]
         [TestCase("Visual/Bat_Model")]
         [TestCase("Hitboxes")]
@@ -30,10 +30,12 @@ namespace RetroFPS.Tests.EditMode
         [TestCase("Sockets/Socket_DeathFx")]
         [TestCase("Telegraph")]
         [TestCase("Telegraph/ChargeOrb")]
+        [TestCase("Telegraph/ChargeRing")]
+        [TestCase("Telegraph/ChargeEmbers")]
         [TestCase("Telegraph/AimLine")]
         public void HierarchyContains(string path)
         {
-            Assert.That(_prefab.transform.Find(path), Is.Not.Null, "Run RetroFPS/Build Flying Eye first: " + path);
+            Assert.That(_prefab.transform.Find(path), Is.Not.Null, "Run RetroFPS/Build Bat Enemy first: " + path);
         }
 
         [Test]
@@ -106,7 +108,12 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(views, Has.Length.EqualTo(1));
             Assert.That(views[0].gameObject, Is.SameAs(_prefab));
             var data = new SerializedObject(views[0]);
-            string[] names = { "visualRoot", "fireSocket", "telegraphSocket", "deathFxSocket", "chargeOrb", "chargeOrbRenderer", "aimLine" };
+            string[] names =
+            {
+                "visualRoot", "fireSocket", "telegraphSocket", "deathFxSocket",
+                "chargeOrb", "chargeOrbRenderer", "chargeRing", "chargeRingRenderer",
+                "chargeParticles", "aimLine"
+            };
             foreach (string name in names) AssertReference(data, name);
             string[] arrays = { "tintRenderers", "glowRenderers" };
             foreach (string name in arrays)
@@ -129,16 +136,32 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(_prefab.GetComponent<EnemyAmmoDropper>(), Is.Not.Null);
         }
 
-        /// <summary>Requires prebuilt telegraphs with no collider and persistent material assets.</summary>
+        /// <summary>Requires prebuilt pixel telegraphs with no colliders and persistent pixel shader materials.</summary>
         [Test]
         public void TelegraphStartsHiddenWithPersistentMaterials()
         {
+            Vector3 socketPos = Required("Sockets/Socket_Telegraph").localPosition;
+
             Transform orb = Required("Telegraph/ChargeOrb");
-            Assert.That(orb.localPosition, Is.EqualTo(Required("Sockets/Socket_Telegraph").localPosition));
+            Assert.That(orb.localPosition, Is.EqualTo(socketPos));
             Assert.That(orb.gameObject.activeSelf, Is.False);
             Assert.That(orb.localScale, Is.EqualTo(Vector3.zero));
             Assert.That(orb.GetComponentsInChildren<Collider>(true), Is.Empty);
-            AssertPersistentMaterial(orb.GetComponent<Renderer>());
+            AssertPersistentMaterial(orb.GetComponent<Renderer>(), "RetroFPS/PixelOrbBillboard");
+
+            Transform ring = Required("Telegraph/ChargeRing");
+            Assert.That(ring.localPosition, Is.EqualTo(socketPos));
+            Assert.That(ring.gameObject.activeSelf, Is.False);
+            Assert.That(ring.localScale, Is.EqualTo(Vector3.zero));
+            Assert.That(ring.GetComponentsInChildren<Collider>(true), Is.Empty);
+            AssertPersistentMaterial(ring.GetComponent<Renderer>(), "RetroFPS/PixelOrbBillboard");
+
+            ParticleSystem embers = Required("Telegraph/ChargeEmbers").GetComponent<ParticleSystem>();
+            Assert.That(embers, Is.Not.Null);
+            Assert.That(embers.main.playOnAwake, Is.False);
+            Assert.That(embers.emission.enabled, Is.False);
+            AssertPersistentMaterial(embers.GetComponent<ParticleSystemRenderer>(), "Universal Render Pipeline/Particles/Unlit");
+
             LineRenderer line = Required("Telegraph/AimLine").GetComponent<LineRenderer>();
             Assert.That(line, Is.Not.Null);
             Assert.That(line.enabled, Is.False);
@@ -146,7 +169,7 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(line.useWorldSpace, Is.True);
             Assert.That(line.startWidth, Is.EqualTo(0.04f).Within(0.0001f));
             Assert.That(line.endWidth, Is.EqualTo(0.04f).Within(0.0001f));
-            AssertPersistentMaterial(line);
+            AssertPersistentMaterial(line, "RetroFPS/PixelTelegraphLine");
         }
 
         [Test]
@@ -210,7 +233,7 @@ namespace RetroFPS.Tests.EditMode
         private Transform Required(string path)
         {
             Transform child = _prefab.transform.Find(path);
-            Assert.That(child, Is.Not.Null, "Run RetroFPS/Build Flying Eye first: " + path);
+            Assert.That(child, Is.Not.Null, "Run RetroFPS/Build Bat Enemy first: " + path);
             return child;
         }
 
@@ -221,12 +244,12 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(property.objectReferenceValue, Is.Not.Null, name);
         }
 
-        private static void AssertPersistentMaterial(Renderer renderer)
+        private static void AssertPersistentMaterial(Renderer renderer, string expectedShader)
         {
             Assert.That(renderer, Is.Not.Null);
             Assert.That(renderer.sharedMaterial, Is.Not.Null);
             Assert.That(AssetDatabase.GetAssetPath(renderer.sharedMaterial), Does.StartWith("Assets/_Project/Art/Materials/Enemies/FlyingEye/"));
-            Assert.That(renderer.sharedMaterial.shader.name, Is.EqualTo("Universal Render Pipeline/Unlit"));
+            Assert.That(renderer.sharedMaterial.shader.name, Is.EqualTo(expectedShader));
         }
     }
 }

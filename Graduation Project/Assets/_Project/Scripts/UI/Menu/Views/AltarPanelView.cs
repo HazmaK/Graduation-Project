@@ -130,6 +130,7 @@ namespace RetroFPS.UI.Menu
             isOpen = true;
             if (panelRoot != null) panelRoot.SetActive(true);
             Refresh();
+            RetroFPS.Tutorial.TutorialEvents.RaiseAltarTabChanged(_activeTab);
         }
 
         /// <summary>Closes the altar panel and detaches active listeners.</summary>
@@ -645,6 +646,7 @@ namespace RetroFPS.UI.Menu
             _activeTab = tab;
             MenuEvents.RaiseUiAudio(UiAudioEventType.Focus);
             Refresh();
+            RetroFPS.Tutorial.TutorialEvents.RaiseAltarTabChanged(_activeTab);
         }
 
         private void ClickRow0() => HandleRowClick(0);

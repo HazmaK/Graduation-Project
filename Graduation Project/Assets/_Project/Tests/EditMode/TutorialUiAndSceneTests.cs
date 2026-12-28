@@ -7,6 +7,10 @@ using RetroFPS.UI.HUD;
 using RetroFPS.UI.Menu;
 using TMPro;
 using UnityEditor;
+using UnityEditor.SceneManagement;
+using RetroFPS.Run.Tutorial;
+using RetroFPS.Run.Tower;
+using RetroFPS.Combat.Navigation;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -168,10 +172,10 @@ namespace RetroFPS.Tests.EditMode
         [Test]
         public void StationCompletionAfterImmediateHideStillFlashesGoldEmeraldBeforeHiding()
         {
-            TutorialEvents.SetStationPrompt(true, "hud.tutorial.blade.title", "hud.tutorial.blade.body");
+            TutorialEvents.SetStationPrompt(true, "hud.tutorial.blade_lunge.title", "hud.tutorial.blade_lunge.body");
             SetPrivate(_view, "_stationAlpha", 1f);
             TutorialEvents.SetStationPrompt(false, null, null);
-            TutorialEvents.RaiseStationCompleted("hud.tutorial.blade.title");
+            TutorialEvents.RaiseStationCompleted("hud.tutorial.blade_lunge.title");
 
             Assert.That(_view.IsShowingStation, Is.True);
             Assert.That(_cg.alpha, Is.EqualTo(1f));
@@ -198,20 +202,33 @@ namespace RetroFPS.Tests.EditMode
 
             string[] hudTutorialKeys =
             {
-                "hud.tutorial.slide.title", "hud.tutorial.slide.body",
-                "hud.tutorial.dash.title", "hud.tutorial.dash.body",
-                "hud.tutorial.jumppad.title", "hud.tutorial.jumppad.body",
-                "hud.tutorial.arbalest.title", "hud.tutorial.arbalest.body",
-                "hud.tutorial.arbalest_retry.title", "hud.tutorial.arbalest_retry.body",
-                "hud.tutorial.blade_lunge.title", "hud.tutorial.blade_lunge.body",
-                "hud.tutorial.blade_slam.title", "hud.tutorial.blade_slam.body",
-                "hud.tutorial.blade.title", "hud.tutorial.blade.body",
-                "hud.tutorial.shotgun.title", "hud.tutorial.shotgun.body",
-                "hud.tutorial.shotgun_retry.title", "hud.tutorial.shotgun_retry.body",
-                "hud.tutorial.parry.title", "hud.tutorial.parry.body",
-                "hud.tutorial.parry_retry.title", "hud.tutorial.parry_retry.body",
-                "hud.tutorial.sanctum.title", "hud.tutorial.sanctum.body",
-                "hud.tutorial.portal.prompt", "hud.tutorial.completed"
+                "hud.tutorial.slide.title",
+                "hud.tutorial.slide.body",
+                "hud.tutorial.jump.title",
+                "hud.tutorial.jump.body",
+                "hud.tutorial.blade_lunge.title",
+                "hud.tutorial.blade_lunge.body",
+                "hud.tutorial.blade_slam.title",
+                "hud.tutorial.blade_slam.body",
+                "hud.tutorial.arbalest_primary.title",
+                "hud.tutorial.arbalest_primary.body",
+                "hud.tutorial.arbalest.title",
+                "hud.tutorial.arbalest.body",
+                "hud.tutorial.arbalest_retry.title",
+                "hud.tutorial.arbalest_retry.body",
+                "hud.tutorial.shotgun.title",
+                "hud.tutorial.shotgun.body",
+                "hud.tutorial.blast.title",
+                "hud.tutorial.blast.body",
+                "hud.tutorial.wave1.title",
+                "hud.tutorial.wave1.body",
+                "hud.tutorial.wave2.title",
+                "hud.tutorial.wave2.body",
+                "hud.tutorial.cards.title",
+                "hud.tutorial.cards.body",
+                "hud.tutorial.sanctum.title",
+                "hud.tutorial.sanctum.body",
+                "hud.tutorial.parry.title", "hud.tutorial.parry.body", "hud.tutorial.completed"
             };
             foreach (string key in hudTutorialKeys) AssertBilingual(_combatTable, key);
 
@@ -222,6 +239,81 @@ namespace RetroFPS.Tests.EditMode
                 "settings.tutorial_hints", "settings.reset_hints", "settings.reset_hints_done"
             };
             foreach (string key in menuTutorialKeys) AssertBilingual(_menuTable, key);
+        }
+
+        [Test]
+        public void SavedSceneHasSafeTriggersBakedNavigationAndInactiveWaves()
+        {
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Scenes/Tutorial.unity");
+            try
+            {
+                TutorialDirector director = null;
+                int stations = 0, pads = 0, anchors = 0;
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    Assert.IsNull(root.GetComponentInChildren<RetroFPS.Run.RunDirector>(true));
+                    if (root.TryGetComponent<TutorialDirector>(out var owner)) director = owner;
+                    foreach (var station in root.GetComponentsInChildren<TutorialStationTrigger>(true))
+                    {
+                        stations++;
+                        var box = station.GetComponent<BoxCollider>();
+                        Assert.IsTrue(box.isTrigger);
+                        foreach (float z in new[] { 0f, 32f, 64f, 98f, 134f, 172f })
+                            Assert.GreaterOrEqual(Mathf.Abs(station.transform.position.z - z) - box.size.z / 2, 2.6f);
+                    }
+                    if (root.name == "TutorialLevel")
+                    {
+                        foreach (string part in new[] { "LowArch", "ArchTrim" })
+                        {
+                            var beam = root.transform.Find("Geometry/" + part).GetComponent<BoxCollider>();
+                            var scale = beam.transform.lossyScale;
+                            Assert.That(beam.size.z * scale.z, Is.InRange(1f, 1.4f));
+                            Assert.AreEqual(1.45f, beam.transform.position.y - beam.size.y * scale.y / 2 - 4f, 0.001f);
+                        }
+                    }
+                    pads += root.GetComponentsInChildren<TowerJumpPad>(true).Length;
+                    foreach (var hook in root.GetComponentsInChildren<TowerHookAnchor>(true))
+                    {
+                        Assert.IsFalse(hook.ConsumesWill);
+                        anchors++;
+                    }
+                }
+                Assert.AreEqual(6, stations);
+                Assert.AreEqual(3, pads);
+                Assert.AreEqual(2, anchors);
+                Assert.IsNotNull(director);
+                var bake = new SerializedObject(director.GetComponent<RuntimeNavMeshBaker>());
+                Assert.IsTrue(bake.FindProperty("bakeOnStart").boolValue);
+                var data = new SerializedObject(director);
+                foreach (string key in new[] { "cardCatalog", "playerMovement", "weaponController", "playerHealth", "ammoInventory" })
+                    Assert.IsNotNull(data.FindProperty(key).objectReferenceValue, key);
+                var portal = (GameObject)data.FindProperty("portal").objectReferenceValue;
+                Assert.IsFalse(portal.activeSelf);
+                Assert.IsTrue(portal.GetComponent<BoxCollider>().isTrigger);
+                Assert.IsNotNull(portal.GetComponent<TutorialPortalInteractable>());
+                Assert.IsNull(new SerializedObject(portal.GetComponent<TutorialPortalInteractable>()).FindProperty("promptKey"));
+                Assert.AreEqual(3, data.FindProperty("gates").arraySize);
+                var encounters = data.FindProperty("waves");
+                int[] sizes = { 1, 3, 2, 3, 3, 2, 4, 5, 1, 1 };
+                Assert.AreEqual(sizes.Length, encounters.arraySize);
+                for (int i = 0; i < sizes.Length; i++)
+                {
+                    var actors = encounters.GetArrayElementAtIndex(i).FindPropertyRelative("actors");
+                    Assert.AreEqual(sizes[i], actors.arraySize);
+                    int eyes = 0;
+                    for (int j = 0; j < actors.arraySize; j++)
+                    {
+                        var actor = (GameObject)actors.GetArrayElementAtIndex(j).objectReferenceValue;
+                        Assert.IsFalse(actor.activeSelf);
+                        if (i >= 8) Assert.IsTrue(new SerializedObject(actor.GetComponent<RetroFPS.Combat.EnemyHealthDropper>())
+                            .FindProperty("guaranteedPair").boolValue);
+                        if (actor.TryGetComponent<FlyingEyeAI>(out _)) eyes++;
+                        else Assert.IsNotNull(actor.GetComponent<BasicEnemyAI>());
+                    }
+                    Assert.AreEqual(i == 7 ? 2 : i >= 5 ? 1 : 0, eyes);
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
 
         private static void AssertBilingual(StringTable table, string key)

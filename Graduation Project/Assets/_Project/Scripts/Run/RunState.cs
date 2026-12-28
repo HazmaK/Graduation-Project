@@ -23,6 +23,7 @@ namespace RetroFPS.Run
     public sealed class RunState
     {
         public const int DefaultRefusesPerRun = 1;
+        public const int DefaultRerollsPerRun = 1;
 
         private readonly int _seed;
         private readonly RunRandom[] _streams = new RunRandom[11];
@@ -51,7 +52,7 @@ namespace RetroFPS.Run
             return true;
         }
         private int _floorIndex;
-        private int _rerollsRemaining;
+        private int _rerollsRemaining = DefaultRerollsPerRun;
         private int _refusesRemaining = DefaultRefusesPerRun;
         private int _cardChoiceCount = 2;
         private bool _arafChargeUsed;

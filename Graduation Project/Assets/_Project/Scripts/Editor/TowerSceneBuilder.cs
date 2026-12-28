@@ -126,7 +126,7 @@ namespace RetroFPS.Editor
             Debug.Log("[TowerSceneBuilder] Procedural Tower scene ready: " + ScenePath);
         }
 
-        private static void ApplyAtmosphere()
+        internal static void ApplyAtmosphere()
         {
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;

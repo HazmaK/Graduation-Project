@@ -29,7 +29,7 @@ namespace RetroFPS.Run.Tower
             if (fork == null || fork.HasChosen) return;
             PlayerHealth player = other.GetComponentInParent<PlayerHealth>();
             if (player == null || player.IsDead) return;
-            if (preview) fork.Preview();
+            if (preview) fork.Preview(player);
             else fork.TryChoose(risk);
         }
 

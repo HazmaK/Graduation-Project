@@ -276,6 +276,7 @@ namespace RetroFPS.Tests.EditMode
             finally { Object.DestroyImmediate(mesh); }
             Assert.That(initialized, Is.True);
             Assert.That(bounds.size.y, Is.EqualTo(2.20f).Within(0.001f));
+            Assert.That(bounds.size.y * visual.lossyScale.y, Is.EqualTo(1.90f).Within(0.001f));
             Assert.That(bounds.min.y, Is.EqualTo(0f).Within(0.001f));
             Assert.That(model.localPosition.x, Is.Zero);
             Assert.That(model.localPosition.z, Is.Zero);

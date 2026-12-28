@@ -12,6 +12,8 @@ using RetroFPS.Run.Tower;
 using RetroFPS.Player;
 using RetroFPS.Weapons;
 using RetroFPS.Save;
+using RetroFPS.Tutorial;
+using RetroFPS.Run.Tutorial;
 
 namespace RetroFPS.Run
 {
@@ -101,6 +103,26 @@ namespace RetroFPS.Run
         public RunPhase Phase => _state != null ? _state.Phase : RunPhase.Tower;
 
         private bool _shardsAwarded;
+        private int _carriedCards;
+        private bool _fromTutorial;
+
+        private static int ImportTutorialCards(RunState run, CardCatalog catalog, string[] ids)
+        {
+            if (ids == null || catalog == null) return 0;
+            int acquired = 0;
+            foreach (string id in ids)
+            {
+                if (string.IsNullOrEmpty(id)) continue;
+                for (int i = 0; i < catalog.Count; i++)
+                {
+                    var card = catalog.Get(i);
+                    if (card == null || card.Id != id) continue;
+                    if (run.Cards.TryAcquire(card)) acquired++;
+                    break;
+                }
+            }
+            return acquired;
+        }
 
         private void Awake()
         {
@@ -112,6 +134,8 @@ namespace RetroFPS.Run
             _tower = FindAnyObjectByType<TowerDirector>();
             MetaProfileData profile = MetaRuntime.Profile;
             _pendingPlayerSnapshot = RunSaveRuntime.ConsumePendingResume();
+            var rewards = TutorialEvents.ConsumeCarryOverCardIds();
+            _fromTutorial = TutorialEvents.ConsumeArrivedFromTutorial() && _pendingPlayerSnapshot == null && _tower != null;
             if (_pendingPlayerSnapshot != null)
             {
                 if (cardCatalog == null) cardCatalog = RunSaveMapper.ResolveCardCatalog(_tower);
@@ -126,6 +150,11 @@ namespace RetroFPS.Run
                 if (_tower != null) MetaRuntime.Save();
                 profile.ApplyStatModifiers(_state.Stats);
                 _state.ConfigureMeta(profile.RerollsPerRun, profile.CardChoiceCount);
+                if (_tower != null && rewards != null)
+                {
+                    if (cardCatalog == null) cardCatalog = RunSaveMapper.ResolveCardCatalog(_tower);
+                    _carriedCards = ImportTutorialCards(_state, cardCatalog, rewards);
+                }
             }
             RunEvents.SetCurrentRun(_state);
             PlayerStats.SetCurrent(_state.Stats);
@@ -208,6 +237,15 @@ namespace RetroFPS.Run
 
         private async void Start()
         {
+            // Awake installs modifiers before player initialization. Replay only after HUD subscription.
+            if (_fromTutorial) TutorialHintDirector.BeginEntranceLesson(player, _tower);
+            for (int i = 0; i < _carriedCards; i++)
+            {
+                var card = _state.Cards.Get(i);
+                MetaRuntime.TryDiscoverCard(card.Id);
+                RunEvents.NotifyCarriedCard(card);
+            }
+
             // The recorder subscribes after this early director and credits the escape bounty first.
             RunEvents.OnEscapedAraf -= HandleCheckpoint;
             RunEvents.OnEscapedAraf += HandleCheckpoint;

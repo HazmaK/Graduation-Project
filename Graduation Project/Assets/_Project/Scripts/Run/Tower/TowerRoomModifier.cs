@@ -16,7 +16,13 @@ namespace RetroFPS.Run.Tower
         Rush = 6,
         HeavyBlow = 7,
         HollowArmor = 8,
-        Swarm = 9
+        Swarm = 9,
+        BladeTithe = 10,
+        Focus = 11,
+        Crossfeed = 12,
+        Relay = 13,
+        Aftershock = 14,
+        LastStand = 15
     }
 
     /// <summary>Immutable encounter tuning and reward information.</summary>
@@ -24,6 +30,7 @@ namespace RetroFPS.Run.Tower
     {
         /// <summary>Rule identifier.</summary>
         public TowerRoomModifierKind Kind { get; }
+        public bool IsPlayerPact => (int)Kind >= (int)TowerRoomModifierKind.BladeTithe;
         /// <summary>Banner heading.</summary>
         public string Title { get; }
         /// <summary>Banner description.</summary>
@@ -78,7 +85,19 @@ namespace RetroFPS.Run.Tower
             new TowerRoomModifierSpec(TowerRoomModifierKind.HollowArmor, "BOŞ ZIRH",
                 "Can +%20 / Hasar -%15", .85f, 1f, 1.20f, 4, 0f),
             new TowerRoomModifierSpec(TowerRoomModifierKind.Swarm, "SÜRÜ",
-                "Hız +%15 / Hasar -%10", .90f, 1.15f, 1f, 2, .60f)
+                "Hız +%15 / Hasar -%10", .90f, 1.15f, 1f, 2, .60f),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.BladeTithe, "KAN VERGİSİ",
+                "3 kılıç isabeti +5 can / Alınan hasar +%12", 1, 1, 1, 4, 0),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.Focus, "KESKİN GÖZ",
+                "2 kritik +1 irade / Dolum süresi +%25", 1, 1, 1, 2, .60f),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.Crossfeed, "ÇAPRAZ İKMAL",
+                "Pompalı +2 ok, 5 ok +1 fişek / İkmal -%30", 1, 1, 1, 4, 0),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.Relay, "KAN BAĞI",
+                "2 silah geçişinde isabet +5 can / Küre şansı -%30", 1, 1, 1, 2, .60f),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.Aftershock, "ARTÇI DARBE",
+                "Atılma sonrası ilk isabet +%30 / Dolum süresi +%20", 1, 1, 1, 4, 0),
+            new TowerRoomModifierSpec(TowerRoomModifierKind.LastStand, "SON NEFES",
+                "Yarı can altında hasar +%25 / İyileşme -%15", 1, 1, 1, 2, .60f)
         };
 
         /// <summary>Returns the shared tuning or the neutral rule for unknown values.</summary>

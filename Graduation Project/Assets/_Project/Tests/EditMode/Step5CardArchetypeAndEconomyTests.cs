@@ -190,6 +190,27 @@ namespace RetroFPS.Tests.EditMode
         }
 
         [Test]
+        public void EachRunHasOneBaseRerollAndRequiresRerollHandler()
+        {
+            var run = new RunState(42);
+            Assert.That(run.RerollsRemaining, Is.EqualTo(RunState.DefaultRerollsPerRun));
+            RunEvents.SetCurrentRun(run);
+            var offer = new CardOffer(CreateCard("first"), CreateCard("second"));
+            RunEvents.RaiseCardOfferOpened(offer);
+            Assert.That(RunEvents.CanRerollCurrentOffer, Is.False);
+            RunEvents.CancelCardOffer();
+
+            var replacement = new CardOffer(CreateCard("third"), CreateCard("fourth"));
+            RunEvents.RaiseCardOfferOpened(offer, (out CardOffer next) => { next = replacement; return true; });
+            Assert.That(RunEvents.CanRerollCurrentOffer, Is.True);
+            Assert.That(RunEvents.TryRerollCurrentOffer(), Is.True);
+            Assert.That(run.RerollsRemaining, Is.Zero);
+            Assert.That(RunEvents.CanRerollCurrentOffer, Is.False);
+            Assert.That(RunEvents.TryRerollCurrentOffer(), Is.False);
+            RunEvents.CancelCardOffer();
+        }
+
+        [Test]
         public void NullResolutionSpendsRefusalAndStillClosesWhenExhausted()
         {
             var run = new RunState(42);

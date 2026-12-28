@@ -168,10 +168,11 @@ namespace RetroFPS.Combat
         [SerializeField] private float rewardOrbHealAmount = 15f;
 
         [Tooltip("Ödül cephane paketi: saçma (Shells) miktarı")]
-        [SerializeField] private int rewardShellAmount = 6;
+        [SerializeField] private int rewardShellAmount = 2;
 
         [Tooltip("Ödül cephane paketi: ok (Bolts) miktarı")]
-        [SerializeField] private int rewardBoltAmount = 20;
+        [SerializeField] private int rewardBoltAmount = 6;
+        [SerializeField, Range(0f, 1f)] private float rewardAmmoMaxFillRatio = AmmoDropPolicy.DefaultWaveRewardMaxFillRatio;
 
         [Tooltip("Ödüllerin oyuncu etrafına saçılma yarıçapı (metre)")]
         [SerializeField] private float rewardScatterRadius = 2.5f;
@@ -316,6 +317,7 @@ namespace RetroFPS.Combat
         public event System.Action<int> OnWaveCompleted; // (completedWaveIndex)
         public event System.Action OnEncounterCompleted;
         public event System.Action OnEncounterRetried;
+        public event System.Action OnEncounterReset;
 
         public EncounterState State => _state;
         public int CurrentWaveIndex => _currentWaveIndex;
@@ -1389,7 +1391,11 @@ namespace RetroFPS.Combat
             if (_playerTransform == null) return;
 
             int orbs = wave.RewardHealthOrbs;
-            int ammo = wave.RewardAmmoPickups;
+            if (_ammoInventory == null) _ammoInventory = Object.FindAnyObjectByType<PlayerAmmoInventory>();
+            float minRatio = _ammoInventory != null
+                ? Mathf.Min(_ammoInventory.GetAmmoRatio(AmmoType.Shells), _ammoInventory.GetAmmoRatio(AmmoType.Bolts))
+                : 0.5f;
+            int ammo = AmmoDropPolicy.EvaluateWaveRewardCount(wave.RewardAmmoPickups, minRatio, rewardAmmoMaxFillRatio);
             int total = orbs + ammo;
             if (total <= 0) return;
 
@@ -1938,6 +1944,7 @@ namespace RetroFPS.Combat
         public void ResetEncounter()
         {
             _state = EncounterState.Inactive;
+            OnEncounterReset?.Invoke();
             _currentWaveIndex = -1;
             _stateTimer = 0f;
             _waveElapsedTime = 0f;

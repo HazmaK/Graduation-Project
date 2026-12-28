@@ -141,7 +141,9 @@ Enemy_Penitent_Kefaretci        (CharacterController, PenitentAI, PenitentView, 
 │   │       ├─ Shield_Lid       (ana plaka: yerden yarığın alt kenarına)
 │   │       ├─ Shield_Lid_Top   (yarığın üst kenarından 2.35 m'ye)
 │   │       └─ Shield_Lid_SideL / Shield_Lid_SideR   (yarığın iki yanını doldurur)
-│   └─ Model                    ← kullanıcının modeli (builder oluşturmaz, dokunmaz)
+│   ├─ Model                    (Giant, Animator ve skinned mesh)
+│   ├─ TowerShield              (ShieldMesh ve Visor)
+│   └─ FaceTarget              (zayıf nokta hedefi)
 ├─ Hitboxes                     ← oynanış collider'ları, sanattan bağımsız
 │   ├─ Hitbox_Head              (SphereCollider r 0.22, Hitbox ×2, kritik, SocketFollow)
 │   ├─ Hitbox_Back              (BoxCollider 0.7×1.2×0.35, Hitbox ×1.5)
@@ -171,7 +173,28 @@ Enemy_Penitent_Kefaretci        (CharacterController, PenitentAI, PenitentView, 
 
 ---
 
-## 7. KENDİ MODELİNİ TAKMA REHBERİ
+## 7. Giant modeli ve animasyonları
+
+Kefaretçi prefabının kök ölçeği üç eksende 1,2325. Yerel 2 m yüksekliğindeki CharacterController dünyada 2,465 m yüksekliğe ve yaklaşık 0,555 m yarıçapa ulaşır. Ghoul'un kapsülü yaklaşık 1,94 m yüksekliğindedir. Kalkan, kemikler ve isabet kutuları birlikte ölçeklenir. Saldırı alanı dünya metreleriyle tanımlıdır ve büyümez.
+
+`Enemy_Penitent_Kefaretci.prefab` üzerindeki `PenitentMotion`, `Visual/Model` Animator'ını manuel bir PlayableGraph ile sürer. Controller ve PenitentView.animator boş kalır. Yatay hareketi CharacterController yönetir. `Assets/_Project/Art/Enemies/Penitent` içinde gövde ve kalkan ayrı 512×512 Point dokular ve URP/Lit materyaller kullanır. Eski Placeholder kapalıdır.
+
+| Giant.fbx klibi | 30 fps kareleri | Kullanım |
+|---|---|---|
+| Block | 0–31 | Bekleme ve savunma |
+| Walk | 32–78 | Kalkanla ileri yürüyüş |
+| Impact | 79–114 | Darbe tepkisi ve gard kırılması |
+| Slam | 115–211 | Sıçrama, yere vuruş ve toparlanma |
+
+Walk, `giant@Sword And Shield Walk.fbx` dosyasındaki 47 kareyi kullanır. Döngünün doğrusal ilerlemesi çıkarıldı, kalça salınımı korundu. PenitentMotion yürüyüş zamanını gerçek yatay yer değiştirmeden hesaplar. Bir döngü güncel ölçekte 10,66797 × 0,19 × 1,2325 ≈ 2,50 metredir.
+
+Slam, kaynak saldırının 24–120. karelerini içerir. Kaynakta 68. kare, kırpılmış klipte 44. kare ve FBX'te 159. kare aynı temastır. PenitentAttackLoop fazı vuruşa geçtiğinde PenitentView bu pozu örnekler ve ses ile efekt için kalkanın temas noktasını kullanır. Hasar ve parry kararı PenitentAI'da kalır.
+
+Kalkan savunmada sol önkol ve bileği, havada sol bileği, inişte iki eli izler. SocketFollow, poz hesaplandıktan sonra başı, dört kalkan kutusunu ve zayıf noktayı günceller. Yeniden doğuşta animasyon karışımı temizlenir. Ölüm mevcut parçalanma efektini kullanır.
+
+`RetroFPS/Install Giant on Penitent` model ve kalkan dallarını yeniden oluşturur. Aşağıdaki genel değiştirme adımları başka bir Animator Controller kullanacak modeller içindir. Böyle bir değişimde önce PenitentMotion kaldırılır.
+
+### Başka bir model takma rehberi
 
 1. **Prefab'ı aç.** `Enemy_Penitent_Kefaretci.prefab` dosyasını çift tıklayıp Prefab Mode'da aç. Play Mode'da çalışma.
 2. **Modeli `Visual/Model` olarak bırak.** Yalnızca mesh renderer'lar olsun; collider ve script eklemeyin (`PenitentPrefabTests` `Visual` altında collider ve MonoBehaviour olmamasını kontrol eder). Model +Z'ye baksın, ayakları y = 0'da olsun, boyu yaklaşık 2 m olsun (CharacterController: height 2, radius 0.45, center y 1).

@@ -155,13 +155,7 @@ namespace RetroFPS.Tests.EditMode
 
         internal static void WithIsolatedFeedback(System.Action exercise, int expectedDestroyErrors = 0)
         {
-            // The production VFX uses deferred Destroy; expect only those EditMode errors.
-            var previousObjects = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include);
             var previousRandom = Random.state;
-            string[] materialFields = { "_ringMaterial", "_sparkMaterial", "_glintMaterial" };
-            var previousMaterials = new object[materialFields.Length];
-            for (int i = 0; i < materialFields.Length; i++)
-                previousMaterials[i] = GetStatic(typeof(ParryVFX), materialFields[i]);
             object previousAudio = GetStatic(typeof(CombatAudio), "_isQuitting");
             object previousNumbers = GetStatic(typeof(DamageNumberSystem), "_isQuitting");
             object previousAudioInstance = GetStatic(typeof(CombatAudio), "_instance");
@@ -174,23 +168,12 @@ namespace RetroFPS.Tests.EditMode
                 SetStatic(typeof(CombatAudio), "_instance", null);
                 SetStatic(typeof(DamageNumberSystem), "_instance", null);
                 SetStatic(typeof(HitstopManager), "<Instance>k__BackingField", null);
-                for (int i = 0; i < expectedDestroyErrors; i++)
-                    LogAssert.Expect(LogType.Error, new Regex("Destroy may not be called from edit mode"));
 
                 exercise();
             }
             finally
             {
-                foreach (var obj in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include))
-                    if ((obj.name == "Parry_ShockwaveRing" || obj.name == "Parry_Spark")
-                        && System.Array.IndexOf(previousObjects, obj) < 0)
-                        Object.DestroyImmediate(obj);
-                for (int i = 0; i < materialFields.Length; i++)
-                {
-                    var current = (Material)GetStatic(typeof(ParryVFX), materialFields[i]);
-                    if (current != null && current != (Material)previousMaterials[i]) Object.DestroyImmediate(current);
-                    SetStatic(typeof(ParryVFX), materialFields[i], previousMaterials[i]);
-                }
+                ParryVFX.ResetPool();
                 Random.state = previousRandom;
                 SetStatic(typeof(CombatAudio), "_isQuitting", previousAudio);
                 SetStatic(typeof(DamageNumberSystem), "_isQuitting", previousNumbers);

@@ -103,6 +103,15 @@ namespace RetroFPS.Meta
             return true;
         }
 
+        /// <summary>Records a newly acquired card in the permanent codex and saves on first discovery.</summary>
+        public static bool TryDiscoverCard(string cardId)
+        {
+            if (!Application.isPlaying && !_testOverride) return false;
+            if (!Profile.TryDiscoverCard(cardId)) return false;
+            Save();
+            return true;
+        }
+
         /// <summary>Unlocks a rune and saves only when the purchase succeeds.</summary>
         public static bool TryPurchaseRune(WeaponRuneId rune)
         {

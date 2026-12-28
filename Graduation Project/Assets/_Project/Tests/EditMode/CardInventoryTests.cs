@@ -68,7 +68,8 @@ namespace RetroFPS.Tests.EditMode
             {
                 calls++;
                 Assert.That(inventory.Has(card), Is.True);
-                Assert.That(sheet.Count, Is.EqualTo(calls == 1 ? 2 : 3));
+                // Both fixture cards are Executioner. The second also activates two set modifiers.
+                Assert.That(sheet.Count, Is.EqualTo(calls == 1 ? 2 : 5));
             };
             Assert.That(inventory.TryAcquire(first), Is.True);
             Assert.That(inventory.TryAcquire(second), Is.True);
@@ -80,6 +81,8 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(sheet.RemoveSource(1), Is.EqualTo(2));
             Assert.That(sheet.Evaluate(StatId.DamageDealt, 100f), Is.EqualTo(110f));
             Assert.That(sheet.RemoveSource(2), Is.EqualTo(1));
+            Assert.That(sheet.RemoveSource(CardSetBonusCatalog.FirstSetSourceId), Is.EqualTo(2));
+            Assert.That(sheet.Count, Is.Zero);
             Assert.That(calls, Is.EqualTo(2));
         }
 
@@ -115,6 +118,8 @@ namespace RetroFPS.Tests.EditMode
             Assert.That(inventory.TryAcquire(overflow), Is.False);
             Assert.That(inventory.Count, Is.EqualTo(16));
             Assert.That(inventory.Has(overflow), Is.False);
+            Assert.That(inventory.GetActiveSetTier(CardArchetype.Executioner), Is.EqualTo(3));
+            Assert.That(sheet.RemoveSource(CardSetBonusCatalog.FirstSetSourceId), Is.EqualTo(4));
             Assert.That(sheet.Count, Is.Zero);
         }
 
@@ -169,7 +174,12 @@ namespace RetroFPS.Tests.EditMode
             var sheet = new StatSheet();
             var inventory = new CardInventory(sheet);
             int sheetCalls = 0;
-            sheet.OnChanged += () => { sheetCalls++; Assert.That(sheet.Count, Is.EqualTo(2)); };
+            sheet.OnChanged += () =>
+            {
+                sheetCalls++;
+                Assert.That(sheet.Count, Is.EqualTo(4));
+                Assert.That(sheet.Evaluate(StatId.MeleeDamage, 100f), Is.EqualTo(115f).Within(.001f));
+            };
             var empty = CreateCard("empty");
             var pair = CreateCard("pair",
                 new StatModifier(StatId.MaxHealth, StatOp.AddFlat, -50f),

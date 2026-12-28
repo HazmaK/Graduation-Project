@@ -46,6 +46,8 @@ namespace RetroFPS.Tests.EditMode
             var run = new RunState(7);
             Assert.That(run.CardChoiceCount, Is.EqualTo(2));
             Assert.That(run.CardOffers.ChoiceCount, Is.EqualTo(2));
+            Assert.That(run.RerollsRemaining, Is.EqualTo(RunState.DefaultRerollsPerRun));
+            Assert.That(run.TryConsumeReroll(), Is.True);
             Assert.That(run.RerollsRemaining, Is.Zero);
             Assert.That(run.TryConsumeReroll(), Is.False);
             run.ConfigureMeta(-1, 0);

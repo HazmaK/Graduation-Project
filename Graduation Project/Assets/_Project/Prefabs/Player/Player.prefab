@@ -175,6 +175,10 @@ MonoBehaviour:
   hookCooldown: 0.3
   hookImpactDamage: 10
   hookFirePoint: {fileID: 6877372287423338303}
+  chainLinkMesh: {fileID: 0}
+  chainLinkTexture: {fileID: 0}
+  chainLinkLength: 0.095
+  chainLinkScale: 1
 --- !u!1 &460445370606953832
 GameObject:
   m_ObjectHideFlags: 0
@@ -915,10 +919,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b8e1f49b30c583f0a2b195cd422e0b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RetroFPS.Weapons.PlayerAmmoInventory
-  maxBolts: 120
-  startingBolts: 60
-  maxShells: 32
-  startingShells: 16
+  maxBolts: 75
+  startingBolts: 35
+  maxShells: 20
+  startingShells: 10
 --- !u!114 &3914494989844017472
 MonoBehaviour:
   m_ObjectHideFlags: 0

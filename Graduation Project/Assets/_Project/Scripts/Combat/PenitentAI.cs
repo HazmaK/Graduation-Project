@@ -170,6 +170,9 @@ namespace RetroFPS.Combat
         public uint StunSequence => _stunSequence;
         /// <summary>Whether frontal hits are currently blocked.</summary>
         public bool IsGuardUp => _alive && _loop != null && _loop.IsGuardUp;
+        internal PenitentAttackPhase MotionPhase => _loop?.Phase ?? PenitentAttackPhase.Advance;
+        internal float MotionProgress => _loop == null ? 0f :
+            Mathf.Clamp01(_loop.PhaseTime / Mathf.Max(0.001f, _loop.PhaseTime + _loop.PhaseRemaining));
         /// <summary>Health remaining for this spawn.</summary>
         public float CurrentHealth => _health;
         /// <summary>Maximum health including elite scaling.</summary>

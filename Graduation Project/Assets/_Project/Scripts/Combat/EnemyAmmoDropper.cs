@@ -6,18 +6,16 @@ namespace RetroFPS.Combat
 {
     /// <summary>
     /// Düşmanlara eklenen ve öldüklerinde cephane düşüşünü yöneten modüler bileşen.
-    /// - DOOM Eternal kaynak döngüsü: Silahla öldürmek cephaneyi NET olarak eritir (geri dönüş ~%30-45);
-    ///   yakın dövüş infazı (chainsaw eşdeğeri) ise garantili ve bol cephane saçar.
-    /// - Kritik vuruş cephane şansını artırmaz; cephane ekonomisini yalnızca infaz besler.
+    /// - Cephane oranı, silah şansını ve infaz ödüllerini belirler. Kritik vuruş bonus vermez.
     /// - Düşman sınıfı ölüm anında TriggerDrop'u TEK kez çağırır; OnEnemyDeath'e ayrıca abone olunmaz.
     /// </summary>
     [DisallowMultipleComponent]
     public class EnemyAmmoDropper : MonoBehaviour
     {
         [Header("Düşüş Ayarları")]
-        [Tooltip("Silahla öldürmede cephane düşürme olasılığı (0.0 - 1.0). İnfaz öldürmeleri her zaman düşürür.")]
+        [Tooltip("Silahla öldürmede envantere göre ayarlanan temel olasılık.")]
         [Range(0f, 1f)]
-        [SerializeField] private float dropChance = 0.35f;
+        [SerializeField] private float dropChance = AmmoDropPolicy.DefaultBaseDropChance;
 
         [Tooltip("Düşüş yüksekliği ofseti")]
         [SerializeField] private float dropHeightOffset = 0.6f;
@@ -29,11 +27,12 @@ namespace RetroFPS.Combat
         [Tooltip("Pompalı atışı 2 fişek harcar → 2 fişek = 1 atış")]
         [SerializeField] private int gunKillShells = 2;
         [Tooltip("Ghoul ~7, Göz ~5 ok ile ölür")]
-        [SerializeField] private int gunKillBolts = 6;
+        [SerializeField] private int gunKillBolts = 4;
 
         [Header("Miktarlar (İnfaz / Yakın Dövüş Öldürme)")]
-        [SerializeField] private int meleeKillShells = 6;
-        [SerializeField] private int meleeKillBolts = 20;
+        [SerializeField] private int meleeKillShells = 4;
+        [SerializeField] private int meleeKillBolts = 10;
+        [SerializeField, Min(0f)] private float meleeDropCooldown = AmmoDropPolicy.DefaultMeleeDropCooldown;
 
         private PlayerAmmoInventory _inventory;
         private float EffectiveDropChance => dropChance * (MechanicalCardEffects.HasBloodTempestCurse ? 0.5f : 1f);
@@ -43,22 +42,18 @@ namespace RetroFPS.Combat
         /// </summary>
         public void TriggerDrop(bool isCriticalKill = false, bool isMeleeKill = false)
         {
-            if (!guaranteedDrop && !isMeleeKill)
-            {
-                if (Random.value > EffectiveDropChance) return;
-            }
+            if (_inventory == null) _inventory = FindAnyObjectByType<PlayerAmmoInventory>();
+            float shellRatio = _inventory != null ? _inventory.GetAmmoRatio(AmmoType.Shells) : 0.5f;
+            float boltRatio = _inventory != null ? _inventory.GetAmmoRatio(AmmoType.Bolts) : 0.5f;
+            float minRatio = Mathf.Min(shellRatio, boltRatio);
+            float maxRatio = Mathf.Max(shellRatio, boltRatio);
+            if (!AmmoDropPolicy.EvaluateGlobalDrop(EffectiveDropChance, minRatio, maxRatio, guaranteedDrop,
+                    isMeleeKill, Time.time, Random.value, meleeDropCooldown)) return;
 
             Vector3 spawnPos = transform.position + Vector3.up * dropHeightOffset;
-
-            // Oyuncunun envanterini tara: Hangi cephanesi daha azsa ona öncelik ver
-            if (_inventory == null) _inventory = FindAnyObjectByType<PlayerAmmoInventory>();
             AmmoType chosenType = AmmoType.Shells;
-
             if (_inventory != null)
             {
-                float shellRatio = _inventory.GetAmmoRatio(AmmoType.Shells);
-                float boltRatio = _inventory.GetAmmoRatio(AmmoType.Bolts);
-
                 if (shellRatio < boltRatio)
                 {
                     chosenType = AmmoType.Shells;

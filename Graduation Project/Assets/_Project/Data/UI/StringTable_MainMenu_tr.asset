@@ -208,8 +208,8 @@ MonoBehaviour:
     value: "Suna\u011F\u0131n sundu\u011Fu kart se\xE7imi 3'e \xE7\u0131kar"
     en: Card altars offer 3 choices
   - key: meta.upgrade.fate_dice.lv3
-    value: "Her ko\u015Fuda toplam 2 kart yenileme hakk\u0131"
-    en: Total 2 card rerolls per run
+    value: "Her ko\u015Fuda toplam 3 kart yenileme hakk\u0131"
+    en: Total 3 card rerolls per run
   - key: meta.upgrade.wind_step.name
     value: "R\xFCzgar Ad\u0131m\u0131"
     en: Wind Step
@@ -470,3 +470,6 @@ MonoBehaviour:
   - key: settings.reset_hints_done
     value: SIFIRLANDI
     en: RESET
+  - key: pause.controls
+    value: KONTROLLER
+    en: CONTROLS

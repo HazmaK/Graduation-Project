@@ -530,6 +530,43 @@ namespace RetroFPS.Dev
             return "Kefaret Sunağı menüsü açıldı.";
         }
 
+        /// <summary>Teleports the player in front of an active Purification Shrine in the scene (prefers unspent shrines).</summary>
+        public static string TeleportToPurificationShrine()
+        {
+            PurificationShrineInteractable[] shrines =
+                UnityEngine.Object.FindObjectsByType<PurificationShrineInteractable>(FindObjectsInactive.Exclude);
+            if (shrines == null || shrines.Length == 0)
+                return "Sahnede Arındırma Sunağı bulunamadı.";
+
+            PurificationShrineInteractable target = null;
+            for (int i = 0; i < shrines.Length; i++)
+            {
+                PurificationShrineInteractable candidate = shrines[i];
+                if (candidate == null) continue;
+                if (target == null || (target.IsSpent && !candidate.IsSpent))
+                {
+                    target = candidate;
+                    if (!target.IsSpent) break;
+                }
+            }
+
+            if (target == null)
+                return "Sahnede Arındırma Sunağı bulunamadı.";
+
+            Vector3 origin = target.transform.position;
+            Vector3 offsetDir = FindClearHorizontalDirection(origin, -target.transform.forward, 2.5f);
+            Vector3 pos = origin + offsetDir * 2.5f;
+            pos.y = SampleGroundY(pos, origin.y + 0.2f);
+            Vector3 lookDir = origin - pos;
+            lookDir.y = 0f;
+            Quaternion rot = lookDir.sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(lookDir, Vector3.up)
+                : Quaternion.identity;
+
+            string label = target.IsSpent ? "Arındırma Sunağı (Kullanılmış)" : "Arındırma Sunağı";
+            return TeleportPlayerTo(pos, Quaternion.Euler(0f, rot.eulerAngles.y, 0f), label);
+        }
+
         public static string EnterAraf(DevPanelPauseOverlay overlay)
         {
             RunDirector director = UnityEngine.Object.FindAnyObjectByType<RunDirector>();
@@ -664,6 +701,36 @@ namespace RetroFPS.Dev
             MetaProfileData profile = MetaRuntime.Profile;
             profile.ApplyStatModifiers(run.Stats);
             run.ConfigureMeta(Mathf.Max(run.RerollsRemaining, profile.RerollsPerRun), profile.CardChoiceCount);
+        }
+
+        private static Vector3 FindClearHorizontalDirection(Vector3 origin, Vector3 preferredDir, float distance)
+        {
+            Vector3 fwd = preferredDir;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < 0.0001f) fwd = Vector3.back;
+            fwd.Normalize();
+
+            Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
+            Vector3 probeStart = origin + Vector3.up * 1.0f;
+            float probeDist = distance + 0.35f;
+
+            if (IsDirectionClear(probeStart, fwd, probeDist)) return fwd;
+            if (IsDirectionClear(probeStart, -fwd, probeDist)) return -fwd;
+            if (IsDirectionClear(probeStart, right, probeDist)) return right;
+            if (IsDirectionClear(probeStart, -right, probeDist)) return -right;
+            return fwd;
+        }
+
+        private static bool IsDirectionClear(Vector3 origin, Vector3 direction, float distance)
+        {
+            int hits = Physics.RaycastNonAlloc(
+                origin,
+                direction,
+                GroundProbeHits,
+                distance,
+                GameLayers.GroundMask,
+                QueryTriggerInteraction.Ignore);
+            return hits == 0;
         }
 
         private static float SampleGroundY(Vector3 position, float fallbackY)

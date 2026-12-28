@@ -10,6 +10,7 @@ namespace RetroFPS.Meta
     {
         public const int CurrentSchemaVersion = 2;
         public const int MetaSourceId = 2000;
+        public const int BaseRerollsPerRun = 1;
 
         [SerializeField] private int schemaVersion = CurrentSchemaVersion;
         [SerializeField] private bool tutorialPrompted;
@@ -31,6 +32,7 @@ namespace RetroFPS.Meta
         [SerializeField] private int totalVictories;
         [SerializeField] private int[] upgradeLevels = new int[MetaUpgradeIds.Count];
         [SerializeField] private string[] unlockedCardIds = Array.Empty<string>();
+        [SerializeField] private string[] discoveredCardIds = Array.Empty<string>();
         [SerializeField] private int[] unlockedRunes = Array.Empty<int>();
         [SerializeField] private int[] equippedRunes = new int[WeaponRuneCatalog.WeaponSlotCount];
         [SerializeField] private int[] completedBounties = Array.Empty<int>();
@@ -50,7 +52,7 @@ namespace RetroFPS.Meta
         public int TotalVictories => totalVictories;
 
         /// <summary>Card rerolls granted at the start of each run.</summary>
-        public int RerollsPerRun => GetLevel(MetaUpgradeId.FateDice) >= 3 ? 2 : GetLevel(MetaUpgradeId.FateDice) >= 1 ? 1 : 0;
+        public int RerollsPerRun => BaseRerollsPerRun + (GetLevel(MetaUpgradeId.FateDice) >= 3 ? 2 : GetLevel(MetaUpgradeId.FateDice) >= 1 ? 1 : 0);
         /// <summary>Number of cards presented in each offer.</summary>
         public int CardChoiceCount => GetLevel(MetaUpgradeId.FateDice) >= 2 ? 3 : 2;
         /// <summary>Additive percentage adjustment to dash recharge time.</summary>
@@ -95,6 +97,7 @@ namespace RetroFPS.Meta
                 upgradeLevels[i] = Mathf.Clamp(upgradeLevels[i], 0, MetaUpgradeCatalog.MaxUpgradeLevel);
 
             RepairCardUnlocks();
+            RepairDiscoveredCards();
             RepairIds(ref unlockedRunes, ref pendingRuneUnlocks, true);
             RepairIds(ref completedBounties, ref pendingBounties, false);
             if (equippedRunes == null || equippedRunes.Length != WeaponRuneCatalog.WeaponSlotCount)
@@ -154,6 +157,54 @@ namespace RetroFPS.Meta
         void ISerializationCallbackReceiver.OnBeforeSerialize() => EnsureValid();
 
         void ISerializationCallbackReceiver.OnAfterDeserialize() => EnsureValid();
+
+        /// <summary>Number of unique cards permanently recorded in the player's codex.</summary>
+        public int DiscoveredCardCount => discoveredCardIds != null ? discoveredCardIds.Length : 0;
+
+        /// <summary>Returns true if the player has ever acquired and recorded the given card ID.</summary>
+        public bool IsCardDiscovered(string cardId)
+        {
+            if (string.IsNullOrEmpty(cardId) || discoveredCardIds == null) return false;
+            for (int i = 0; i < discoveredCardIds.Length; i++)
+                if (string.Equals(discoveredCardIds[i], cardId, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        /// <summary>Records a newly acquired card in the codex; returns true only on first discovery.</summary>
+        public bool TryDiscoverCard(string cardId)
+        {
+            if (string.IsNullOrEmpty(cardId) || IsCardDiscovered(cardId)) return false;
+            int oldLen = discoveredCardIds != null ? discoveredCardIds.Length : 0;
+            string[] next = new string[oldLen + 1];
+            if (oldLen > 0) Array.Copy(discoveredCardIds, next, oldLen);
+            next[oldLen] = cardId;
+            discoveredCardIds = next;
+            return true;
+        }
+
+        private void RepairDiscoveredCards()
+        {
+            if (discoveredCardIds == null || discoveredCardIds.Length == 0)
+            {
+                discoveredCardIds = Array.Empty<string>();
+                return;
+            }
+            int valid = 0;
+            for (int i = 0; i < discoveredCardIds.Length; i++)
+            {
+                string id = discoveredCardIds[i];
+                if (string.IsNullOrEmpty(id)) continue;
+                bool dup = false;
+                for (int j = 0; j < valid; j++)
+                    if (string.Equals(discoveredCardIds[j], id, StringComparison.Ordinal)) { dup = true; break; }
+                if (!dup) discoveredCardIds[valid++] = id;
+            }
+            if (valid == discoveredCardIds.Length) return;
+            if (valid == 0) { discoveredCardIds = Array.Empty<string>(); return; }
+            string[] trimmed = new string[valid];
+            Array.Copy(discoveredCardIds, trimmed, valid);
+            discoveredCardIds = trimmed;
+        }
 
         private void RepairCardUnlocks()
         {

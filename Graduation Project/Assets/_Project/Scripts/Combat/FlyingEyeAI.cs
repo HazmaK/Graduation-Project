@@ -93,7 +93,7 @@ namespace RetroFPS
         [Tooltip("Maximum light prediction in seconds.")] [SerializeField] private float lightMaxLead = 0.6f;
         [Tooltip("Reflected light homing degrees per second.")] [SerializeField] private float lightReflectTurnRate = 360f;
         [Tooltip("Reflected light homing cone in degrees.")] [SerializeField] private float lightReflectAngle = 75f;
-        [Tooltip("Light bolt tint.")] [SerializeField] private Color lightColor = new Color(0.85f, 0.15f, 0.95f);
+        [Tooltip("Light bolt tint.")] [SerializeField] private Color lightColor = new Color(0.92f, 0.10f, 0.14f);
         [Tooltip("Heavy windup in seconds.")] [SerializeField] private float heavyWindup = 1.1f;
         [Tooltip("Heavy speed in metres per second.")] [SerializeField] private float heavySpeed = 9f;
         [Tooltip("Heavy damage before elite scaling.")] [SerializeField] private float heavyDamage = 35f;
@@ -105,6 +105,14 @@ namespace RetroFPS
         [Tooltip("Reflected heavy homing degrees per second.")] [SerializeField] private float heavyReflectTurnRate = 360f;
         [Tooltip("Reflected heavy homing cone in degrees.")] [SerializeField] private float heavyReflectAngle = 180f;
         [Tooltip("Heavy orb tint.")] [SerializeField] private Color heavyColor = new Color(1f, 0.35f, 0.05f);
+        [Tooltip("Heavy orb homing turn rate in degrees per second (gentle, dodgeable curve).")]
+        [SerializeField, Min(0f)] private float heavyHomingTurnRate = 48f;
+        [Tooltip("Distance in metres at which Heavy homing permanently disengages so the player can dodge.")]
+        [SerializeField, Min(0f)] private float heavyHomingStopDistance = 4.5f;
+        [Tooltip("Maximum flight seconds that Heavy homing stays active.")]
+        [SerializeField, Min(0f)] private float heavyHomingMaxDuration = 2.6f;
+        [Tooltip("Maximum forward cone angle in degrees for Heavy homing before disengaging.")]
+        [SerializeField, Range(0f, 180f)] private float heavyHomingMaxAngle = 65f;
         [Tooltip("Cooldown after a heavy launch.")] [SerializeField] private float heavyCooldown = 2.2f;
         [Tooltip("Seconds before heavy launch when direction locks.")] [SerializeField] private float heavyAimLockSeconds = 0.15f;
         [Tooltip("Minimum cooldown after an interrupted windup.")] [SerializeField] private float cancelledAttackCooldown = 1f;
@@ -874,7 +882,12 @@ namespace RetroFPS
                 Speed = heavySpeed, Damage = heavyDamage, CollisionRadius = heavyRadius,
                 VisualScale = heavyScale, Lifetime = heavyLifetime, Heavy = true,
                 ReflectHomingDegPerSec = heavyReflectTurnRate, ReflectHomingMaxAngle = heavyReflectAngle,
-                Color = heavyColor
+                Color = heavyColor,
+                HomingTargetYOffset = aimHeight,
+                HomingTurnRate = heavyHomingTurnRate,
+                HomingStopDistance = heavyHomingStopDistance,
+                HomingMaxDuration = heavyHomingMaxDuration,
+                HomingMaxAngle = heavyHomingMaxAngle
             };
         }
 
@@ -956,7 +969,10 @@ namespace RetroFPS
             FlyingEyeAttack attack = _planner.Next(_hasAttackToken);
             if (attack == FlyingEyeAttack.Light) ReleaseToken();
             if (attack == FlyingEyeAttack.Heavy)
+            {
+                _heavySettings.HomingTarget = _playerTransform;
                 EyeProjectilePool.Launch(transform, origin, direction, in _heavySettings);
+            }
             else
                 EyeProjectilePool.Launch(transform, origin, direction, in _lightSettings);
             ReleaseToken();
@@ -1249,7 +1265,7 @@ namespace RetroFPS
                     Vector3 blastDir = hitNormal.sqrMagnitude > 0.01f ? -hitNormal : transform.forward;
                     Vector3 deathPos = view != null ? view.DeathFxPosition : transform.position;
                     CombatVFXManager.Instance.SpawnFleshGibs(deathPos, blastDir, _reflectedHeavyKill ? reflectedHeavyGibCount : normalGibCount);
-                    if (_reflectedHeavyKill) CombatVFXManager.Instance.SpawnOccultEnergyBurst(deathPos, true);
+                    if (_reflectedHeavyKill) CombatVFXManager.Instance.SpawnBatProjectileImpact(deathPos, Vector3.up, true, true);
                 }
 
                 if (CombatAudio.Instance != null)

@@ -20,6 +20,8 @@ namespace RetroFPS.UI.HUD
         [SerializeField] private CardOfferChoiceView first, second, third, refuse;
         [SerializeField] private UnityEngine.UI.Button rerollButton;
         [SerializeField] private TMPro.TMP_Text rerollLabel;
+        [SerializeField] private UnityEngine.UI.Button codexButton;
+        [SerializeField] private CardCodexView codexView;
         private const float OverlayFadeDuration = 0.14f;
         private const float ConfirmDuration = 0.18f;
         private const float CardStaggerSeconds = 0.18f;
@@ -32,7 +34,7 @@ namespace RetroFPS.UI.HUD
         private IPauseService previous;
         private CardOfferPauseService exclusive;
         private PauseSnapshot restoration;
-        private bool stickHeld, ownsEnvironment, inputReady, rerollBound;
+        private bool stickHeld, ownsEnvironment, inputReady, rerollBound, codexBound;
         private double openedAt;
         private CanvasGroup rerollCanvasGroup;
         private bool confirming;
@@ -61,12 +63,28 @@ namespace RetroFPS.UI.HUD
         private void Awake()
         {
             BindRerollButton();
+            BindCodexButton();
             EnsurePresentationRefs();
         }
         private void OnDestroy()
         {
             if (rerollBound && rerollButton != null) rerollButton.onClick.RemoveListener(RequestReroll);
             rerollBound = false;
+            if (codexBound && codexButton != null) codexButton.onClick.RemoveListener(OpenCodex);
+            codexBound = false;
+        }
+        private void BindCodexButton()
+        {
+            if (codexBound || codexButton == null) return;
+            codexButton.onClick.AddListener(OpenCodex);
+            codexBound = true;
+        }
+        /// <summary>Opens the animated card codex book on top of the active card offer.</summary>
+        public void OpenCodex()
+        {
+            if (!IsOpen || confirming) return;
+            CardCodexView target = codexView != null ? codexView : CardCodexView.ActiveInstance;
+            target?.Open();
         }
         private void BindRerollButton()
         {
@@ -285,7 +303,7 @@ namespace RetroFPS.UI.HUD
         private void RefreshReroll()
         {
             int remaining = RunEvents.CurrentRun != null ? RunEvents.CurrentRun.RerollsRemaining : 0;
-            bool showReroll = remaining > 0;
+            bool showReroll = RunEvents.CanRerollCurrentOffer;
             bool showRefuse = CanRefuseOffer();
             if (refuse != null) refuse.gameObject.SetActive(showRefuse);
             if (rerollButton != null)
@@ -435,6 +453,8 @@ namespace RetroFPS.UI.HUD
         }
         private void Close()
         {
+            CardCodexView activeCodex = codexView != null ? codexView : CardCodexView.ActiveInstance;
+            if (activeCodex != null && activeCodex.IsOpen) activeCodex.Close();
             SetPreviewCard(null);
             confirming = false;
             confirmElapsed = 0f;
@@ -465,13 +485,23 @@ namespace RetroFPS.UI.HUD
             if (refuse != null) refuse.SetInputReady(ready && canRefuse);
             if (rerollButton != null)
             {
-                int remaining = RunEvents.CurrentRun != null ? RunEvents.CurrentRun.RerollsRemaining : 0;
-                rerollButton.interactable = ready && remaining > 0;
+                bool canReroll = ready && RunEvents.CanRerollCurrentOffer;
+                rerollButton.interactable = canReroll;
+                if (rerollCanvasGroup != null)
+                {
+                    rerollCanvasGroup.interactable = canReroll;
+                    rerollCanvasGroup.blocksRaycasts = canReroll;
+                }
             }
         }
         private void Update()
         {
             if (!IsOpen) return;
+            if (CardCodexView.IsAnyOpen)
+            {
+                openedAt = Time.unscaledTimeAsDouble;
+                return;
+            }
 
             float unscaledDt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             bool reduceMotion = GameSettings.Current.ReduceMotion;

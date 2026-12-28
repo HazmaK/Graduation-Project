@@ -26,6 +26,9 @@ namespace RetroFPS.Pause
         [SerializeField] private RectTransform safeArea;
         [SerializeField] private TMP_Text loadError;
         [SerializeField] private MenuInputRouter inputRouter;
+        [SerializeField] private UnityEngine.UI.Button codexButton;
+        [SerializeField] private UnityEngine.UI.Button guideButton;
+        [SerializeField] private PauseGuidePanelView guidePanel;
         private PauseRuntime runtime;
         private HudEventSystemGuard eventSystemGuard;
         private EventSystem eventSystem;
@@ -42,11 +45,13 @@ namespace RetroFPS.Pause
         private Rect screenSafe;
         private TMP_Text newRunLabel;
         private LocalizedText newRunLocalized;
+        private bool standaloneGuideOpen;
 
         /// <summary>Current presentation state.</summary>
         public PauseMenuState State => machine != null ? machine.State : PauseMenuState.Closed;
+        private bool IsGuideOpen => guidePanel != null && guidePanel.IsOpen;
         /// <inheritdoc/>
-        public bool InputLocked => machine == null || machine.InputLocked || fader.IsFading || !panelTween.Complete;
+        public bool InputLocked => machine == null || machine.InputLocked || fader.IsFading || !panelTween.Complete || CardCodexView.IsAnyOpen || IsGuideOpen;
         /// <inheritdoc/>
         public bool CanEditSettings => !InputLocked && State == PauseMenuState.Settings;
         /// <inheritdoc/>
@@ -105,6 +110,13 @@ namespace RetroFPS.Pause
             ((UnityEngine.UI.Button)rootItems[1]).onClick.AddListener(OpenNewRun);
             ((UnityEngine.UI.Button)rootItems[2]).onClick.AddListener(OpenSettings);
             ((UnityEngine.UI.Button)rootItems[3]).onClick.AddListener(OpenMainMenu);
+            if (codexButton != null) codexButton.onClick.AddListener(OpenCodex);
+            if (guideButton != null)
+            {
+                guideButton.onClick.AddListener(OpenGuide);
+                WireGuideNavigation();
+            }
+            TutorialEvents.OnControlsGuideRequested += HandleTutorialGuideRequested;
             if (rootItems != null && rootItems.Length > 1 && rootItems[1] != null)
             {
                 newRunLocalized = rootItems[1].GetComponentInChildren<LocalizedText>(true);
@@ -139,6 +151,9 @@ namespace RetroFPS.Pause
             ((UnityEngine.UI.Button)rootItems[1]).onClick.RemoveListener(OpenNewRun);
             ((UnityEngine.UI.Button)rootItems[2]).onClick.RemoveListener(OpenSettings);
             ((UnityEngine.UI.Button)rootItems[3]).onClick.RemoveListener(OpenMainMenu);
+            if (codexButton != null) codexButton.onClick.RemoveListener(OpenCodex);
+            if (guideButton != null) guideButton.onClick.RemoveListener(OpenGuide);
+            TutorialEvents.OnControlsGuideRequested -= HandleTutorialGuideRequested;
             ((UnityEngine.UI.Button)settingsItems[settingsItems.Length - 1]).onClick.RemoveListener(Back);
             mainMenuDialog.Affirmative.onClick.RemoveListener(ConfirmSceneLeave);
             mainMenuDialog.Negative.onClick.RemoveListener(Back);
@@ -155,6 +170,8 @@ namespace RetroFPS.Pause
                 WarmCopy(sceneLeavePrompt, "pause.skip_tutorial_prompt");
             if (newRunLabel != null && strings.ContainsKey("pause.skip_tutorial"))
                 WarmCopy(newRunLabel, "pause.skip_tutorial");
+            if (newRunLabel != null && strings.ContainsKey("pause.new_run"))
+                WarmCopy(newRunLabel, "pause.new_run");
             RefreshLanguage(GameSettings.Current);
         }
         private void WarmCopy(TMP_Text label, string key)
@@ -170,9 +187,20 @@ namespace RetroFPS.Pause
             RefreshCopy(data.Language);
             if (data.ReduceMotion && fader.IsFading) fader.Fade(State == PauseMenuState.Leaving, 0.1f);
         }
+        private static bool IsInActiveTutorial()
+        {
+            if (!TutorialEvents.IsInTutorial) return false;
+            UnityEngine.SceneManagement.Scene active = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (active.IsValid() && !string.Equals(active.name, TutorialEvents.DefaultTutorialSceneName, System.StringComparison.OrdinalIgnoreCase))
+            {
+                TutorialEvents.ExitTutorial();
+                return false;
+            }
+            return true;
+        }
         private void RefreshCopy(LanguageSetting language)
         {
-            bool inTutorial = TutorialEvents.IsInTutorial;
+            bool inTutorial = IsInActiveTutorial();
             loadError.text = strings.Get(machine.LoadErrorKey, language);
             string promptKey = inTutorial && machine.State == PauseMenuState.ConfirmNewRun
                 && strings.ContainsKey("pause.skip_tutorial_prompt")
@@ -185,6 +213,7 @@ namespace RetroFPS.Pause
                     ? "pause.skip_tutorial"
                     : "pause.new_run";
                 newRunLocalized.SetKey(buttonKey);
+                newRunLocalized.Refresh();
             }
             else if (newRunLabel != null)
             {
@@ -239,6 +268,13 @@ namespace RetroFPS.Pause
         /// <inheritdoc/>
         public void CancelForExclusiveFlow()
         {
+            if (CardCodexView.IsAnyOpen) CardCodexView.ActiveInstance?.Close();
+            if (guidePanel != null && guidePanel.IsOpen) guidePanel.Close(notify: false);
+            if (standaloneGuideOpen)
+            {
+                standaloneGuideOpen = false;
+                if (scrimGroup != null) { scrimGroup.alpha = 0f; scrimGroup.blocksRaycasts = false; }
+            }
             if (!initialized || State == PauseMenuState.Closed) return;
             machine.CancelForExclusiveFlow();
             ResolveSettings();
@@ -281,6 +317,59 @@ namespace RetroFPS.Pause
         private void OpenSettings() { if (!InputLocked) PressSelected(machine.OpenSettings()); }
         private void OpenMainMenu() { if (!InputLocked) PressSelected(machine.OpenMainMenuConfirm()); }
         private void OpenNewRun() { if (!InputLocked) PressSelected(machine.OpenNewRunConfirm()); }
+        private void OpenCodex()
+        {
+            if (InputLocked || State != PauseMenuState.Root) return;
+            CardCodexView codex = CardCodexView.ActiveInstance;
+            if (codex == null) return;
+            MenuEvents.RaiseUiAudio(UiAudioEventType.Confirm);
+            codex.Open(0, () => { needsFocus = true; });
+        }
+        private void OpenGuide()
+        {
+            if (InputLocked || State != PauseMenuState.Root || guidePanel == null) return;
+            MenuEvents.RaiseUiAudio(UiAudioEventType.Confirm);
+            guidePanel.Open(0, () => { needsFocus = true; });
+        }
+        private void HandleTutorialGuideRequested(System.Action onClosed)
+        {
+            if (guidePanel == null || runtime == null || !runtime.TryPause())
+            {
+                onClosed?.Invoke();
+                return;
+            }
+            standaloneGuideOpen = true;
+            if (scrimGroup != null) { scrimGroup.alpha = 1f; scrimGroup.blocksRaycasts = true; }
+            guidePanel.Open(0, () =>
+            {
+                standaloneGuideOpen = false;
+                if (scrimGroup != null) { scrimGroup.alpha = 0f; scrimGroup.blocksRaycasts = false; }
+                runtime.Resume();
+                onClosed?.Invoke();
+            });
+        }
+        private void WireGuideNavigation()
+        {
+            if (guideButton == null || rootItems == null || rootItems.Length < 4) return;
+            var first = rootItems[0];
+            var last = rootItems[rootItems.Length - 1];
+            if (first == null || last == null) return;
+            var firstNav = first.navigation;
+            firstNav.mode = UnityEngine.UI.Navigation.Mode.Explicit;
+            firstNav.selectOnUp = guideButton;
+            first.navigation = firstNav;
+
+            var lastNav = last.navigation;
+            lastNav.mode = UnityEngine.UI.Navigation.Mode.Explicit;
+            lastNav.selectOnDown = guideButton;
+            last.navigation = lastNav;
+
+            var guideNav = guideButton.navigation;
+            guideNav.mode = UnityEngine.UI.Navigation.Mode.Explicit;
+            guideNav.selectOnUp = last;
+            guideNav.selectOnDown = first;
+            guideButton.navigation = guideNav;
+        }
         private void ConfirmSceneLeave()
         {
             if (!InputLocked) PressSelected(State == PauseMenuState.ConfirmNewRun ? machine.ConfirmNewRun() : machine.ConfirmMainMenu());
@@ -337,14 +426,19 @@ namespace RetroFPS.Pause
         }
         private void ApplyInputGate()
         {
+            bool subOverlayOpen = CardCodexView.IsAnyOpen || IsGuideOpen;
             bool open = !InputLocked;
             SetInput(rootGroup, open && State == PauseMenuState.Root);
             SetInput(settingsPanel.Group, open && State == PauseMenuState.Settings);
             SetInput(mainMenuDialog.Group, open && IsSceneLeaveConfirm);
             SetInput(revertDialog.Group, open && State == PauseMenuState.RevertPrompt);
-            dimGroup.blocksRaycasts = IsSceneLeaveConfirm || State == PauseMenuState.RevertPrompt;
-            if (eventSystem != null && State != PauseMenuState.Closed) eventSystem.sendNavigationEvents = open;
-            if (State == PauseMenuState.Closed) fadeGroup.blocksRaycasts = false;
+            dimGroup.blocksRaycasts = !subOverlayOpen && (IsSceneLeaveConfirm || State == PauseMenuState.RevertPrompt);
+            if (eventSystem != null && State != PauseMenuState.Closed) eventSystem.sendNavigationEvents = open || subOverlayOpen;
+            if (State == PauseMenuState.Closed || subOverlayOpen)
+            {
+                fadeGroup.blocksRaycasts = false;
+                fader.BlockInput(false);
+            }
             else fader.BlockInput(!open);
         }
         private static void SetInput(CanvasGroup group, bool enabled) { group.interactable = enabled; group.blocksRaycasts = enabled; }
@@ -368,6 +462,13 @@ namespace RetroFPS.Pause
             {
                 UnityEngine.UI.Selectable tab = settingsPanel.FindActiveTab(candidate);
                 if (tab != null) return tab;
+            }
+            if (State == PauseMenuState.Root)
+            {
+                if (guideButton != null && guideButton.gameObject == candidate && guideButton.gameObject.activeInHierarchy && guideButton.IsInteractable())
+                    return guideButton;
+                if (codexButton != null && codexButton.gameObject == candidate && codexButton.gameObject.activeInHierarchy && codexButton.IsInteractable())
+                    return codexButton;
             }
             UnityEngine.UI.Selectable[] items = State == PauseMenuState.Settings ? settingsItems : rootItems;
             for (int i = 0; i < items.Length; i++)

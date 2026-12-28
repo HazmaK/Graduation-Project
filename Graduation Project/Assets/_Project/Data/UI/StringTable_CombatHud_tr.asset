@@ -1113,9 +1113,10 @@ MonoBehaviour:
     value: "KEFARET SUNA\u011EI"
     en: PENANCE ALTAR
   - key: hud.hint.kefaret_altar.body
-    value: "Ruh Cevheri harcayarak kal\u0131c\u0131 g\xFC\xE7lendirmeler, kartlar
-      ve silah r\xFCnleri a\xE7."
-    en: Spend Soul Shards to unlock permanent upgrades, relics, and weapon runes.
+    value: "Ruh Cevherlerini Kefaret Suna\u011F\u0131\u2019nda harca. Kal\u0131c\u0131
+      g\xFC\xE7lendirmeler, kartlar ve silah r\xFCnleri a\xE7."
+    en: Spend Soul Shards at the Penance Altar to unlock permanent upgrades, cards
+      and weapon runes.
   - key: hud.hint.curse_cards.title
     value: "L\xDCTUF VE LANET KARTLARI"
     en: BOON & CURSE CARDS
@@ -1159,69 +1160,205 @@ MonoBehaviour:
       3 m\xFChr\xFC k\u0131r!"
     en: "A fatal blow drags you into Purgatory \u2014 break 3 seals to return!"
   - key: hud.tutorial.slide.title
-    value: KAYMA
-    en: SLIDE
+    value: "KULE G\u0130R\u0130\u015E\u0130"
+    en: TOWER ENTRANCE
   - key: hud.tutorial.slide.body
-    value: "[C / CTRL] Al\xE7ak ge\xE7idin alt\u0131ndan kayarak ge\xE7"
-    en: '[C / CTRL] Slide underneath the low archway'
-  - key: hud.tutorial.dash.title
-    value: "ATILMA & \u0130RADE"
-    en: DASH & WILL
-  - key: hud.tutorial.dash.body
-    value: "[SPACE + SHIFT] Bo\u015Fluktan at\u0131l \u2014 \u0130rade harcar ve
-      k\u0131sa dokunulmazl\u0131k verir"
-    en: "[SPACE + SHIFT] Jump-dash across the chasm \u2014 spends Will for brief
-      invulnerability"
-  - key: hud.tutorial.jumppad.title
-    value: "SI\xC7RAMA PLAKASI"
-    en: JUMP PAD
-  - key: hud.tutorial.jumppad.body
-    value: "Zemindeki ta\u015F plakadan \xFCst kata f\u0131rlat\u0131l"
-    en: Step onto the rune pad to launch to the upper hall
+    value: "Ko\u015Farken kemerin hemen \xF6n\xFCnde [C / CTRL] tu\u015Funa bas.
+      Tek kay\u0131\u015Fta ge\xE7."
+    en: Run toward the arch. Press [C / CTRL] just before it to slide through.
+  - key: hud.tutorial.jump.title
+    value: "TA\u015E ENGEL"
+    en: STONE BARRIER
+  - key: hud.tutorial.jump.body
+    value: "[SPACE] Ko\u015Farken z\u0131pla. Duvar\u0131 ve bo\u015Flu\u011Fu a\u015F."
+    en: '[SPACE] Take a running jump over the wall and gap.'
+  - key: hud.tutorial.blade_lunge.title
+    value: '[2] CELLAT KILICI'
+    en: '[2] EXECUTIONER BLADE'
+  - key: hud.tutorial.blade_lunge.body
+    value: "Gulyabaniye ni\u015Fan al. [Sa\u011F t\u0131k] ile Cellat H\xFCcumu yap
+      ve onu \xF6ld\xFCr."
+    en: Aim at the ghoul. Use Executioner's Lunge [RMB] and finish it off.
+  - key: hud.tutorial.blade_slam.title
+    value: "H\xDCCUM + G\xD6KTA\u015EI DARBES\u0130"
+    en: LUNGE + METEOR SLAM
+  - key: hud.tutorial.blade_slam.body
+    value: "Plakadan s\u0131\xE7ra. [Sa\u011F t\u0131k] ile h\xFCcum et. Havada a\u015Fa\u011F\u0131
+      bak\u0131p tekrar [Sa\u011F t\u0131k] ile yere \xE7ak\u0131l. \xDC\xE7\xFCn\xFC
+      de \xF6ld\xFCr."
+    en: "Jump pad \u2192 Lunge [RMB] \u2192 look down mid-air \u2192 Meteor Slam
+      [RMB]. Kill all three ghouls."
+  - key: hud.tutorial.arbalest_primary.title
+    value: "[1] ARBALET A\xC7ILDI"
+    en: '[1] ARBALEST UNLOCKED'
+  - key: hud.tutorial.arbalest_primary.body
+    value: "Sol t\u0131k\u0131 bas\u0131l\u0131 tut. Kar\u015F\u0131daki iki gulyaban\u0131y\u0131
+      indir."
+    en: Hold left click to fire. Drop both ghouls across the gallery.
   - key: hud.tutorial.arbalest.title
-    value: "[1] ARBALET \u2022 KOR KAZI\u011EI"
-    en: "[1] ARBALEST \u2022 EMBER STAKE"
+    value: "KOR KAZI\u011EI"
+    en: EMBER STAKE
   - key: hud.tutorial.arbalest.body
-    value: "Sa\u011F T\u0131k ile Kor Kaz\u0131\u011F\u0131 sapla, ard\u0131ndan
-      vurarak S\xFCper Patlama yapt\u0131r"
-    en: Right-Click to lodge an Ember Stake, then shoot it to Super-Detonate
+    value: "Sa\u011F t\u0131kla gruba kaz\u0131k sapla. Kaz\u0131\u011F\u0131 sol
+      t\u0131kla vurup \xFC\xE7\xFCne birden hasar ver."
+    en: Right-click to plant a stake in the group. Shoot it to Super-Detonate and
+      hit all three.
+  - key: hud.tutorial.arbalest_retry.title
+    value: "S\xDCPER PATLAMA"
+    en: SUPER-DETONATION
+  - key: hud.tutorial.arbalest_retry.body
+    value: "Sa\u011F t\u0131kla kaz\u0131\u011F\u0131 sapla, sonra kaz\u0131\u011Fa
+      ate\u015F et. Grubu temizle."
+    en: Plant a stake with right click, then shoot the stake. Clear the group.
   - key: hud.tutorial.shotgun.title
-    value: "[3] POMPALI \u2022 KANCA"
-    en: "[3] SHOTGUN \u2022 MEAT HOOK"
+    value: "[3] POMPALI A\xC7ILDI"
+    en: '[3] SHOTGUN UNLOCKED'
   - key: hud.tutorial.shotgun.body
-    value: "Sa\u011F T\u0131k ile kanca noktas\u0131na veya hedefe \xE7ekil, yak\u0131ndan
-      patlat"
-    en: Right-Click to grapple an anchor or target, then blast up close
-  - key: hud.tutorial.blade.title
-    value: "[2] CELLAT KILICI \u2022 M\xDCH\xDCR"
-    en: "[2] EXECUTIONER \u2022 SEAL"
-  - key: hud.tutorial.blade.body
-    value: "Sol T\u0131k: 3'l\xFC Kombo | Sa\u011F T\u0131k: H\xFCcum veya Havadan
-      \xC7ak\u0131lma ile \xE7atlak m\xFChr\xFC k\u0131r"
-    en: 'LMB: 3-Hit Combo | RMB: Lunge or Air Slam to shatter the cracked seal'
+    value: "Sa\u011F t\u0131kla Et Kancas\u0131\u2019n\u0131 halkaya veya d\xFC\u015Fmana
+      tak. Kar\u015F\u0131ya ge\xE7. Halka \u0130rade harcamaz."
+    en: Right-click the ring or an enemy to Meat Hook across. The ring costs no Will.
+  - key: hud.tutorial.blast.title
+    value: "YAKIN ATI\u015E"
+    en: POINT-BLANK SHOT
+  - key: hud.tutorial.blast.body
+    value: "[3] Kar\u015F\u0131 k\u0131y\u0131da sol t\u0131kla ate\u015F et. T\xFCm
+      d\xFC\u015Fmanlar\u0131 indir."
+    en: '[3] Left-click to blast enemies on the far ledge. Finish them all.'
   - key: hud.tutorial.parry.title
-    value: "[Q / ORTA TIK] KAR\u015EI H\xDCK\xDCM"
-    en: '[Q / MMB] COUNTER-VERDICT'
+    value: "KAR\u015EI H\xDCK\xDCM"
+    en: COUNTER-VERDICT
   - key: hud.tutorial.parry.body
-    value: "D\xFC\u015Fman mermisini tam gelirken yans\u0131t \u2014 d\xFC\u015Fen
-      Can K\xFCrelerini topla"
-    en: "Reflect the enemy projectile just before impact \u2014 collect Health Orbs"
-  - key: hud.tutorial.parry_retry.title
-    value: "KAR\u015EI H\xDCK\xDCM DENEMES\u0130"
-    en: PARRY PRACTICE
-  - key: hud.tutorial.parry_retry.body
-    value: "Mermiyi [Q] veya Orta T\u0131k ile geri yans\u0131tmay\u0131 dene!"
-    en: Try reflecting the projectile back with [Q] or Middle Mouse!
+    value: "K\xFCre \xE7arpmadan [Q / Orta t\u0131k] ile geri sektir. G\xF6zc\xFCy\xFC
+      \xF6ld\xFCr, iki can k\xFCresini topla."
+    en: Parry just before impact [Q / MMB] to reflect the orb. Kill the Watcher and
+      collect both Health Orbs.
+  - key: hud.tutorial.wave1.title
+    value: DALGA 1/2
+    en: WAVE 1/2
+  - key: hud.tutorial.wave1.body
+    value: "\xDC\xE7 gulyaban\u0131y\u0131 ve u\xE7an g\xF6z\xFC \xF6ld\xFCr. Hareket
+      etmeyi b\u0131rakma."
+    en: Kill three ghouls and one flying eye. Keep moving.
+  - key: hud.tutorial.wave2.title
+    value: DALGA 2/2
+    en: WAVE 2/2
+  - key: hud.tutorial.wave2.body
+    value: "\xDC\xE7 gulyaban\u0131 ve iki u\xE7an g\xF6z kald\u0131. Kanca ve s\u0131\xE7rama
+      plakalar\u0131n\u0131 kullan."
+    en: Clear three ghouls and two flying eyes. Use the hook and jump pads.
+  - key: hud.tutorial.cards.title
+    value: "TAROT KARTI SE\xC7"
+    en: CHOOSE A TAROT CARD
+  - key: hud.tutorial.cards.body
+    value: "Her kart bir L\xFCtuf ve bir Lanet verir. Bedelleri kar\u015F\u0131la\u015Ft\u0131r
+      ve bir kart se\xE7."
+    en: Each card grants a Boon and a Curse. Compare the costs and choose one.
   - key: hud.tutorial.sanctum.title
-    value: SINAV TAMAMLANDI
-    en: TRIAL COMPLETE
+    value: KULE KAPISI
+    en: TOWER GATE
   - key: hud.tutorial.sanctum.body
-    value: "\u0130stedi\u011Fin kadar pratik yap veya Kule Kap\u0131s\u0131'ndan
-      [E] ile ana oyuna gir"
-    en: Practice freely or press [E] at the Tower Gate to enter the Tower
-  - key: hud.tutorial.portal.prompt
-    value: "[E] KULEYE G\u0130R"
-    en: '[E] ENTER THE TOWER'
+    value: "Turuncu kap\u0131dan ge\xE7. Se\xE7ti\u011Fin kart\u0131 kuleye ta\u015F\u0131."
+    en: Walk through the orange portal. Your chosen card goes with you.
   - key: hud.tutorial.completed
     value: TAMAMLANDI
     en: COMPLETED
+  - key: hud.codex.title
+    value: "KART DEFTER\u0130"
+    en: CARD CODEX
+  - key: hud.codex.unknown_name
+    value: ???
+    en: ???
+  - key: hud.codex.unknown_desc
+    value: "Bu kart hen\xFCz ke\u015Ffedilmedi.\nKule'de veya Araf'ta bu kart\u0131
+      se\xE7erek deftere i\u015Fle."
+    en: 'Not yet discovered.
+
+      Acquire this card in the Tower or Purgatory to
+      record it.'
+  - key: hud.codex.discovered_count
+    value: "KE\u015EFED\u0130LEN: {0} / {1}"
+    en: 'DISCOVERED: {0} / {1}'
+  - key: hud.codex.page_hint
+    value: "A/D: SAYFA \xC7EV\u0130R   ESC: KAPAT"
+    en: 'A/D: TURN PAGE   ESC: CLOSE'
+  - key: hud.hint.relic.bell_of_penance.title
+    value: "[F] KEFARET \xC7ANI"
+    en: '[F] BELL OF PENANCE'
+  - key: hud.hint.relic.bell_of_penance.body
+    value: "Yak\u0131ndaki d\xFC\u015Fmanlar\u0131 sersemletir ve gard k\u0131rar.
+      \xD6ld\xFCrme (+1) ve Parry (+2) ile \u015Farj olur."
+    en: Stuns nearby foes and shatters guards. Recharges on kills (+1) and parries
+      (+2).
+  - key: hud.hint.relic.blood_chalice.title
+    value: "[F] KAN KADEH\u0130"
+    en: '[F] BLOOD CHALICE'
+  - key: hud.hint.relic.blood_chalice.body
+    value: "Can/fazla can yakar, 4 sn s\u0131n\u0131rs\u0131z \u0130rade verir. \xD6ld\xFCrme
+      (+1) ve Parry (+2) ile \u015Farj olur."
+    en: Burns health/overheal for 4s infinite Will. Recharges on kills (+1) and parries
+      (+2).
+  - key: hud.hint.relic.cinder_flask.title
+    value: "[F] KOR \u015E\u0130\u015EES\u0130"
+    en: '[F] CINDER FLASK'
+  - key: hud.hint.relic.cinder_flask.body
+    value: "Vurulunca s\xFCper patlayan kor \xE7ekirde\u011Fi atar. \xD6ld\xFCrme
+      (+1) ve Parry (+2) ile \u015Farj olur."
+    en: Hurls an ember core you can shoot to super-detonate. Recharges on kills (+1)
+      and parries (+2).
+  - key: hud.hint.relic.purgatory_mirror.title
+    value: '[F] ARAF AYNASI'
+    en: '[F] PURGATORY MIRROR'
+  - key: hud.hint.relic.purgatory_mirror.body
+    value: "\u0130lk darbeyi 3x yans\u0131t\u0131r ve +1 \u0130rade verir. \xD6ld\xFCrme
+      (+1) ve Parry (+2) ile \u015Farj olur."
+    en: Reflects the next hit for 3x damage and +1 Will. Recharges on kills (+1)
+      and parries (+2).
+  - key: hud.hint.relic.bone_magnet.title
+    value: "[F] KEM\u0130K MIKNATISI"
+    en: '[F] BONE MAGNET'
+  - key: hud.hint.relic.bone_magnet.body
+    value: "T\xFCm k\xFCre ve cephaneyi \xE7eker, +35 fazla can verir. \xD6ld\xFCrme
+      (+1) ve Parry (+2) ile \u015Farj olur."
+    en: Vacuums all orbs & ammo and grants +35 overheal. Recharges on kills (+1)
+      and parries (+2).
+  - key: hud.hint.card_codex.title
+    value: "KARTLAR & KART DEFTER\u0130 [ESC]"
+    en: 'CARDS & CARD CODEX [ESC]'
+  - key: hud.hint.card_codex.body
+    value: "Kartlar\u0131n pasif g\xFC\xE7 ve 3'l\xFC set bonusu verir. [ESC] \u2192
+      Kart Defteri'ni a\xE7\u0131p ke\u015Ffetti\u011Fin kartlar\u0131 incele!"
+    en: "Cards grant passive power and 3-card set bonuses. Press [ESC] \u2192 Card
+      Codex to inspect your cards!"
+  - key: hud.hint.altar_tab.0.title
+    value: "RUH CEVHER\u0130 & Y\xDCKSELTMELER"
+    en: SOUL SHARDS & UPGRADES
+  - key: hud.hint.altar_tab.0.body
+    value: "Ko\u015Fularda d\xFC\u015Fman ve boss keserek kal\u0131c\u0131 Ruh Cevheri
+      kazan\u0131rs\u0131n (\xF6lsen de silinmez). Burada kal\u0131c\u0131 Can, \u0130rade
+      ve Parry g\xFC\xE7lendirmeleri a\xE7!"
+    en: Earn permanent Soul Shards from runs & bosses (kept on death). Spend them
+      here for permanent Health, Will & Parry upgrades!
+  - key: hud.hint.altar_tab.1.title
+    value: "SUNAK \u2022 \xD6ZEL KARTLAR"
+    en: "ALTAR \u2022 UNLOCKABLE CARDS"
+  - key: hud.hint.altar_tab.1.body
+    value: "Ruh Cevheri ile a\xE7t\u0131\u011F\u0131n bu \xF6zel mekanik kartlar,
+      kuledeki kart se\xE7im havuzuna kal\u0131c\u0131 olarak eklenir."
+    en: Spend Soul Shards to permanently add these special mechanical cards to your
+      Tower card offer pool.
+  - key: hud.hint.altar_tab.2.title
+    value: "SUNAK \u2022 S\u0130LAH R\xDCNLER\u0130"
+    en: "ALTAR \u2022 WEAPON RUNES"
+  - key: hud.hint.altar_tab.2.body
+    value: "Arbalet, K\u0131l\u0131\xE7 ve Pompal\u0131'n\u0131n yeteneklerini de\u011Fi\u015Ftiren
+      r\xFCnleri Ruh Cevheri ile a\xE7; her silaha 1 r\xFCn ku\u015Fanabilirsin."
+    en: Unlock runes with Soul Shards to modify Arbalest, Blade & Shotgun abilities;
+      equip 1 rune per weapon.
+  - key: hud.hint.altar_tab.3.title
+    value: "SUNAK \u2022 G\xD6REVLER & RUH KAZANCI"
+    en: "ALTAR \u2022 BOUNTIES & SHARDS"
+  - key: hud.hint.altar_tab.3.body
+    value: "Sava\u015F hedeflerini tamamlayarak ekstra Ruh Cevheri kazan; kazand\u0131\u011F\u0131n
+      cevherleri di\u011Fer sekmelerde kal\u0131c\u0131 g\xFC\xE7lere harca!"
+    en: Complete combat bounties for bonus Soul Shards, then spend them on permanent
+      upgrades in the other tabs!
