@@ -206,6 +206,8 @@ namespace RetroFPS.UI.Menu
             hasActiveSave = false;
             if (FocusTarget == MenuFocusTarget.Continue) FocusTarget = MenuFocusTarget.Start;
         }
+        /// <summary>Resets first-run tutorial prompt tracking when wiping the profile for a brand-new save.</summary>
+        public void ResetTutorialPromptedForNewSave() => tutorialPrompted = false;
         /// <summary>Consumes a load-failure notification, allowing a fresh Start attempt without republishing it.</summary>
         public void LoadFailed()
         {

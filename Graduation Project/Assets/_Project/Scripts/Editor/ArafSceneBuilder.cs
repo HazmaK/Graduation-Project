@@ -704,9 +704,9 @@ namespace RetroFPS.Editor
                 PropCube(root.transform, "OssuaryPlinth_R", new Vector3(1.8f, 0.35f, 0f), new Vector3(1.1f, 0.7f, 1.1f), bone);
                 PropCube(root.transform, "OssuaryPlinth_C", new Vector3(0f, 0.35f, 1.8f), new Vector3(1.1f, 0.7f, 1.1f), bone);
 
-                CreateRoomAmmoPickup(root.transform, "AmmoPickup_Shells_1", new Vector3(-1.8f, 0.85f, 0f), AmmoType.Shells, 8, bone);
-                CreateRoomAmmoPickup(root.transform, "AmmoPickup_Bolts_1", new Vector3(1.8f, 0.85f, 0f), AmmoType.Bolts, 10, bone);
-                CreateRoomAmmoPickup(root.transform, "AmmoPickup_Shells_2", new Vector3(0f, 0.85f, 1.8f), AmmoType.Shells, 6, bone);
+                MapAmmoPickupBuilder.Place(root.transform, "AmmoPickup_Shells_1", new Vector3(-1.8f, 0.85f, 0f), AmmoType.Shells, 8, 600f);
+                MapAmmoPickupBuilder.Place(root.transform, "AmmoPickup_Bolts_1", new Vector3(1.8f, 0.85f, 0f), AmmoType.Bolts, 10, 600f);
+                MapAmmoPickupBuilder.Place(root.transform, "AmmoPickup_Shells_2", new Vector3(0f, 0.85f, 1.8f), AmmoType.Shells, 6, 600f);
 
                 ConfigureRoom(root.GetComponent<ArafRoom>(), Array.Empty<GameObject>(), null, null, 0f);
                 return SavePrefab(root, RoomPrefabDir + "/Room_Ossuary.prefab");
@@ -1124,28 +1124,6 @@ namespace RetroFPS.Editor
             }
             enemy.SetActive(false);
             return enemy;
-        }
-
-        private static void CreateRoomAmmoPickup(Transform parent, string name, Vector3 position, AmmoType type, int amount, Material mat)
-        {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = position;
-            go.transform.localScale = type == AmmoType.Shells
-                ? new Vector3(0.28f, 0.22f, 0.38f)
-                : new Vector3(0.20f, 0.18f, 0.45f);
-            go.layer = GameLayers.Pickup;
-            Collider col = go.GetComponent<Collider>();
-            if (col != null) col.isTrigger = true;
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-
-            AmmoPickup pickup = go.AddComponent<AmmoPickup>();
-            SerializedObject so = new SerializedObject(pickup);
-            so.FindProperty("ammoType").enumValueIndex = (int)type;
-            so.FindProperty("ammoAmount").intValue = amount;
-            so.FindProperty("lifetime").floatValue = 600f;
-            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void PropCube(Transform parent, string name, Vector3 localPos, Vector3 scale, Material mat)

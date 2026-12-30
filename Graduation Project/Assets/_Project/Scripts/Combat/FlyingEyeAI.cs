@@ -63,6 +63,7 @@ namespace RetroFPS
         [Tooltip("Flying Eye tuning or authored reference.")] [SerializeField] private float detectionRange = 22f;
         [Tooltip("Flying Eye tuning or authored reference.")] [SerializeField] private float fieldOfView = 125f; // Geniş görüş açısı
         [Tooltip("Flying Eye tuning or authored reference.")] [SerializeField] private float proximityRange = 3.5f;
+        [SerializeField, Range(0.1f, 1f)] private float crouchDetectionMultiplier = EnemySightUtility.DefaultCrouchDetectionMultiplier;
         [Tooltip("Flying Eye tuning or authored reference.")] [SerializeField] private float loseSightDistance = 26f;
         [Tooltip("Flying Eye tuning or authored reference.")] [SerializeField] private float loseSightDuration = 4.0f;
 
@@ -203,6 +204,7 @@ namespace RetroFPS
         private EnemyNavigator _nav;
         private bool _hadSightInCombat;
         private Transform _playerTransform;
+        private PlayerMovement _playerMovement;
         private float _playerSearchTimer;
 
         private FlyingEyeState _currentState = FlyingEyeState.Idle;
@@ -250,6 +252,7 @@ namespace RetroFPS
         private Collider[] _playerColliders;
         private Transform _playerCollidersOwner;
         private CharacterController _playerController;
+        private float PlayerAimHeight => EnemySightUtility.GetTargetHeight(_playerMovement, aimHeight);
         private FlyingEyeAttackPlanner _planner;
         private EnemyProjectileSettings _lightSettings;
         private EnemyProjectileSettings _heavySettings;
@@ -393,8 +396,7 @@ namespace RetroFPS
 
             if (target != null)
             {
-                _playerTransform = target;
-                target.TryGetComponent(out _playerController);
+                CachePlayerTarget(target);
             }
             else if (_playerTransform == null)
             {
@@ -502,9 +504,18 @@ namespace RetroFPS
         {
             PlayerMovement player = Object.FindAnyObjectByType<PlayerMovement>();
             if (player == null) return;
-            _playerTransform = player.transform;
-            // Discovery alone caches components; aiming and firing never look them up.
-            player.TryGetComponent(out _playerController);
+            CachePlayerTarget(player.transform, player);
+        }
+
+        private void CachePlayerTarget(Transform target, PlayerMovement movement = null)
+        {
+            if (target == _playerTransform && _playerMovement != null) return;
+            _playerTransform = target;
+            _playerMovement = movement;
+            _playerController = null;
+            if (target == null) return;
+            if (_playerMovement == null) target.TryGetComponent(out _playerMovement);
+            target.TryGetComponent(out _playerController);
         }
         private void SetupHitboxes()
         {
@@ -744,7 +755,7 @@ namespace RetroFPS
         {
             if (_huntGraceTimer > 0f)
             {
-                LookAtPosition(_playerTransform.position + Vector3.up * aimHeight);
+                LookAtPosition(_playerTransform.position + Vector3.up * PlayerAimHeight);
                 _velocity.x = 0f;
                 _velocity.z = 0f;
                 return;
@@ -757,7 +768,7 @@ namespace RetroFPS
                 _loseSightTimer = loseSightDuration;
                 _lastKnownPlayerPos = _playerTransform.position;
 
-                LookAtPosition(_playerTransform.position + Vector3.up * aimHeight);
+                LookAtPosition(_playerTransform.position + Vector3.up * PlayerAimHeight);
 
                 if (_jinkTimer > 0f)
                 {
@@ -883,7 +894,7 @@ namespace RetroFPS
                 VisualScale = heavyScale, Lifetime = heavyLifetime, Heavy = true,
                 ReflectHomingDegPerSec = heavyReflectTurnRate, ReflectHomingMaxAngle = heavyReflectAngle,
                 Color = heavyColor,
-                HomingTargetYOffset = aimHeight,
+                HomingTargetYOffset = PlayerAimHeight,
                 HomingTurnRate = heavyHomingTurnRate,
                 HomingStopDistance = heavyHomingStopDistance,
                 HomingMaxDuration = heavyHomingMaxDuration,
@@ -931,7 +942,7 @@ namespace RetroFPS
         {
             bool heavy = _pendingAttack == FlyingEyeAttack.Heavy;
             Vector3 velocity = _playerController != null ? _playerController.velocity : Vector3.zero;
-            return ProjectileLead.Direction(origin, _playerTransform.position + Vector3.up * aimHeight,
+            return ProjectileLead.Direction(origin, _playerTransform.position + Vector3.up * PlayerAimHeight,
                 velocity, heavy ? heavySpeed : lightProjectileSpeed,
                 heavy ? heavyLead : lightLead, heavy ? heavyMaxLead : lightMaxLead);
         }
@@ -941,7 +952,7 @@ namespace RetroFPS
             Vector3 origin = FirePosition;
             Vector3 direction = _aimLocked ? _lockedDirection : PredictDirection(origin);
             Vector3 aimPoint = _aimLocked ? _lockedAimPoint :
-                origin + direction * Vector3.Distance(origin, _playerTransform.position + Vector3.up * aimHeight);
+                origin + direction * Vector3.Distance(origin, _playerTransform.position + Vector3.up * PlayerAimHeight);
             if (view != null)
                 view.ShowWindup(_pendingAttack, 1f - Mathf.Clamp01(_stateTimer / Mathf.Max(_windupDuration, Mathf.Epsilon)),
                     aimPoint, _aimLocked);
@@ -949,13 +960,13 @@ namespace RetroFPS
 
         private void ExecuteWindup()
         {
-            LookAtPosition(_playerTransform.position + Vector3.up * aimHeight);
+            LookAtPosition(_playerTransform.position + Vector3.up * PlayerAimHeight);
             _stateTimer -= Time.deltaTime;
             if (_pendingAttack == FlyingEyeAttack.Heavy && !_aimLocked && _stateTimer <= heavyAimLockSeconds)
             {
                 _lockedDirection = PredictDirection(FirePosition);
                 _lockedAimPoint = FirePosition + _lockedDirection *
-                    Vector3.Distance(FirePosition, _playerTransform.position + Vector3.up * aimHeight);
+                    Vector3.Distance(FirePosition, _playerTransform.position + Vector3.up * PlayerAimHeight);
                 _aimLocked = true;
             }
             UpdateWindupView();
@@ -971,6 +982,7 @@ namespace RetroFPS
             if (attack == FlyingEyeAttack.Heavy)
             {
                 _heavySettings.HomingTarget = _playerTransform;
+                _heavySettings.HomingTargetYOffset = PlayerAimHeight;
                 EyeProjectilePool.Launch(transform, origin, direction, in _heavySettings);
             }
             else
@@ -996,7 +1008,7 @@ namespace RetroFPS
 
         private void ExecuteReposition()
         {
-            LookAtPosition(_playerTransform.position + Vector3.up * aimHeight);
+            LookAtPosition(_playerTransform.position + Vector3.up * PlayerAimHeight);
             MoveTangent(repositionSpeedFactor);
             _stateTimer -= Time.deltaTime;
             if (_stateTimer <= 0f) _currentState = FlyingEyeState.Combat;
@@ -1088,36 +1100,19 @@ namespace RetroFPS
             if (_playerTransform == null) return false;
 
             Vector3 eyePos = transform.position + transform.forward * sightForwardOffset;
-            Vector3 targetPos = _playerTransform.position + Vector3.up * sightTargetHeight;
+            Vector3 targetPos = _playerTransform.position + Vector3.up * EnemySightUtility.GetTargetHeight(_playerMovement, sightTargetHeight);
             Vector3 toPlayer = targetPos - eyePos;
             float dist = toPlayer.magnitude;
 
-            if (dist > detectionRange) return false;
+            bool isAlerted = _isHunting || _currentState == FlyingEyeState.Combat || _currentState == FlyingEyeState.Windup
+                || _currentState == FlyingEyeState.Reposition || _currentState == FlyingEyeState.Stagger;
+            float range = EnemySightUtility.GetEffectiveDetectionRange(detectionRange, proximityRange,
+                _playerMovement != null && _playerMovement.IsStealthCrouched, isAlerted, crouchDetectionMultiplier);
+            if (!EnemySightUtility.IsWithinVisionCone(transform.forward, toPlayer, dist, range,
+                proximityRange, fieldOfView, flattenAngles: false)) return false;
 
-            if (dist <= proximityRange)
-            {
-                if (CombatRaycast.Nearest(eyePos, toPlayer.normalized, dist, GameLayers.EnemySightMask, _sightHits, out RaycastHit proxHit))
-                {
-                    if (IsPlayerCollider(proxHit.collider))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            Vector3 dirToPlayer = toPlayer.normalized;
-            float angle = Vector3.Angle(transform.forward, dirToPlayer);
-            if (angle > fieldOfView * 0.5f) return false;
-
-            if (CombatRaycast.Nearest(eyePos, dirToPlayer, dist, GameLayers.EnemySightMask, _sightHits, out RaycastHit hit))
-            {
-                if (IsPlayerCollider(hit.collider))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return CombatRaycast.Nearest(eyePos, toPlayer.normalized, dist, GameLayers.EnemySightMask,
+                _sightHits, out RaycastHit hit) && IsPlayerCollider(hit.collider);
         }
 
         // RaycastHit.transform allocates a managed wrapper per call; compare colliders by reference instead.
@@ -1141,9 +1136,7 @@ namespace RetroFPS
         {
             if (_currentState == FlyingEyeState.Idle || _currentState == FlyingEyeState.Patrol)
             {
-                _playerTransform = target;
-                // An alert can discover a player before the periodic search does.
-                if (target != null) target.TryGetComponent(out _playerController);
+                CachePlayerTarget(target);
                 StartCombat(false);
             }
         }
@@ -1335,9 +1328,10 @@ namespace RetroFPS
             SetCollidersActive(true);
             _respawnPopTimer = respawnPopDuration;
 
-            if (CombatVFXManager.Instance != null)
+            // Director/telgraf kendi doğuş patlamasını oynatır; yalnızca standalone autoRespawn'da burada patlat.
+            if (autoRespawn && CombatVFXManager.Instance != null)
             {
-                CombatVFXManager.Instance.SpawnHitImpact(transform.position, Vector3.up, false, false);
+                CombatVFXManager.Instance.SpawnEnemySpawnBurst(transform.position, true);
             }
 
         }

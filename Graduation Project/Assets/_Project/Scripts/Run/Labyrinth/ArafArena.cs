@@ -50,6 +50,7 @@ namespace RetroFPS.Run.Labyrinth
         private WaitForSeconds _telegraphWait;
         private WaitForSeconds _realertWait;
         private Coroutine _coroutine;
+        private OccultSpawnTelegraph[] _pixelTelegraphs;
 
         /// <summary>Arena başladığında kapıları kapatmak için bir kez yükseltilir.</summary>
         public event Action<ArafArena> OnStarted;
@@ -101,6 +102,28 @@ namespace RetroFPS.Run.Labyrinth
             _elites = new IEliteScalable[capacity];
             _enemyWaves = new int[capacity];
             _alive = new bool[capacity];
+            _pixelTelegraphs = new OccultSpawnTelegraph[capacity];
+            HideLegacyTelegraphCylinders();
+        }
+
+        private void HideLegacyTelegraphCylinders()
+        {
+            if (spawnTelegraphs == null) return;
+            for (int i = 0; i < spawnTelegraphs.Length; i++)
+                if (spawnTelegraphs[i] != null) spawnTelegraphs[i].SetActive(false);
+        }
+
+        private OccultSpawnTelegraph GetOrCreatePixelTelegraph(int slot)
+        {
+            if (_pixelTelegraphs == null || slot < 0 || slot >= _pixelTelegraphs.Length) return null;
+            if (_pixelTelegraphs[slot] == null)
+            {
+                GameObject go = new GameObject($"ArafOccultTelegraph_{slot}");
+                go.transform.SetParent(transform, false);
+                go.SetActive(false);
+                _pixelTelegraphs[slot] = go.AddComponent<OccultSpawnTelegraph>();
+            }
+            return _pixelTelegraphs[slot];
         }
 
         /// <summary>Üretim olayında arenayı yapılandırır; uyanış yalnızca oyuncu girdiğinde okunur.</summary>
@@ -231,12 +254,29 @@ namespace RetroFPS.Run.Labyrinth
 
         private void SetTelegraphs(bool active)
         {
-            if (spawnTelegraphs == null) return;
-            for (int i = 0; i < _plannedCount; i++)
+            HideLegacyTelegraphCylinders();
+            if (_pixelTelegraphs == null) return;
+
+            if (!active)
             {
-                int point = OriginalPointIndex(_pointIndices[i]);
-                if (point >= 0 && point < spawnTelegraphs.Length && spawnTelegraphs[point] != null)
-                    spawnTelegraphs[point].SetActive(active);
+                for (int i = 0; i < _pixelTelegraphs.Length; i++)
+                    if (_pixelTelegraphs[i] != null) _pixelTelegraphs[i].Cancel();
+                return;
+            }
+
+            if (_waveIndex < 0 || _waveIndex >= _waves.Length) return;
+            ArafArenaWave wave = _waves[_waveIndex];
+            int groundCount = wave.Penitents + wave.Ghouls;
+            float duration = _settings != null ? _settings.TelegraphSeconds : 0.65f;
+
+            for (int i = 0; i < _plannedCount && i < _pixelTelegraphs.Length; i++)
+            {
+                OccultSpawnTelegraph tel = GetOrCreatePixelTelegraph(i);
+                if (tel == null) continue;
+                bool isAir = i >= groundCount;
+                Vector3 pos = _positions[_pointIndices[i]];
+                if (isAir) pos.y += _eyeHeight;
+                tel.ActivateVisualOnly(pos, transform.rotation, duration, isAir);
             }
         }
 
@@ -281,6 +321,10 @@ namespace RetroFPS.Run.Labyrinth
                     encounter.OnEnemyDeath += _deathHandler;
                     // Sözleşme sırası: OnSpawnFromDirector → elit → BeginHunt.
                     ArafArenaEnemyActivator.Activate(enemy, position, transform.rotation);
+                    if (CombatVFXManager.Instance != null)
+                        CombatVFXManager.Instance.SpawnEnemySpawnBurst(position, type == 2);
+                    if (CombatAudio.Instance != null)
+                        CombatAudio.Instance.PlayEnemySpawnBurst(position, type == 2);
                     if (elitePending)
                     {
                         _elites[slot]?.ApplyEliteScaling(_eliteDamage, _eliteSpeed, _eliteHealth);
@@ -347,6 +391,7 @@ namespace RetroFPS.Run.Labyrinth
         {
             if (_coroutine != null) StopCoroutine(_coroutine);
             _coroutine = null;
+            SetTelegraphs(false);
             Unsubscribe();
         }
 

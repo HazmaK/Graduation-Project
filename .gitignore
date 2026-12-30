@@ -58,6 +58,7 @@ sysinfo.txt
 *.aab
 *.unitypackage
 *.app
+Purgator/
 
 # Nested repos / Workspace extras
 Graduation-Project/

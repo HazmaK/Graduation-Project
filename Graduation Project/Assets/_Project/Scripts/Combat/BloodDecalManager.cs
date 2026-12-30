@@ -138,8 +138,8 @@ namespace RetroFPS.Combat
             _decalTransforms = new Transform[maxDecals];
             _decalRenderers = new Renderer[maxDecals];
 
-            Shader decalShader = Shader.Find("Universal Render Pipeline/Lit")
-                              ?? Shader.Find("Universal Render Pipeline/Simple Lit")
+            Shader decalShader = Shader.Find("Universal Render Pipeline/Simple Lit")
+                              ?? Shader.Find("Universal Render Pipeline/Lit")
                               ?? Shader.Find("Universal Render Pipeline/Unlit")
                               ?? Shader.Find("Sprites/Default")
                               ?? Shader.Find("Unlit/Transparent");
@@ -165,8 +165,8 @@ namespace RetroFPS.Combat
                 MeshRenderer mr = decal.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = _sharedDecalMat;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                mr.receiveShadows = true;
-                mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
+                mr.receiveShadows = false;
+                mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                 mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
 
                 _decalObjects[i] = decal;

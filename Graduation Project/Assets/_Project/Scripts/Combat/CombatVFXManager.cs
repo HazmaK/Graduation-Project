@@ -1321,6 +1321,94 @@ namespace RetroFPS.Combat
         }
 
         /// <summary>
+        /// Düşman belirme (spawn) anında oyunun Kan &amp; Cehennem Koru pixel-art diline uygun
+        /// 4-kare piksel kor patlaması, kan-kızılı/kemik-altın kıvılcım saçılımı ve anlık darbe ışığı üretir.
+        /// </summary>
+        public void SpawnEnemySpawnBurst(Vector3 position, bool isAir = false)
+        {
+            Vector3 center = isAir ? position : position + Vector3.up * 0.90f;
+            Color coreColor = PixelSpawnTelegraphTextures.FlashCoreColor;
+            Color midColor = PixelSpawnTelegraphTextures.SummonMidColor;
+            Color emberColor = PixelSpawnTelegraphTextures.FlashMidColor;
+            Color ashColor = PixelSpawnTelegraphTextures.SummonEdgeColor;
+
+            if (_batImpactPixelSystem != null)
+            {
+                if (!isAir)
+                {
+                    // Kara düşmanı: yerden göğüs hizasına doğru 3 kademeli 4-kare pixel kor patlaması
+                    _explosionEmitParams.position = position + Vector3.up * 0.32f;
+                    _explosionEmitParams.velocity = Vector3.up * 1.10f;
+                    _explosionEmitParams.startSize = 1.15f;
+                    _explosionEmitParams.startLifetime = 0.28f;
+                    _explosionEmitParams.startColor = midColor;
+                    _batImpactPixelSystem.Emit(_explosionEmitParams, 1);
+
+                    _explosionEmitParams.position = center;
+                    _explosionEmitParams.velocity = Vector3.up * 0.75f;
+                    _explosionEmitParams.startSize = 1.35f;
+                    _explosionEmitParams.startLifetime = 0.30f;
+                    _explosionEmitParams.startColor = emberColor;
+                    _batImpactPixelSystem.Emit(_explosionEmitParams, 1);
+
+                    _explosionEmitParams.position = position + Vector3.up * 1.48f;
+                    _explosionEmitParams.velocity = Vector3.up * 1.45f;
+                    _explosionEmitParams.startSize = 0.82f;
+                    _explosionEmitParams.startLifetime = 0.24f;
+                    _explosionEmitParams.startColor = coreColor;
+                    _batImpactPixelSystem.Emit(_explosionEmitParams, 1);
+                }
+                else
+                {
+                    // Hava düşmanı: havada kompakt okült yarık patlaması
+                    _explosionEmitParams.position = center;
+                    _explosionEmitParams.velocity = Vector3.zero;
+                    _explosionEmitParams.startSize = 1.25f;
+                    _explosionEmitParams.startLifetime = 0.28f;
+                    _explosionEmitParams.startColor = midColor;
+                    _batImpactPixelSystem.Emit(_explosionEmitParams, 1);
+
+                    _explosionEmitParams.position = center;
+                    _explosionEmitParams.velocity = Vector3.up * 0.35f;
+                    _explosionEmitParams.startSize = 0.80f;
+                    _explosionEmitParams.startLifetime = 0.22f;
+                    _explosionEmitParams.startColor = emberColor;
+                    _batImpactPixelSystem.Emit(_explosionEmitParams, 1);
+                }
+            }
+
+            if (_sparkParticleSystem != null)
+            {
+                _sparkParticleSystem.transform.position = center;
+                _sparkParticleSystem.transform.rotation = Quaternion.identity;
+
+                _signalEmitParams.startColor = midColor;
+                _signalEmitParams.startLifetime = 0.42f;
+                _signalEmitParams.startSize = 0.24f;
+                _sparkParticleSystem.Emit(_signalEmitParams, 14);
+
+                _signalEmitParams.startColor = coreColor;
+                _signalEmitParams.startLifetime = 0.30f;
+                _signalEmitParams.startSize = 0.18f;
+                _sparkParticleSystem.Emit(_signalEmitParams, 8);
+
+                _signalEmitParams.startColor = ashColor;
+                _signalEmitParams.startLifetime = 0.50f;
+                _signalEmitParams.startSize = 0.28f;
+                _sparkParticleSystem.Emit(_signalEmitParams, 6);
+            }
+
+            if (_muzzlePointLight != null)
+            {
+                _muzzlePointLight.transform.position = center;
+                _muzzlePointLight.color = emberColor;
+                _muzzlePointLight.intensity = isAir ? 5.2f : 6.0f;
+                _muzzlePointLight.enabled = true;
+                _muzzleLightTimer = 0.08f;
+            }
+        }
+
+        /// <summary>
         /// Yarasa saldırı topu çarpışmasında oyunun Kan &amp; Cehennem Koru piksel diline uygun
         /// 4-kare piksel patlama bulutu, piksel kor/kül kıvılcımları ve anlık darbe ışığı üretir.
         /// </summary>

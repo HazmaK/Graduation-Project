@@ -75,6 +75,11 @@ flowchart TD
 - **İvme:** Slide hızı `max(mevcut yatay hız, slideBoost = 13f)` olarak ayarlanır; slide sürtünmesi 3.2f'tir.
 - **Slide-Jump:** Slide artık zıplamayı kilitlemez. Kayma esnasında zıplama (`Space`) slide'ı bitirir, yatay hızı korur ve `slideJumpSpeedBonus = 1.5f` kadar (toplam hız `maxAirSpeed + 4`'ü aşmayacak şekilde) bonus ekler.
 
+#### Çömelme ve düşman görüşü
+- Sol Ctrl veya C basılıyken yerde hız `minSlideSpeed` değerine veya altına düştüğünde oyuncu çömelir. Kayma için eşik üstünde yeni bir basış gerekir. Kayma sırasında kenardan düşerken tuş basılıysa çömelme korunur.
+- `CanStandUp()` ayakta duruş kapsülünü `GameLayers.GroundMask` ile denetler. Tavan engeli kalkana kadar kısa kapsül korunur. Tuş bırakılmışsa her karede tekrar denenir.
+- [[EnemyAIAndCombatFeel]] içindeki düşmanlar için `EnemySightUtility`, hedef yüksekliğini `BodyCenterHeight` üzerinden kapsül boyunun %55'i olarak alır. Yalnızca kaymadan çömelme, alarm öncesi algılama mesafesini varsayılan olarak %35'e indirir. Yakın mesafede görüş açısı aranmaz, duvarlar yine görüşü keser.
+
 ### 2.1 İniş, Hava Tavanı ve Yerçekimi (Game Feel Pass)
 - **İniş Sürtünme Muafiyeti:** Gerçek bir inişten sonra (`impact > 3 m/s` veya hava süresi > 0.1s) `landingFrictionGrace = 0.08s` boyunca zemin sürtünmesi uygulanmaz; bunny-hop zincirinde hız kaybolmaz.
 - **Yumuşak Hava Tavanı:** Hız `maxAirSpeed (11.5f)` üstündeyse ani kırpılmaz, `airOverspeedDecay = 2.5 m/s²` ile tavana iner; air-strafe girdisi aşırı hızı artıramaz.

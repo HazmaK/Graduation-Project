@@ -87,6 +87,8 @@ Watcher prefabı 1. kademe düşüş zarını kullanır. Kefaretçi 2. kademedir
 Eski sistemde (çift zar ve sahte melee ile) pompalı öldürmesi başına ≈ 25+ HP düşüyordu. Bir düşman mermisi 18 hasar verir, yani artık yalnızca ateş ederek can toplamak mümkün değil.
 
 ### 2.3 Cephane (Seçenek B)
+- `AmmoPickup.CreatePickupGameObject` düşen cephane için `Resources/Pickups/Ammo_Bolts` (dört oklu paket) veya `Ammo_Shells` (pompalı kutusu) prefabını seçer. İkisi de `Mat_AmmoDrops` ile 128×128 piksel atlasını kullanır. `preserveMaterialColors` etkin olduğunda tür rengi dokunun üzerine uygulanmaz. Hazır prefab bulunamazsa eski küp kullanılır.
+- `MapAmmoPickupBuilder.Place` kule cephaneliği, iki Araf kemiklik odası ve eğitim sahnesinde aynı prefablardan örnekler yerleştirir. Miktar ve ömür yerleşime göre belirlenir. Eğitim sahnesi kendi toplama kutusu boyutlarını korur.
 - PlayerAmmoInventory başlangıç / kapasite değerleri 35 / 75 ok ve 10 / 20 fişektir. EnemyAmmoDropper daha düşük doluluk oranına sahip türü seçer.
 - AmmoDropPolicy tüm düşmanlar için ortak sayaç ve zamanlayıcı tutar. Silah ödülü 2 fişek veya 4 oktur. %12 taban şans Blood Tempest ile yarıya iner. En düşük doluluk %20 altında çarpan 1,85, %20 ile %70 arasında 1,25’ten 0,45’e doğrusal azalır. %70 ve üzerinde düşüş ve sayaç ilerlemesi durur.
 - Uygun 7. silah öldürmesi garantilidir. Her başarılı düşüş sayacı sıfırlar. İnfaz 4 fişek veya 10 ok verir, 4 saniye bekler ve iki havuz da en az %90 doluyken ödül vermez. guaranteedDrop bu sınırları atlar.
@@ -111,8 +113,8 @@ Eski sistemde (çift zar ve sahte melee ile) pompalı öldürmesi başına ≈ 2
 2. **Fırlatma ve Zemin Tespiti (Launch Arc):**
    - Düşman parçalandığında küre doğrudan düşmanın içinde kalmaz; yukarı ve hafif yatay bir yay çizerek fırlar, Raycast ile zemini bulur ve zemin üzerinde (0.55m) hover moduna geçer.
 3. **Dinamik Vakum (Magnetic Acceleration):**
-   - Oyuncu 6.0m yaklaştığında küre katlanarak artan bir ivmeyle oyuncunun göğsüne doğru uçar.
-   - Oyuncu **Dash** atarken algılama yarıçapı 1.6x genişler (9.6m).
+   - Can ve cephane için normal çekim yarıçapı 4,5 metredir. Ok paketi ve pompalı kutusunun görsel ölçeği toplama alanından bağımsızdır.
+   - Oyuncu **Dash** atarken canın çekim yarıçapı 1,6 katına çıkar ve 7,2 metre olur. Cephanenin çekim yarıçapı değişmez.
 4. **Görsel Ömür ve Yanıp Sönme (Telegraphing):**
    - Küreler sahnede 10 saniye kalır; savaş ortasında alınmazsa kaybolur.
    - Son 3 saniyede yanıp sönme frekansı artarak oyuncuyu uyarır.

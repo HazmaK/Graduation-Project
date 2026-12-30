@@ -37,7 +37,7 @@ namespace RetroFPS.Combat
 
         [Header("Vakum & Manyetik Çekim Parametreleri")]
         [Tooltip("Manyetik çekimin başlayacağı temel algılama yarıçapı (metre)")]
-        [SerializeField] private float attractionRadius = 6.0f;
+        [SerializeField] private float attractionRadius = 4.5f;
 
         [Tooltip("Oyuncu Dash atarken artırılmış algılama menzili çarpanı")]
         [SerializeField] private float dashAttractionMultiplier = 1.6f;

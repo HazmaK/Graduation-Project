@@ -895,19 +895,8 @@ namespace RetroFPS.Editor
                 {
                     Vector3 p = plinthPositions[i];
                     Cube(visual, "ArmoryPlinth_" + i, p + Vector3.up * 0.35f, new Vector3(1.1f, 0.7f, 1.1f), mats.Plat, true, 2f);
-                    bool bolts = ammoTypes[i] == AmmoType.Bolts;
-                    GameObject pickup = Cube(anchors, "AmmoPickup_" + ammoTypes[i] + "_" + i,
-                        p + Vector3.up * 0.9f,
-                        bolts ? new Vector3(0.20f, 0.18f, 0.45f) : new Vector3(0.28f, 0.22f, 0.38f),
-                        mats.Plat, true, 1f);
-                    pickup.layer = GameLayers.Pickup;
-                    pickup.GetComponent<BoxCollider>().isTrigger = true;
-                    AmmoPickup ammo = pickup.AddComponent<AmmoPickup>();
-                    SerializedObject so = new SerializedObject(ammo);
-                    so.FindProperty("ammoType").enumValueIndex = (int)ammoTypes[i];
-                    so.FindProperty("ammoAmount").intValue = ammoAmounts[i];
-                    so.FindProperty("lifetime").floatValue = 0f;
-                    so.ApplyModifiedPropertiesWithoutUndo();
+                    MapAmmoPickupBuilder.Place(anchors, "AmmoPickup_" + ammoTypes[i] + "_" + i,
+                        p + Vector3.up * 0.9f, ammoTypes[i], ammoAmounts[i], 0f);
                 }
 
                 Cube(visual, "LockedReliquaryDais", new Vector3(0f, 0.12f, 4.15f), new Vector3(2.6f, 0.24f, 1.8f), mats.Plat, true, 2f);
@@ -2021,8 +2010,8 @@ namespace RetroFPS.Editor
                 Wall = LoadOrFallback("Mat_L_Wall 1", "Mat_L_Wall", lit, new Color(0.20f, 0.21f, 0.23f)),
                 Ceil = LoadOrFallback("Mat_L_Ceil", null, lit, new Color(0.14f, 0.14f, 0.16f)),
                 Plat = LoadOrFallback("Mat_L_Wall 3", "Mat_L_Plat", lit, new Color(0.24f, 0.23f, 0.22f)),
-                Pillar = LoadOrFallback("Mat_L_Wall 2", "Mat_L_Trim", lit, new Color(0.16f, 0.15f, 0.17f)),
-                Trim = LoadOrFallback("Mat_L_Trim", null, lit, new Color(0.16f, 0.15f, 0.17f)),
+                Pillar = LoadOrFallback("Mat_L_Wall 2", "Mat_L_Wall 3", lit, new Color(0.16f, 0.15f, 0.17f)),
+                Trim = LoadOrFallback("Mat_L_Wall 3", "Mat_L_Wall 2", lit, new Color(0.16f, 0.15f, 0.17f)),
                 BossFloor = LoadOrFallback("Mat_L_BossFloor", null, lit, new Color(0.16f, 0.11f, 0.13f)),
                 Iron = LoadOrFallback("Mat_L_TorchIron", null, lit, new Color(0.08f, 0.08f, 0.09f)),
                 Flame = LoadOrFallback("Mat_L_TorchFlame", null, unlit, new Color(1f, 0.55f, 0.12f), emissive: true),

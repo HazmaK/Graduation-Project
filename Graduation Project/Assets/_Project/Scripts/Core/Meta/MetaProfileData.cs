@@ -13,6 +13,7 @@ namespace RetroFPS.Meta
         public const int BaseRerollsPerRun = 1;
 
         [SerializeField] private int schemaVersion = CurrentSchemaVersion;
+        [SerializeField] private bool hasProfileSave;
         [SerializeField] private bool tutorialPrompted;
         [SerializeField] private bool tutorialCompleted;
         [SerializeField] private int seenTutorialHintsMask;
@@ -110,12 +111,23 @@ namespace RetroFPS.Meta
             }
         }
 
+        /// <summary>Whether this profile represents an existing player save.</summary>
+        public bool HasProfileSave => hasProfileSave || totalRuns > 0 || totalSoulShardsEarned > 0
+            || DiscoveredCardCount > 0 || tutorialPrompted || tutorialCompleted;
         /// <summary>Whether the tutorial invitation has been shown.</summary>
         public bool TutorialPrompted => tutorialPrompted;
         /// <summary>Whether the player finished training.</summary>
         public bool TutorialCompleted => tutorialCompleted;
         /// <summary>Discovery hints already shown on this profile.</summary>
         public int SeenTutorialHintsMask => seenTutorialHintsMask;
+
+        /// <summary>Marks this profile as an active save slot.</summary>
+        public bool MarkSaveStarted()
+        {
+            if (hasProfileSave) return false;
+            hasProfileSave = true;
+            return true;
+        }
 
         /// <summary>Records the first invitation.</summary>
         public bool MarkTutorialPrompted()

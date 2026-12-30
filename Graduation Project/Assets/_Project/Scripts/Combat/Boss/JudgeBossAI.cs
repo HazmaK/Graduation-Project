@@ -352,7 +352,7 @@ namespace RetroFPS
         {
             if (_player == null) return false;
             Vector3 origin = transform.position + Vector3.up * playerChestHeight;
-            Vector3 delta = _player.position + Vector3.up * playerChestHeight - origin;
+            Vector3 delta = _player.position + Vector3.up * EnemySightUtility.GetTargetHeight(_playerMovement, playerChestHeight) - origin;
             return !CombatRaycast.Nearest(origin, delta.normalized, delta.magnitude,
                 GameLayers.GroundMask, _rayHits, out _);
         }
@@ -604,7 +604,7 @@ namespace RetroFPS
                     if (_player != null)
                     {
                         Vector3 origin = LaunchPosition(_nextSword);
-                        QueueSword(origin, (_player.position + Vector3.up * playerChestHeight - origin).normalized);
+                        QueueSword(origin, (_player.position + Vector3.up * EnemySightUtility.GetTargetHeight(_playerMovement, playerChestHeight) - origin).normalized);
                         HideNextSword();
                     }
                     break;

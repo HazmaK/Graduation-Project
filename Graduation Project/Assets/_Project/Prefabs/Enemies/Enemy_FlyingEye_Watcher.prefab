@@ -315,6 +315,7 @@ MonoBehaviour:
   detectionRange: 22
   fieldOfView: 125
   proximityRange: 3.5
+  crouchDetectionMultiplier: 0.35
   loseSightDistance: 26
   loseSightDuration: 4
   navSettings:

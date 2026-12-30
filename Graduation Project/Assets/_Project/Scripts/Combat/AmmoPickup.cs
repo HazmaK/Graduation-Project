@@ -20,12 +20,13 @@ namespace RetroFPS.Combat
         [SerializeField] private int ammoAmount = 4;
 
         [Header("Vakum & Manyetik Çekim")]
-        [SerializeField] private float attractionRadius = 5.5f;
+        [SerializeField] private float attractionRadius = 4.5f;
         [SerializeField] private float pickupRadius = 0.95f;
         [SerializeField] private float vacuumSpeed = 8f;
         [SerializeField] private float vacuumAcceleration = 24f;
 
         [Header("Salınım ve Görsel Efektler")]
+        [SerializeField] private bool preserveMaterialColors;
         [SerializeField] private float hoverHeight = 0.5f;
         [SerializeField] private float bobAmplitude = 0.10f;
         [SerializeField] private float bobFrequency = 3.0f;
@@ -118,6 +119,8 @@ namespace RetroFPS.Combat
 
         private void SetupVisualColors()
         {
+            if (preserveMaterialColors) return;
+
             Renderer rend = GetComponentInChildren<Renderer>();
             if (rend == null) return;
 
@@ -275,10 +278,23 @@ namespace RetroFPS.Combat
         }
 
         /// <summary>
-        /// Sahnede hızlıca kod ile prosedürel 3D Cephane Kutusu nesnesi oluşturur.
+        /// Creates a typed drop, retaining the primitive fallback for missing assets.
         /// </summary>
         public static AmmoPickup CreatePickupGameObject(Vector3 position, AmmoType type, int amount)
         {
+            AmmoPickup prefab = type switch
+            {
+                AmmoType.Bolts => Resources.Load<AmmoPickup>("Pickups/Ammo_Bolts"),
+                AmmoType.Shells => Resources.Load<AmmoPickup>("Pickups/Ammo_Shells"),
+                _ => null
+            };
+            if (prefab != null)
+            {
+                AmmoPickup drop = Instantiate(prefab, position, Quaternion.identity);
+                drop.Initialize(type, amount, position);
+                return drop;
+            }
+
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = $"AmmoPickup_{type}";
             go.transform.position = position;

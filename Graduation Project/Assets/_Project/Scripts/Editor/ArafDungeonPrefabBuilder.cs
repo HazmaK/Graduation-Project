@@ -817,16 +817,8 @@ namespace RetroFPS.Editor
             for (int i = 0; i < positions.Length; i++)
             {
                 Cube(visual, "OssuaryPlinth_" + i, positions[i] + Vector3.up * 0.35f, new Vector3(1.1f, 0.7f, 1.1f), material, true, 2f);
-                bool bolts = i == 1;
-                GameObject pickup = Cube(visual, names[i], positions[i] + Vector3.up * 0.85f,
-                    bolts ? new Vector3(0.20f, 0.18f, 0.45f) : new Vector3(0.28f, 0.22f, 0.38f), material);
-                pickup.layer = GameLayers.Pickup;
-                pickup.GetComponent<BoxCollider>().isTrigger = true;
-                SerializedObject settings = new SerializedObject(pickup.AddComponent<AmmoPickup>());
-                settings.FindProperty("ammoType").enumValueIndex = (int)(bolts ? AmmoType.Bolts : AmmoType.Shells);
-                settings.FindProperty("ammoAmount").intValue = amounts[i];
-                settings.FindProperty("lifetime").floatValue = 600f;
-                settings.ApplyModifiedPropertiesWithoutUndo();
+                MapAmmoPickupBuilder.Place(visual, names[i], positions[i] + Vector3.up * 0.85f,
+                    i == 1 ? AmmoType.Bolts : AmmoType.Shells, amounts[i], 600f);
             }
         }
 

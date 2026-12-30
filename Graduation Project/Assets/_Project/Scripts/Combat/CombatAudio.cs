@@ -117,6 +117,13 @@ namespace RetroFPS.Combat
         [Tooltip("Can küresi toplandığında çalan ferahlatıcı/okült kristal ses.")]
         [SerializeField] private AudioClip healthPickupSound;
 
+        [Header("Düşman Doğuş & Okült Çağırma Sesleri")]
+        [Tooltip("Düşman doğmadan önce telgraf noktasında çalan 3D okült çağırma uğultusu. Boşsa prosedürel sentezlenir.")]
+        [SerializeField] private AudioClip enemySummonTelegraphSound;
+
+        [Tooltip("Düşman belirme anında çalan 3D cehennem koru patlama sesi. Boşsa prosedürel sentezlenir.")]
+        [SerializeField] private AudioClip enemySummonBurstSound;
+
         [Header("Ses Seviyesi & Ayarlar")]
         [Range(0f, 1f)]
         [SerializeField] private float masterCombatVolume = 0.95f;
@@ -143,6 +150,21 @@ namespace RetroFPS.Combat
         private static AudioClip _synthGrappleHookLatch;
         private static AudioClip _synthDryFire;
         private static AudioClip _synthAmmoPickup;
+        private static AudioClip _synthEnemySummonTelegraph;
+        private static AudioClip _synthEnemySummonBurst;
+
+        /// <summary>
+        /// Düşman çağırma telgrafı için 3D AudioClip (Inspector klibi veya prosedürel okült sentez).
+        /// </summary>
+        public AudioClip SummonTelegraphClip
+        {
+            get
+            {
+                if (enemySummonTelegraphSound != null) return enemySummonTelegraphSound;
+                if (_synthEnemySummonTelegraph == null) _synthEnemySummonTelegraph = CreateEnemySummonTelegraphClip();
+                return _synthEnemySummonTelegraph;
+            }
+        }
 
         // Ses çalma için ayrılmış havuz AudioSource'ları
         private readonly AudioSource[] _sources2D = new AudioSource[6];
@@ -215,6 +237,8 @@ namespace RetroFPS.Combat
             if (grappleHookLatchSound == null && _synthGrappleHookLatch == null) _synthGrappleHookLatch = CreateGrappleHookLatchClip();
             if (dryFireSound == null && _synthDryFire == null) _synthDryFire = CreateDryFireClip();
             if (ammoPickupSound == null && _synthAmmoPickup == null) _synthAmmoPickup = CreateAmmoPickupClip();
+            if (enemySummonTelegraphSound == null && _synthEnemySummonTelegraph == null) _synthEnemySummonTelegraph = CreateEnemySummonTelegraphClip();
+            if (enemySummonBurstSound == null && _synthEnemySummonBurst == null) _synthEnemySummonBurst = CreateEnemySummonBurstClip();
         }
 
         #region Public Ses Çalma Metotları
@@ -401,6 +425,22 @@ namespace RetroFPS.Combat
             if (Pause.GamePause.IsSimulationBlocked) return;
             AudioClip clip = healthPickupSound != null ? healthPickupSound : _synthHealthPickup;
             Play2DWithPitchVariation(clip, 0.95f, 0.05f);
+        }
+
+        /// <summary>
+        /// Düşman belirme anında 3D okült kor çatlaması sesi çalar.
+        /// </summary>
+        public void PlayEnemySpawnBurst(Vector3 position, bool isAir = false)
+        {
+            if (Pause.GamePause.IsSimulationBlocked) return;
+            AudioClip clip = enemySummonBurstSound != null ? enemySummonBurstSound : _synthEnemySummonBurst;
+            if (clip == null)
+            {
+                _synthEnemySummonBurst = CreateEnemySummonBurstClip();
+                clip = _synthEnemySummonBurst;
+            }
+            float basePitch = isAir ? 1.14f : 0.96f;
+            PlayClipAt(clip, position, 0.82f, basePitch + Random.Range(-0.05f, 0.05f));
         }
 
         private void Play2DWithPitchVariation(AudioClip clip, float volumeScale, float extraVariation)
@@ -978,6 +1018,88 @@ namespace RetroFPS.Combat
             }
 
             AudioClip clip = AudioClip.Create("Synth_AmmoPickup", count, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip CreateEnemySummonTelegraphClip()
+        {
+            int sampleRate = 44100;
+            float duration = 0.68f;
+            int count = (int)(sampleRate * duration);
+            float[] data = new float[count];
+            float phase1 = 0f;
+            float phase2 = 0f;
+            float phase3 = 0f;
+            uint rng = 0x51A7BEEFu;
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / sampleRate;
+                float p = t / duration;
+
+                // Yükselen gotik okült bas + triton armoniği (82Hz -> 158Hz)
+                float f1 = Mathf.Lerp(82f, 158f, p * p);
+                float f2 = f1 * 1.4142f; // triton gerilimi
+                float f3 = f1 * 3.0f;
+
+                phase1 += 2f * Mathf.PI * f1 / sampleRate;
+                phase2 += 2f * Mathf.PI * f2 / sampleRate;
+                phase3 += 2f * Mathf.PI * f3 / sampleRate;
+
+                // Hızlı giriş + belirme anına doğru yükselen kreşendo + son 40ms yumuşak kapanış
+                float attack = Mathf.Clamp01(t / 0.06f);
+                float swell = Mathf.Lerp(0.32f, 1.0f, p * p);
+                float tail = p > 0.92f ? Mathf.Clamp01((1f - p) / 0.08f) : 1f;
+                float env = attack * swell * tail;
+
+                // Deterministik kor çıtırtısı gürültüsü
+                rng = rng * 1664525u + 1013904223u;
+                float white = ((rng >> 9) / 4194304f) - 1f;
+                float crackle = white * Mathf.Lerp(0.08f, 0.24f, p) * (0.5f + 0.5f * Mathf.Sin(t * 95f));
+
+                float tone = Mathf.Sin(phase1) * 0.58f
+                           + Mathf.Sin(phase2) * 0.26f
+                           + Mathf.Sin(phase3) * 0.14f * p;
+
+                data[i] = Mathf.Clamp((tone + crackle) * env * 0.85f, -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create("Synth_EnemySummonTelegraph", count, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip CreateEnemySummonBurstClip()
+        {
+            int sampleRate = 44100;
+            float duration = 0.28f;
+            int count = (int)(sampleRate * duration);
+            float[] data = new float[count];
+            float phase = 0f;
+            uint rng = 0xC0DE1337u;
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / sampleRate;
+                float p = t / duration;
+
+                // Tok cehennem darbesi (135Hz -> 44Hz) + alev parlaması + kemik-metal yankısı
+                float freq = Mathf.Lerp(135f, 44f, Mathf.Pow(p, 0.55f));
+                phase += 2f * Mathf.PI * freq / sampleRate;
+
+                float thump = Mathf.Sin(phase) * Mathf.Exp(-t * 12f) * 0.78f;
+
+                rng = rng * 1664525u + 1013904223u;
+                float white = ((rng >> 9) / 4194304f) - 1f;
+                float flameBurst = white * Mathf.Exp(-t * 22f) * 0.62f;
+
+                float occultRing = Mathf.Sin(2f * Mathf.PI * 620f * t) * Mathf.Exp(-t * 26f) * 0.22f;
+
+                data[i] = Mathf.Clamp((thump + flameBurst + occultRing) * 0.92f, -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create("Synth_EnemySummonBurst", count, 1, sampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }

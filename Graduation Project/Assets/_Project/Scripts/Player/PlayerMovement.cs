@@ -70,6 +70,8 @@ namespace RetroFPS
         // Slide & Crouch durumları
         private bool _isSliding;
         private bool _isCrouching;
+        private bool _crouchHeld;
+        private readonly Collider[] _standCheckBuffer = new Collider[8];
         private float _slideTimer;
         private Vector3 _slideDirection;
 
@@ -136,6 +138,12 @@ namespace RetroFPS
         public bool IsGrounded => _isGrounded;
         public bool IsSliding => _isSliding;
         public bool IsCrouching => _isCrouching;
+        /// <summary>Current capsule height in metres.</summary>
+        public float CurrentHeight => _controller != null ? _controller.height : ((_isCrouching || _isSliding) ? slideHeight : normalHeight);
+        /// <summary>Enemy aim offset above the player's feet.</summary>
+        public float BodyCenterHeight => CurrentHeight * 0.55f;
+        /// <summary>Only a non-sliding crouch reduces initial detection range.</summary>
+        public bool IsStealthCrouched => _isCrouching && !_isSliding;
         public bool IsDashing => _isDashing;
         public bool IsGrappling => _isGrappling;
         /// <summary>True while swinging from a level anchor.</summary>
@@ -190,9 +198,8 @@ namespace RetroFPS
 
             EnsureEnergy();
 
-            // Göz hizasını 1.55m (1.80m manken ile tam göz seviyesi) olarak sabitle
-            normalCameraY = 1.55f;
-            slideCameraY = 0.65f;
+            if (normalCameraY <= 0f) normalCameraY = 1.55f;
+            if (slideCameraY <= 0f) slideCameraY = 0.65f;
 
             ResolveCameraHolder();
             ApplyCameraHeight(normalCameraY);
@@ -288,7 +295,8 @@ namespace RetroFPS
         /// <summary>Replaces vertical momentum and adds the pad's horizontal boost.</summary>
         public void Launch(Vector3 worldVelocity)
         {
-            if (_isSliding) StopSlide();
+            if (_isSliding) StopSlide(false);
+            if (_isCrouching) StopCrouch();
             if (_isGrappling) StopGrapple();
             _isDashing = false;
             _isLunging = false;
@@ -306,6 +314,8 @@ namespace RetroFPS
         public void AddImpulse(Vector3 worldVelocity, bool cancelDownwardVelocity = false)
         {
             if (_isDashing || _isGrappling || _isLunging || _isMeteorSlamming) return;
+            if (_isSliding) StopSlide(false);
+            if (_isCrouching) StopCrouch();
 
             // Ground adhesion or downward fall speed should not swallow an intentional upward launch.
             if (worldVelocity.y > 0f && _velocity.y < 0f && (_isGrounded || cancelDownwardVelocity))
@@ -315,7 +325,6 @@ namespace RetroFPS
             {
                 _isGrounded = false;
                 _coyoteTimer = 0f;
-                if (_isSliding) StopSlide();
             }
         }
 
@@ -378,7 +387,7 @@ namespace RetroFPS
                 }
                 else if (!jumped)
                 {
-                    if (_isSliding) StopSlide();
+                    if (_isSliding) StopSlide(_crouchHeld);
                     ExecuteAirMove();
                 }
 
@@ -413,6 +422,7 @@ namespace RetroFPS
         #region Girdi Okuma
         private void ReadInput()
         {
+            _crouchHeld = false;
             if (Keyboard.current == null) return;
 
             // WASD Hareketi
@@ -442,21 +452,23 @@ namespace RetroFPS
             }
 
             // Crouch ve Slide girdi kontrolleri
-            bool crouchHeld = Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.cKey.isPressed;
+            _crouchHeld = Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.cKey.isPressed;
             bool crouchJustPressed = Keyboard.current.leftCtrlKey.wasPressedThisFrame || Keyboard.current.cKey.wasPressedThisFrame;
+
+            if (_isDashing || _isGrappling || _isLunging || _isMeteorSlamming) return;
 
             // 1. Slide: YALNIZCA tuşa basıldığı o ilk karede ve yeterli hız varsa tetiklenir
             if (crouchJustPressed && !_isSliding && _isGrounded && CurrentHorizontalSpeed > minSlideSpeed)
             {
                 StartSlide();
             }
-            // 2. Dururken veya yavaşken basıldıysa normal çömel (Crouch)
-            else if (crouchJustPressed && !_isSliding && !_isCrouching && _isGrounded && CurrentHorizontalSpeed <= minSlideSpeed)
+            // 2. Normal çömel (Crouch): Yavaşken basıldığında veya Ctrl basılı tutulup yere inildiğinde/yetenek bitince
+            else if (_crouchHeld && !_isSliding && !_isCrouching && _isGrounded)
             {
                 StartCrouch();
             }
             // 3. Normal çömelmede tuş bırakıldığında ayağa kalk (Slide sürerken asla yarıda kesilmez)
-            else if (!crouchHeld && _isCrouching && !_isSliding)
+            else if (!_crouchHeld && _isCrouching && !_isSliding)
             {
                 StopCrouch();
             }
@@ -586,6 +598,7 @@ namespace RetroFPS
                     float bonus = Mathf.Min(slideJumpSpeedBonus, Mathf.Max(0f, maxAirSpeed + 4f - speed));
                     if (speed > 0.001f) _velocity += horizontal * (bonus / speed);
                 }
+                if (_isCrouching) StopCrouch();
                 _jumpBufferTimer = 0f;
                 _coyoteTimer = 0f;
                 _velocity.y = jumpForce;
@@ -628,15 +641,14 @@ namespace RetroFPS
             // Slide süresi tamamen dolana kadar karakter ayağa kalkamaz
             if (_slideTimer <= 0f)
             {
-                bool stillHoldingCrouch = Keyboard.current != null &&
-                    (Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.cKey.isPressed);
-                StopSlide(stillHoldingCrouch);
+                StopSlide(_crouchHeld);
             }
         }
 
         private void StopSlide(bool transitionToCrouch = false)
         {
             if (!_isSliding) return;
+            if (!transitionToCrouch && !CanStandUp()) transitionToCrouch = true;
             _isSliding = false;
 
             if (transitionToCrouch)
@@ -658,8 +670,27 @@ namespace RetroFPS
             SetPlayerHeight(slideHeight, slideCameraY);
         }
 
+        /// <summary>Checks whether the standing capsule fits without overlapping external geometry.</summary>
+        public bool CanStandUp()
+        {
+            if (_controller == null) return true;
+            float radius = Mathf.Max(0.05f, _controller.radius - 0.04f);
+            float bottomY = radius + 0.05f;
+            float topY = Mathf.Max(bottomY, normalHeight - radius - 0.02f);
+            Vector3 feet = transform.position;
+            int count = Physics.OverlapCapsuleNonAlloc(feet + Vector3.up * bottomY, feet + Vector3.up * topY,
+                radius, _standCheckBuffer, GameLayers.GroundMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider hit = _standCheckBuffer[i];
+                if (hit != _controller && !hit.transform.IsChildOf(transform)) return false;
+            }
+            return true;
+        }
+
         private void StopCrouch()
         {
+            if (!CanStandUp()) return;
             _isCrouching = false;
             SetPlayerHeight(normalHeight, normalCameraY);
         }
@@ -691,6 +722,8 @@ namespace RetroFPS
         private void TryDash()
         {
             if (_isDashing || !EnsureEnergy().TryConsume(1)) return;
+            if (_isSliding) StopSlide(false);
+            if (_isCrouching) StopCrouch();
             _isDashing = true;
             _isInvincible = true; // Hasar almama penceresi (I-Frame)
             bool ashWake = MechanicalCardEffects.HasAshWake;
@@ -754,7 +787,8 @@ namespace RetroFPS
             _grappleSpeed = Mathf.Max(speed, 16f);
             _grappleTimer = 0f;
 
-            if (_isSliding) StopSlide();
+            if (_isSliding) StopSlide(false);
+            if (_isCrouching) StopCrouch();
             _isDashing = false;
 
             if (mode == GrappleMode.Swing)
@@ -895,7 +929,8 @@ namespace RetroFPS
             _lungeTimer = duration;
             _onLungeFinished = onFinished;
 
-            if (_isSliding) StopSlide();
+            if (_isSliding) StopSlide(false);
+            if (_isCrouching) StopCrouch();
             _isDashing = false;
             ClearGrapple();
             _isMeteorSlamming = false;
@@ -940,7 +975,8 @@ namespace RetroFPS
             _meteorSlamSpeed = downwardSpeed;
             _onMeteorLanded = onLanded;
 
-            if (_isSliding) StopSlide();
+            if (_isSliding) StopSlide(false);
+            if (_isCrouching) StopCrouch();
             _isDashing = false;
             ClearGrapple();
             _isLunging = false;

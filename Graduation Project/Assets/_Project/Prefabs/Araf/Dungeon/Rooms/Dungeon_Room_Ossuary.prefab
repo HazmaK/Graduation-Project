@@ -1240,145 +1240,48 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.1, y: 0.7, z: 1.1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &495722037596547910
-GameObject:
+--- !u!1001 &495722037596547910
+PrefabInstance:
   m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2188864676809992037}
-  - component: {fileID: 2126525862109754540}
-  - component: {fileID: 8849249337578163266}
-  - component: {fileID: 2702271483971255682}
-  - component: {fileID: 4161051839079646721}
-  m_Layer: 9
-  m_Name: AmmoPickup_Shells_2
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2188864676809992037
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 495722037596547910}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.85, z: 1.8}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 487602488204093229}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &2126525862109754540
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 487602488204093229}
+    m_Modifications:
+    - target: {fileID: 3696882905375313275, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: m_Name
+      value: AmmoPickup_Shells_2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3562967576835408977, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3562967576835408977, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.85
+      objectReference: {fileID: 0}
+    - target: {fileID: 3562967576835408977, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7469240788298280119, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: ammoAmount
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 7469240788298280119, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: lifetime
+      value: 600
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+--- !u!4 &2188864676809992037 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3562967576835408977, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+  m_PrefabInstance: {fileID: 495722037596547910}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 495722037596547910}
-  m_Mesh: {fileID: 4300000, guid: 4fcc37c4a7f15d2429b55479202d16d0, type: 2}
---- !u!23 &8849249337578163266
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 495722037596547910}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 8bf53896f78632744ac834853ecd8518, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &2702271483971255682
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 495722037596547910}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.28, y: 0.22, z: 0.38}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &4161051839079646721
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 495722037596547910}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4da03b61d52e705b2c4d317ef644a2d4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Combat.AmmoPickup
-  ammoType: 2
-  ammoAmount: 6
-  attractionRadius: 5.5
-  pickupRadius: 0.95
-  vacuumSpeed: 8
-  vacuumAcceleration: 24
-  hoverHeight: 0.5
-  bobAmplitude: 0.1
-  bobFrequency: 3
-  rotationSpeed: 90
-  lifetime: 600
-  fallGravity: 22
-  maxFallSpeed: 30
-  groundProbeDistance: 200
 --- !u!1 &515875633986303399
 GameObject:
   m_ObjectHideFlags: 0
@@ -3969,145 +3872,48 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &1600990610874582730
-GameObject:
+--- !u!1001 &1600990610874582730
+PrefabInstance:
   m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5082981195611266204}
-  - component: {fileID: 6672797970330372905}
-  - component: {fileID: 4351694730959873003}
-  - component: {fileID: 8277922231185909269}
-  - component: {fileID: 5468893756238199554}
-  m_Layer: 9
-  m_Name: AmmoPickup_Shells_1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5082981195611266204
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1600990610874582730}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.8, y: 0.85, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 487602488204093229}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &6672797970330372905
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 487602488204093229}
+    m_Modifications:
+    - target: {fileID: 3696882905375313275, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: m_Name
+      value: AmmoPickup_Shells_1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3562967576835408977, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3562967576835408977, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.85
+      objectReference: {fileID: 0}
+    - target: {fileID: 3562967576835408977, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7469240788298280119, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: ammoAmount
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7469240788298280119, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+      propertyPath: lifetime
+      value: 600
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+--- !u!4 &5082981195611266204 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3562967576835408977, guid: 76f8e862c22a3de4eb93bdaaf0fe4c02, type: 3}
+  m_PrefabInstance: {fileID: 1600990610874582730}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1600990610874582730}
-  m_Mesh: {fileID: 4300000, guid: 4fcc37c4a7f15d2429b55479202d16d0, type: 2}
---- !u!23 &4351694730959873003
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1600990610874582730}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 8bf53896f78632744ac834853ecd8518, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &8277922231185909269
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1600990610874582730}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.28, y: 0.22, z: 0.38}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &5468893756238199554
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1600990610874582730}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4da03b61d52e705b2c4d317ef644a2d4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Combat.AmmoPickup
-  ammoType: 2
-  ammoAmount: 8
-  attractionRadius: 5.5
-  pickupRadius: 0.95
-  vacuumSpeed: 8
-  vacuumAcceleration: 24
-  hoverHeight: 0.5
-  bobAmplitude: 0.1
-  bobFrequency: 3
-  rotationSpeed: 90
-  lifetime: 600
-  fallGravity: 22
-  maxFallSpeed: 30
-  groundProbeDistance: 200
 --- !u!1 &1613368668128920374
 GameObject:
   m_ObjectHideFlags: 0
@@ -20284,145 +20090,48 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &9094771854508778856
-GameObject:
+--- !u!1001 &9094771854508778856
+PrefabInstance:
   m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5641579896114295274}
-  - component: {fileID: 3019632045887704873}
-  - component: {fileID: 3629972992519646422}
-  - component: {fileID: 5624463788742515662}
-  - component: {fileID: 8481957611159734033}
-  m_Layer: 9
-  m_Name: AmmoPickup_Bolts_1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5641579896114295274
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9094771854508778856}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.8, y: 0.85, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 487602488204093229}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &3019632045887704873
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 487602488204093229}
+    m_Modifications:
+    - target: {fileID: 7285303633338182850, guid: ec543856cda487747ad40dd80eb53ec0, type: 3}
+      propertyPath: m_Name
+      value: AmmoPickup_Bolts_1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5525138464020549672, guid: ec543856cda487747ad40dd80eb53ec0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 5525138464020549672, guid: ec543856cda487747ad40dd80eb53ec0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.85
+      objectReference: {fileID: 0}
+    - target: {fileID: 5525138464020549672, guid: ec543856cda487747ad40dd80eb53ec0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7721967563734469389, guid: ec543856cda487747ad40dd80eb53ec0, type: 3}
+      propertyPath: ammoAmount
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 7721967563734469389, guid: ec543856cda487747ad40dd80eb53ec0, type: 3}
+      propertyPath: lifetime
+      value: 600
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ec543856cda487747ad40dd80eb53ec0, type: 3}
+--- !u!4 &5641579896114295274 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5525138464020549672, guid: ec543856cda487747ad40dd80eb53ec0, type: 3}
+  m_PrefabInstance: {fileID: 9094771854508778856}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9094771854508778856}
-  m_Mesh: {fileID: 4300000, guid: 6e59bae47928d9c42815c1069e65c5ee, type: 2}
---- !u!23 &3629972992519646422
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9094771854508778856}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 8bf53896f78632744ac834853ecd8518, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &5624463788742515662
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9094771854508778856}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.2, y: 0.18, z: 0.45}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &8481957611159734033
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9094771854508778856}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4da03b61d52e705b2c4d317ef644a2d4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: RetroFPS.Gameplay::RetroFPS.Combat.AmmoPickup
-  ammoType: 1
-  ammoAmount: 10
-  attractionRadius: 5.5
-  pickupRadius: 0.95
-  vacuumSpeed: 8
-  vacuumAcceleration: 24
-  hoverHeight: 0.5
-  bobAmplitude: 0.1
-  bobFrequency: 3
-  rotationSpeed: 90
-  lifetime: 600
-  fallGravity: 22
-  maxFallSpeed: 30
-  groundProbeDistance: 200
 --- !u!1 &9201164416977254082
 GameObject:
   m_ObjectHideFlags: 0

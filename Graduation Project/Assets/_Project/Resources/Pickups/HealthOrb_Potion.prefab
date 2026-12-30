@@ -50,7 +50,7 @@ MonoBehaviour:
   allowOverheal: 0
   fullHealthOverhealRatio: 0.4
   overhealCap: 125
-  attractionRadius: 6
+  attractionRadius: 4.5
   dashAttractionMultiplier: 1.6
   pickupRadius: 0.9
   initialVacuumSpeed: 5

@@ -42,6 +42,7 @@ namespace RetroFPS.Combat
         [SerializeField, Tooltip("Maximum player detection distance.")] private float sightRange = 18f;
         [SerializeField, Tooltip("Full detection cone in degrees.")] private float fieldOfView = 110f;
         [SerializeField, Tooltip("Detection distance that ignores the field of view.")] private float proximityRange = 2.8f;
+        [SerializeField, Range(0.1f, 1f)] private float crouchDetectionMultiplier = EnemySightUtility.DefaultCrouchDetectionMultiplier;
         [SerializeField, Tooltip("Seconds of pursuit after losing sight.")] private float loseSightTime = 3.5f;
         [SerializeField, Tooltip("Radius within which seeing the player alerts allies.")] private float alertRadius = 10f;
         [SerializeField, Tooltip("Eye height used when no view is assigned.")] private float eyeHeight = 1.7f;
@@ -311,13 +312,13 @@ namespace RetroFPS.Combat
 
         private bool CanSeePlayer(Vector3 toPlayer, float distance)
         {
-            if (!HasLivingPlayer || distance > sightRange) return false;
-            Vector3 flat = toPlayer;
-            flat.y = 0f;
-            if (distance > proximityRange && Vector3.Angle(transform.forward, flat) > fieldOfView * 0.5f)
-                return false;
+            if (!HasLivingPlayer) return false;
+            float range = EnemySightUtility.GetEffectiveDetectionRange(sightRange, proximityRange,
+                _playerMovement != null && _playerMovement.IsStealthCrouched, _isHunting || _alerted, crouchDetectionMultiplier);
+            if (!EnemySightUtility.IsWithinVisionCone(transform.forward, toPlayer, distance, range,
+                proximityRange, fieldOfView, flattenAngles: true)) return false;
             Vector3 eye = view != null ? view.HeadPosition : transform.position + Vector3.up * eyeHeight;
-            Vector3 ray = _playerTransform.position + Vector3.up * playerTargetHeight - eye;
+            Vector3 ray = _playerTransform.position + Vector3.up * EnemySightUtility.GetTargetHeight(_playerMovement, playerTargetHeight) - eye;
             // Enemy prefabs share the Default layer, so the ray starts behind our own shield and hitboxes;
             // those must not count as blockers or the Penitent could never see (and slam) the player.
             int count = Physics.RaycastNonAlloc(eye, ray.normalized, _sightHits, ray.magnitude,
@@ -568,7 +569,12 @@ namespace RetroFPS.Combat
         public void ReceiveAlert(Transform target)
         {
             if (!_alive || target == null || !HasLivingPlayer) return;
-            _playerTransform = target;
+            if (target != _playerTransform)
+            {
+                _playerTransform = target;
+                _playerMovement = target.GetComponent<PlayerMovement>();
+                _playerColliders = target.GetComponentsInChildren<Collider>(true);
+            }
             _alerted = true;
             _lostSightRemaining = loseSightTime;
         }

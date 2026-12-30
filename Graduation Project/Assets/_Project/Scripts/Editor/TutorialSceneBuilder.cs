@@ -177,8 +177,8 @@ namespace RetroFPS.Editor
                 AddJumpPad(arena, "GalleryPad", new Vector3(side * 8, 0, -10), 0, new Vector3(0, 15, 7), mats);
             }
             AddHookAnchor(arena, "ArenaAnchor", new Vector3(0, 6.5f, 1), 11, mats);
-            CreatePermanentAmmo(arena, new Vector3(-3, 0.5f, -9), AmmoType.Bolts, 12, mats.Plat);
-            CreatePermanentAmmo(arena, new Vector3(3, 0.5f, -9), AmmoType.Shells, 8, mats.Plat);
+            CreatePermanentAmmo(arena, new Vector3(-3, 0.5f, -9), AmmoType.Bolts, 12);
+            CreatePermanentAmmo(arena, new Vector3(3, 0.5f, -9), AmmoType.Shells, 8);
             Arch(arena, 5, 8, -11, mats);
             foreach (int side in new[] { -1, 1 })
                 AddTorch(arena, new Vector3(side * 4.4f, 2.7f, -11.6f), 180, TorchStyle.BossCorridor, mats);
@@ -277,21 +277,12 @@ namespace RetroFPS.Editor
             trigger.Configure(director, room, titleKey, bodyKey, markStepOnEnter, stepOnEnter, clearOnExit);
         }
 
-        private static void CreatePermanentAmmo(Transform parent, Vector3 localPos, AmmoType type, int amount, Material mat)
+        private static void CreatePermanentAmmo(Transform parent, Vector3 localPos, AmmoType type, int amount)
         {
-            bool bolts = type == AmmoType.Bolts;
-            GameObject pickupGo = Cube(parent, "TutorialAmmo_" + type, localPos,
-                bolts ? new Vector3(0.22f, 0.20f, 0.48f) : new Vector3(0.30f, 0.24f, 0.40f),
-                mat, true, 1f);
-            pickupGo.layer = GameLayers.Pickup;
-            pickupGo.GetComponent<BoxCollider>().isTrigger = true;
-            AmmoPickup ammo = pickupGo.AddComponent<AmmoPickup>();
-            ammo.SetLifetime(0f);
-            SerializedObject so = new SerializedObject(ammo);
-            so.FindProperty("ammoType").enumValueIndex = (int)type;
-            so.FindProperty("ammoAmount").intValue = amount;
-            so.FindProperty("lifetime").floatValue = 0f;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            Vector3 size = type == AmmoType.Bolts
+                ? new Vector3(0.22f, 0.20f, 0.48f)
+                : new Vector3(0.30f, 0.24f, 0.40f);
+            MapAmmoPickupBuilder.Place(parent, "TutorialAmmo_" + type, localPos, type, amount, 0f, size);
         }
 
         private static void SetBakeRootAndAutoStart(RuntimeNavMeshBaker baker, Transform root, bool bakeOnStart)

@@ -725,14 +725,13 @@ namespace RetroFPS.Editor
             Texture2D wallT = Tex("Tex_L_Wall", 64, TexWall);
             Texture2D ceilT = Tex("Tex_L_Ceil", 64, (x, y) => TexFloor(x, y, 1.0f, false));
             Texture2D platT = Tex("Tex_L_Plat", 32, TexTomb);
-            Texture2D trimT = Tex("Tex_L_Trim", 32, TexIron);
             Texture2D bossT = Tex("Tex_L_BossFloor", 64, (x, y) => TexFloor(x, y, 1.3f, true));
 
             _floor = Mat("Mat_L_Floor", floorT, 0.10f, 0f);
             _wall = Mat("Mat_L_Wall", wallT, 0.10f, 0f);
             _ceil = Mat("Mat_L_Ceil", ceilT, 0.05f, 0f);
             _plat = Mat("Mat_L_Plat", platT, 0.12f, 0f);
-            _trim = Mat("Mat_L_Trim", trimT, 0.25f, 0.5f);
+            _trim = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/Mat_L_Wall 3.mat") ?? _plat;
             _bossFloor = Mat("Mat_L_BossFloor", bossT, 0.25f, 0f);
             _iron = Mat("Mat_L_TorchIron", null, 0.3f, 0.7f, new Color(0.08f, 0.08f, 0.09f));
             _flame = Mat("Mat_L_TorchFlame", null, 0f, 0f, new Color(1f, 0.55f, 0.12f), true);
@@ -831,16 +830,6 @@ namespace RetroFPS.Editor
             Color c = new Color(b, b, b * 0.95f);
             float moss = Mathf.PerlinNoise(x * 0.1f + 2f, y * 0.1f + 2f);
             if (moss > 0.62f) c = Color.Lerp(c, new Color(0.08f, 0.14f, 0.07f), (moss - 0.62f) * 1.5f);
-            return c;
-        }
-
-        private static Color TexIron(int x, int y)
-        {
-            float n = Mathf.PerlinNoise(x * 0.3f, y * 0.3f);
-            float rust = Mathf.PerlinNoise(x * 0.18f + 5f, y * 0.18f + 5f);
-            float b = (0.10f + n * 0.05f) * 1.7f;
-            Color c = new Color(b, b * 1.02f, b * 1.08f);
-            if (rust > 0.58f) c = Color.Lerp(c, new Color(0.26f, 0.08f, 0.04f), (rust - 0.58f) * 1.8f);
             return c;
         }
 

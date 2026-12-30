@@ -50,6 +50,7 @@ namespace RetroFPS
         [SerializeField] private float detectionRange = 18f;
         [SerializeField] private float fieldOfView = 110f; // Görüş açısı konisi (derece)
         [SerializeField] private float proximityRange = 2.8f; // Arkadan yaklaşmada duyma/hissetme mesafesi
+        [SerializeField, Range(0.1f, 1f)] private float crouchDetectionMultiplier = EnemySightUtility.DefaultCrouchDetectionMultiplier;
         [SerializeField] private float loseSightDistance = 24f; // Kovalamayı bırakma mesafesi
         [SerializeField] private float loseSightDuration = 3.5f; // Görüşü kaybettikten sonra arama süresi
 
@@ -136,6 +137,7 @@ namespace RetroFPS
         private EnemyAmmoDropper _ammoDropper;
         private CharacterController _controller;
         private Transform _playerTransform;
+        private PlayerMovement _playerMovement;
         private PlayerHealth _playerHealth;
         private Collider[] _playerColliders;
         private Transform _cachedPlayerColliderRoot;
@@ -462,6 +464,7 @@ namespace RetroFPS
             if (target != _cachedPlayerColliderRoot)
             {
                 _cachedPlayerColliderRoot = target;
+                _playerMovement = target != null ? target.GetComponent<PlayerMovement>() : null;
                 if (health == null) _playerHealth = target != null ? target.GetComponent<PlayerHealth>() : null;
                 _playerColliders = target != null ? target.GetComponentsInChildren<Collider>(true) : null;
             }
@@ -1300,40 +1303,19 @@ namespace RetroFPS
 
             // Göz seviyesi
             Vector3 eyePos = transform.position + transform.forward * 0.35f + Vector3.up * 1.70f;
-            Vector3 targetPos = _playerTransform.position + Vector3.up * 1.10f;
+            Vector3 targetPos = _playerTransform.position + Vector3.up * EnemySightUtility.GetTargetHeight(_playerMovement, 1.10f);
             Vector3 toPlayer = targetPos - eyePos;
             float dist = toPlayer.magnitude;
 
-            if (dist > detectionRange) return false;
+            bool isAlerted = _isHunting || _currentState == EnemyState.Chase || _currentState == EnemyState.Windup
+                || _currentState == EnemyState.Attack || _currentState == EnemyState.Stagger;
+            float range = EnemySightUtility.GetEffectiveDetectionRange(detectionRange, proximityRange,
+                _playerMovement != null && _playerMovement.IsStealthCrouched, isAlerted, crouchDetectionMultiplier);
+            if (!EnemySightUtility.IsWithinVisionCone(transform.forward, toPlayer, dist, range,
+                proximityRange, fieldOfView, flattenAngles: false)) return false;
 
-            // 1. Çok yakın mesafe algısı (arkadan yaklaşma)
-            if (dist <= proximityRange)
-            {
-                if (CombatRaycast.Nearest(eyePos, toPlayer.normalized, dist, GameLayers.EnemySightMask, _sightHits, out RaycastHit proxHit))
-                {
-                    if (IsPlayerCollider(proxHit.collider))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            // 2. Görüş konisi (FOV) kontrolü
-            Vector3 dirToPlayer = toPlayer.normalized;
-            float angle = Vector3.Angle(transform.forward, dirToPlayer);
-
-            if (angle > fieldOfView * 0.5f) return false;
-
-            // 3. Line of Sight (Doğrudan görüş hattı) Raycast'i
-            if (CombatRaycast.Nearest(eyePos, dirToPlayer, dist, GameLayers.EnemySightMask, _sightHits, out RaycastHit hit))
-            {
-                if (IsPlayerCollider(hit.collider))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return CombatRaycast.Nearest(eyePos, toPlayer.normalized, dist, GameLayers.EnemySightMask,
+                _sightHits, out RaycastHit hit) && IsPlayerCollider(hit.collider);
         }
 
         public void AlertNearbyAllies()
@@ -1606,7 +1588,7 @@ namespace RetroFPS
 
             if (CombatVFXManager.Instance != null)
             {
-                CombatVFXManager.Instance.SpawnHitImpact(transform.position + Vector3.up * 1f, Vector3.up, false, false);
+                if (autoRespawn) CombatVFXManager.Instance.SpawnEnemySpawnBurst(transform.position, false);
             }
 
         }

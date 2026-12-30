@@ -34,6 +34,9 @@ namespace RetroFPS.Meta
             if (!SaveFileIO.WriteAtomicWithBackup(_filePath, JsonUtility.ToJson(data, true)))
                 Debug.LogWarning("Meta profile could not be saved: " + _filePath);
         }
+
+        /// <summary>Removes the saved profile and its backup generation from disk.</summary>
+        public void Delete() => SaveFileIO.DeleteWithBackup(_filePath);
     }
 
     /// <summary>Shared lazy profile access and change notifications for gameplay and menus.</summary>
@@ -77,6 +80,25 @@ namespace RetroFPS.Meta
             if (_profile != null) return;
             if (_service == null) _service = new MetaProfileService();
             _profile = _service.Load();
+        }
+
+        /// <summary>Whether an existing profile save has been started.</summary>
+        public static bool HasProfileSave => Profile.HasProfileSave;
+
+        /// <summary>Marks the profile as an active save and persists if newly started.</summary>
+        public static void MarkSaveStarted()
+        {
+            if (Profile.MarkSaveStarted()) Save();
+        }
+
+        /// <summary>Wipes the entire profile (shards, upgrades, codex, tutorial) for a brand-new save.</summary>
+        public static void ResetProfileForNewSave()
+        {
+            LoadIfNeeded();
+            _profile = new MetaProfileData();
+            _profile.EnsureValid();
+            if (!_testOverride && _service != null) _service.Delete();
+            OnProfileChanged?.Invoke();
         }
 
         /// <summary>Saves the current profile outside tests and notifies subscribers.</summary>

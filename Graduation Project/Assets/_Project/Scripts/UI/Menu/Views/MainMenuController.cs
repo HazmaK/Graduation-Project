@@ -111,12 +111,14 @@ namespace RetroFPS.UI.Menu
             GameSettings.EnsureInitialized();
             MetaRuntime.LoadIfNeeded();
             saveSummary = RunSaveRuntime.PeekSummary();
+            bool hasExistingSave = MetaRuntime.HasProfileSave;
             bool tutorialPrompted = tutorialDialog == null || MetaRuntime.Profile.TutorialPrompted;
+            string resolvedGameplayScene = string.IsNullOrEmpty(gameplaySceneName)
+                ? TutorialEvents.FallbackTowerSceneName : gameplaySceneName;
             string resolvedTutorialScene = string.IsNullOrEmpty(tutorialSceneName)
                 ? TutorialEvents.DefaultTutorialSceneName : tutorialSceneName;
             machine = new MainMenuStateMachine(GameSettings.Current.ReduceMotion, theme.FirstLoadSeconds, theme.PressSeconds,
-                string.IsNullOrEmpty(gameplaySceneName) ? TutorialEvents.FallbackTowerSceneName : gameplaySceneName,
-                saveSummary.HasSave, saveSummary.SceneName, tutorialPrompted, resolvedTutorialScene);
+                resolvedGameplayScene, hasExistingSave, resolvedGameplayScene, tutorialPrompted, resolvedTutorialScene);
             groups = new[]
             {
                 rootGroup,
@@ -135,7 +137,7 @@ namespace RetroFPS.UI.Menu
             settingsPanel.Bind(this);
             if (continueItem != null)
             {
-                continueItem.gameObject.SetActive(saveSummary.HasSave);
+                continueItem.gameObject.SetActive(hasExistingSave);
                 UnityEngine.UI.Button continueButton = continueItem.GetComponent<UnityEngine.UI.Button>();
                 if (continueButton != null) continueButton.onClick.AddListener(ContinueRun);
             }
@@ -144,11 +146,11 @@ namespace RetroFPS.UI.Menu
                 UnityEngine.UI.Button tutorialButton = tutorialItem.GetComponent<UnityEngine.UI.Button>();
                 if (tutorialButton != null) tutorialButton.onClick.AddListener(StartTutorial);
             }
-            RefreshRootNavigation(saveSummary.HasSave);
+            RefreshRootNavigation(hasExistingSave);
             if (rootItems != null && rootItems.Length > 0 && rootItems[0] != null)
             {
                 startLocalized = rootItems[0].GetComponentInChildren<LocalizedText>(true);
-                RefreshStartButtonLabel(saveSummary.HasSave);
+                RefreshStartButtonLabel(hasExistingSave);
             }
             rootItems[0].GetComponent<UnityEngine.UI.Button>().onClick.AddListener(StartRun);
             rootItems[1].GetComponent<UnityEngine.UI.Button>().onClick.AddListener(OpenSettings);
@@ -382,24 +384,18 @@ namespace RetroFPS.UI.Menu
         private void ContinueRun()
         {
             if (InputLocked) return;
-            RunSaveData save = RunSaveRuntime.Load();
-            if (save == null)
-            {
-                machine.ClearActiveSave();
-                if (continueItem != null) continueItem.gameObject.SetActive(false);
-                RefreshRootNavigation(false);
-                RefreshStartButtonLabel(false);
-                if (rootItems != null && rootItems.Length > 0 && rootItems[0] != null)
-                    eventSystem.SetSelectedGameObject(rootItems[0].gameObject);
-                return;
-            }
-            RunSaveRuntime.SetPendingResume(save);
+            // Save-based progression: Continue launches a fresh run using the existing persistent profile.
+            RunSaveRuntime.Delete();
+            MetaRuntime.MarkSaveStarted();
             PressSelected(machine.Continue());
         }
         private void ConfirmNewGame()
         {
             if (InputLocked) return;
             RunSaveRuntime.Delete();
+            MetaRuntime.ResetProfileForNewSave();
+            if (tutorialDialog != null) machine.ResetTutorialPromptedForNewSave();
+            else MetaRuntime.MarkSaveStarted();
             if (continueItem != null) continueItem.gameObject.SetActive(false);
             RefreshRootNavigation(false);
             RefreshStartButtonLabel(false);
@@ -411,16 +407,20 @@ namespace RetroFPS.UI.Menu
             if (machine.HasActiveSave && newGameDialog == null)
             {
                 RunSaveRuntime.Delete();
+                MetaRuntime.ResetProfileForNewSave();
                 machine.ClearActiveSave();
                 if (continueItem != null) continueItem.gameObject.SetActive(false);
                 RefreshRootNavigation(false);
                 RefreshStartButtonLabel(false);
             }
+            if (!machine.HasActiveSave && tutorialDialog == null)
+                MetaRuntime.MarkSaveStarted();
             PressSelected(machine.Start());
         }
         private void StartTutorial()
         {
             if (InputLocked) return;
+            MetaRuntime.MarkSaveStarted();
             TutorialEvents.SetNextGameplayScene(TutorialEvents.FallbackTowerSceneName);
             PressSelected(machine.OpenTutorial());
         }
@@ -428,7 +428,9 @@ namespace RetroFPS.UI.Menu
         {
             if (InputLocked) return;
             MetaRuntime.LoadIfNeeded();
-            if (MetaRuntime.Profile.MarkTutorialPrompted()) MetaRuntime.Save();
+            MetaRuntime.Profile.MarkSaveStarted();
+            MetaRuntime.Profile.MarkTutorialPrompted();
+            MetaRuntime.Save();
             TutorialEvents.SetNextGameplayScene(TutorialEvents.FallbackTowerSceneName);
             PressSelected(machine.AcceptTutorial());
         }
@@ -436,7 +438,9 @@ namespace RetroFPS.UI.Menu
         {
             if (InputLocked) return;
             MetaRuntime.LoadIfNeeded();
-            if (MetaRuntime.Profile.MarkTutorialPrompted()) MetaRuntime.Save();
+            MetaRuntime.Profile.MarkSaveStarted();
+            MetaRuntime.Profile.MarkTutorialPrompted();
+            MetaRuntime.Save();
             PressSelected(machine.DeclineTutorial());
         }
         private void OpenAltar() { if (!InputLocked) PressSelected(machine.OpenAltar()); }

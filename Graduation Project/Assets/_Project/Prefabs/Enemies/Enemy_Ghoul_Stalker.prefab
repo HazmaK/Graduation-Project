@@ -219,6 +219,7 @@ MonoBehaviour:
   detectionRange: 18
   fieldOfView: 110
   proximityRange: 2.8
+  crouchDetectionMultiplier: 0.35
   loseSightDistance: 24
   loseSightDuration: 3.5
   patrolSpeed: 2.2

@@ -177,9 +177,10 @@ MonoBehaviour:
     value: "Kat {0} \u2022 {1} Kart \u2022 {2}"
     en: "Floor {0} \u2022 {1} Cards \u2022 {2}"
   - key: menu.new_game_prompt
-    value: "Mevcut ko\u015Fu kayd\u0131n silinecek ve yeni bir ko\u015Fu ba\u015Flat\u0131lacak.
-      Emin misin?"
-    en: Your active run save will be deleted and a new run will begin. Are you sure?
+    value: "T\xFCm kay\u0131tl\u0131 ilerlemen (Ruh Cevheri, Sunak, Kart Defteri)
+      silinecek ve s\u0131f\u0131rdan yeni bir kay\u0131t ba\u015Flayacak. Emin misin?"
+    en: All saved progress (Soul Shards, Altar, Card Codex) will be wiped and a fresh
+      save will begin. Are you sure?
   - key: meta.altar.title
     value: "KEFARET SUNA\u011EI"
     en: PENANCE ALTAR

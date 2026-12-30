@@ -60,6 +60,33 @@ namespace RetroFPS.Editor
                 return new Color(1f, 1f, 1f, alpha * alpha * 0.4f);
             }, true, Vector4.zero);
             Write("Ember", 2, 2, (x, y) => Color.white, false, Vector4.zero);
+            ConfigureExistingSprite("ArtBackdrop", true);
+        }
+
+        private static void ConfigureExistingSprite(string name, bool smooth)
+        {
+            string path = Folder + "/" + name + ".png";
+            if (!File.Exists(path)) return;
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) return;
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 100f;
+            importer.spriteBorder = Vector4.zero;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.filterMode = smooth ? FilterMode.Bilinear : FilterMode.Point;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            var platform = new TextureImporterPlatformSettings
+            {
+                name = "DefaultTexturePlatform", format = TextureImporterFormat.RGBA32,
+                maxTextureSize = 2048, textureCompression = TextureImporterCompression.Uncompressed
+            };
+            importer.SetPlatformTextureSettings(platform);
+            importer.SaveAndReimport();
         }
 
         /// <summary>Loads a generated texture as a UI sprite.</summary>

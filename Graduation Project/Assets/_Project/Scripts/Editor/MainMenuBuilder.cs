@@ -171,7 +171,7 @@ namespace RetroFPS.Editor
                 new StringTable.Translation("menu.continue", "DEVAM ET", "CONTINUE"),
                 new StringTable.Translation("menu.start_new_save", "YEN\u0130 KAYIT", "NEW SAVE"),
                 new StringTable.Translation("menu.continue_summary_format", "Kat {0} \u2022 {1} Kart \u2022 {2}", "Floor {0} \u2022 {1} Cards \u2022 {2}"),
-                new StringTable.Translation("menu.new_game_prompt", "Mevcut ko\u015fu kayd\u0131n silinecek ve yeni bir ko\u015fu ba\u015flayacak. Emin misin?", "Your active run save will be deleted and a new run will begin. Are you sure?"),
+                new StringTable.Translation("menu.new_game_prompt", "T\u00fcm kay\u0131tl\u0131 ilerlemen (Ruh Cevheri, Sunak, Kart Defteri) silinecek ve s\u0131f\u0131rdan yeni bir kay\u0131t ba\u015flayacak. Emin misin?", "All saved progress (Soul Shards, Altar, Card Codex) will be wiped and a fresh save will begin. Are you sure?"),
                 new StringTable.Translation("meta.altar.title", "KEFARET SUNA\u011eI", "PENANCE ALTAR"),
                 new StringTable.Translation("meta.shards.balance", "RUH CEVHER\u0130: {0}", "SOUL SHARDS: {0}"),
                 new StringTable.Translation("meta.level_format", "{0}  Lv {1}/{2}", "{0}  Lv {1}/{2}"),
@@ -290,7 +290,8 @@ namespace RetroFPS.Editor
                 ("meta.upgrade.wind_step.lv2", "Parry +1 \u0130rade iade eder", "Parry restores +1 Will"),
                 ("meta.upgrade.wind_step.lv3", "+1 Maks. \u0130rade (4 pip)", "+1 Max Will (4 pips)"),
                 ("meta.card.death_sentence.desc", "Yans\u0131tma \u00f6ld\u00fcrmesi t\u00fcm \u0130rade ve k\u0131l\u0131\u00e7 at\u0131lmas\u0131n\u0131 s\u0131f\u0131rlar; maks can -%15", "Reflect kill restores all Will & blade lunge; max health -15%"),
-                ("menu.start_new_save", "YEN\u0130 KAYIT", "NEW SAVE")
+                ("menu.start_new_save", "YEN\u0130 KAYIT", "NEW SAVE"),
+                ("menu.new_game_prompt", "T\u00fcm kay\u0131tl\u0131 ilerlemen (Ruh Cevheri, Sunak, Kart Defteri) silinecek ve s\u0131f\u0131rdan yeni bir kay\u0131t ba\u015flayacak. Emin misin?", "All saved progress (Soul Shards, Altar, Card Codex) will be wiped and a fresh save will begin. Are you sure?")
             };
             var serialized = new SerializedObject(strings);
             SerializedProperty entries = serialized.FindProperty("entries");
@@ -886,23 +887,53 @@ namespace RetroFPS.Editor
             Canvas canvas = Canvas(art.gameObject, RenderMode.ScreenSpaceCamera, 0, false);
             canvas.worldCamera = camera; canvas.planeDistance = 10;
             var sky = Image(art, "ArtSky", MainMenuPlaceholderArt.Sprite("ArtSky"), Color.white, 0, 0, 0, 0); Stretch(sky.rectTransform);
-            var far = Image(art, "ArtTowerFar", MainMenuPlaceholderArt.Sprite("ArtTowerFar"), Color.white, 0, 0, 1920, 1080); Centre(far.rectTransform);
-            RectTransform fogRect = Rect("ArtFog", art);
-            fogRect.anchorMin = new Vector2(0, 0); fogRect.anchorMax = new Vector2(1, 0.45f); fogRect.offsetMin = fogRect.offsetMax = Vector2.zero;
-            var fog = fogRect.gameObject.AddComponent<UnityEngine.UI.RawImage>(); fog.texture = MainMenuPlaceholderArt.Texture("ArtFog"); fog.raycastTarget = false;
-            var near = Image(art, "ArtTowerNear", MainMenuPlaceholderArt.Sprite("ArtTowerNear"), Color.white, 0, 0, 1920, 1080); Centre(near.rectTransform);
+            Sprite backdropSprite = MainMenuPlaceholderArt.Sprite("ArtBackdrop");
+            RectTransform fxHost = art;
+            UnityEngine.UI.RawImage fog;
+            if (backdropSprite != null)
+            {
+                var backdrop = Image(art, "ArtBackdrop", backdropSprite, Color.white, 0, 0, 1920, 0);
+                RectTransform backdropRect = backdrop.rectTransform;
+                backdropRect.anchorMin = new Vector2(1f, 0f);
+                backdropRect.anchorMax = new Vector2(1f, 1f);
+                backdropRect.pivot = new Vector2(1f, 0.5f);
+                backdropRect.anchoredPosition = Vector2.zero;
+                backdropRect.sizeDelta = new Vector2(1920f, 0f);
+                fxHost = backdropRect;
+
+                RectTransform fogRect = Rect("ArtFog", art);
+                fogRect.anchorMin = new Vector2(0, 0); fogRect.anchorMax = new Vector2(1, 0.45f); fogRect.offsetMin = fogRect.offsetMax = Vector2.zero;
+                fog = fogRect.gameObject.AddComponent<UnityEngine.UI.RawImage>(); fog.texture = MainMenuPlaceholderArt.Texture("ArtFog"); fog.raycastTarget = false;
+            }
+            else
+            {
+                var far = Image(art, "ArtTowerFar", MainMenuPlaceholderArt.Sprite("ArtTowerFar"), Color.white, 0, 0, 1920, 1080); Centre(far.rectTransform);
+                RectTransform fogRect = Rect("ArtFog", art);
+                fogRect.anchorMin = new Vector2(0, 0); fogRect.anchorMax = new Vector2(1, 0.45f); fogRect.offsetMin = fogRect.offsetMax = Vector2.zero;
+                fog = fogRect.gameObject.AddComponent<UnityEngine.UI.RawImage>(); fog.texture = MainMenuPlaceholderArt.Texture("ArtFog"); fog.raycastTarget = false;
+                var near = Image(art, "ArtTowerNear", MainMenuPlaceholderArt.Sprite("ArtTowerNear"), Color.white, 0, 0, 1920, 1080); Centre(near.rectTransform);
+            }
             Material emberMat = ParticleMaterial("MenuEmbers", "Ember", true);
             Material smokeMat = ParticleMaterial("MenuSmoke", "ArtTorchGlow", false);
             Material glowMat = ParticleMaterial("MenuGlow", "ArtTorchGlow", true);
-            var glows = new UnityEngine.UI.Image[2];
+            Vector2[] torchPositions = backdropSprite != null
+                ? new[] { new Vector2(205.5f, -271.5f), new Vector2(501.9f, -253.8f) }
+                : new[] { new Vector2(450f, -228f), new Vector2(546f, -228f) };
+            float glowSize = backdropSprite != null ? 190f : 150f;
+            var glows = new UnityEngine.UI.Image[torchPositions.Length];
             for (int i = 0; i < glows.Length; i++)
             {
-                glows[i] = Image(art, "ArtTorchGlow" + i, MainMenuPlaceholderArt.Sprite("ArtTorchGlow"), theme.TorchColor, 0, 0, 150, 150);
-                Centre(glows[i].rectTransform); glows[i].rectTransform.anchoredPosition = new Vector2(450 + i * 96, -228);
+                glows[i] = Image(fxHost, "ArtTorchGlow" + i, MainMenuPlaceholderArt.Sprite("ArtTorchGlow"), theme.TorchColor, 0, 0, glowSize, glowSize);
+                Centre(glows[i].rectTransform); glows[i].rectTransform.anchoredPosition = torchPositions[i];
                 glows[i].material = glowMat;
             }
-            ParticleSystem embers = Particles(art, "Embers", emberMat, true);
-            ParticleSystem smoke = Particles(art, "Smoke", smokeMat, false);
+            ParticleSystem embers = Particles(fxHost, "Embers", emberMat, true);
+            ParticleSystem smoke = Particles(fxHost, "Smoke", smokeMat, false);
+            if (backdropSprite != null)
+            {
+                ((RectTransform)embers.transform).anchoredPosition = new Vector2(380f, -280f);
+                ((RectTransform)smoke.transform).anchoredPosition = new Vector2(360f, -340f);
+            }
             RectTransform scrimLayer = Rect("ScrimLayer", art); Stretch(scrimLayer);
             Canvas scrimCanvas = scrimLayer.gameObject.AddComponent<Canvas>(); scrimCanvas.overrideSorting = true; scrimCanvas.sortingOrder = 3;
             var scrim = Image(scrimLayer, "LeftScrim", MainMenuPlaceholderArt.Sprite("LeftScrim"), Color.white, 0, 0, 0, 0); Stretch(scrim.rectTransform);
@@ -1125,26 +1156,61 @@ namespace RetroFPS.Editor
 
         private static ConfirmDialogView EnsureNewGameDialog(Transform dialogs)
         {
+            if (dialogs != null)
+            {
+                dialogs.SetAsLastSibling();
+                if (dialogs.TryGetComponent(out UnityEngine.Canvas dialogCanvas))
+                {
+                    dialogCanvas.overrideSorting = true;
+                    dialogCanvas.sortingOrder = 50;
+                }
+            }
             Transform existing = dialogs.Find("NewGameConfirm");
-            if (existing != null) return existing.GetComponent<ConfirmDialogView>();
-            GameObject dialog = Instantiate("ConfirmDialog", dialogs);
+            GameObject dialog = existing != null ? existing.gameObject : Instantiate("ConfirmDialog", dialogs);
             dialog.name = "NewGameConfirm";
             var rect = (RectTransform)dialog.transform;
             Centre(rect);
-            Size(rect, 860, 360);
+            Size(rect, 920f, 380f);
+            Transform frameT = dialog.transform.Find("Frame");
+            if (frameT != null && frameT.TryGetComponent(out UnityEngine.UI.Image frame) && frame.sprite != null)
+            {
+                frame.type = UnityEngine.UI.Image.Type.Sliced;
+                frame.pixelsPerUnitMultiplier = SafePanelPpm(frame.sprite, new Vector2(920f, 380f), 2f);
+            }
             TMP_Text prompt = dialog.transform.Find("Prompt").GetComponent<TMP_Text>();
             Localize(prompt, "menu.new_game_prompt");
-            Size(prompt.rectTransform, 748, 140);
-            prompt.rectTransform.anchoredPosition = new Vector2(56, 86);
+            RectTransform promptRect = prompt.rectTransform;
+            promptRect.anchorMin = promptRect.anchorMax = new Vector2(0.5f, 1f);
+            promptRect.pivot = new Vector2(0.5f, 1f);
+            promptRect.anchoredPosition = new Vector2(0f, -64f);
+            Size(promptRect, 800f, 150f);
             prompt.alignment = TextAlignmentOptions.Center;
             prompt.textWrappingMode = TextWrappingModes.Normal;
-            prompt.enableAutoSizing = false;
+            prompt.enableAutoSizing = true;
+            prompt.fontSizeMin = 20f;
+            prompt.fontSizeMax = Mathf.Max(24f, theme.DialogPromptSize);
             prompt.fontSize = Mathf.Max(24f, theme.DialogPromptSize);
-            prompt.fontSizeMin = 24f;
+
             Transform affirmative = dialog.transform.Find("Affirmative");
-            if (affirmative != null) ((RectTransform)affirmative).anchoredPosition = new Vector2(84, -108);
+            if (affirmative != null)
+            {
+                RectTransform affRect = (RectTransform)affirmative;
+                affRect.anchorMin = affRect.anchorMax = new Vector2(0.5f, 0f);
+                affRect.pivot = new Vector2(0.5f, 0f);
+                affRect.anchoredPosition = new Vector2(-170f, 42f);
+                Size(affRect, 280f, 56f);
+                SharedSettingsPanelBuilder.RefreshButtonVisuals(affirmative.gameObject, Skin, 28f);
+            }
             Transform negative = dialog.transform.Find("Negative");
-            if (negative != null) ((RectTransform)negative).anchoredPosition = new Vector2(456, -108);
+            if (negative != null)
+            {
+                RectTransform negRect = (RectTransform)negative;
+                negRect.anchorMin = negRect.anchorMax = new Vector2(0.5f, 0f);
+                negRect.pivot = new Vector2(0.5f, 0f);
+                negRect.anchoredPosition = new Vector2(170f, 42f);
+                Size(negRect, 280f, 56f);
+                SharedSettingsPanelBuilder.RefreshButtonVisuals(negative.gameObject, Skin, 28f);
+            }
             return dialog.GetComponent<ConfirmDialogView>();
         }
 

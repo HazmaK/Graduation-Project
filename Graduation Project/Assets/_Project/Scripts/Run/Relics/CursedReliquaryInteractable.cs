@@ -30,9 +30,9 @@ namespace RetroFPS.Run.Relics
 
             _trial = run;
             enabled = false;
-            Spawn(0, ghoulPrefab, left.Position, player);
-            Spawn(1, ghoulPrefab, right.Position, player);
-            Spawn(2, flyingEyePrefab, air.Position, player);
+            Spawn(0, ghoulPrefab, left.Position, player, false);
+            Spawn(1, ghoulPrefab, right.Position, player, false);
+            Spawn(2, flyingEyePrefab, air.Position, player, true);
         }
 
         // Use the room's authored positions, not offsets that can land inside adjacent rooms.
@@ -58,7 +58,7 @@ namespace RetroFPS.Run.Relics
             return best;
         }
 
-        private void Spawn(int index, GameObject prefab, Vector3 point, Transform player)
+        private void Spawn(int index, GameObject prefab, Vector3 point, Transform player, bool isAir)
         {
             GameObject enemy = Instantiate(prefab, point, transform.rotation, transform.parent);
             enemy.SetActive(true);
@@ -69,7 +69,9 @@ namespace RetroFPS.Run.Relics
             if (enemy.TryGetComponent(out IEliteScalable elite)) elite.ApplyEliteScaling(1.3f, 1.15f, 1.5f);
             if (enemy.TryGetComponent(out IAlertableEnemy alert)) alert.ReceiveAlert(player);
             CombatVFXManager vfx = CombatVFXManager.Instance;
-            if (vfx != null) vfx.SpawnOccultEnergyBurst(point, false);
+            if (vfx != null) vfx.SpawnEnemySpawnBurst(point, isAir);
+            CombatAudio audio = CombatAudio.Instance;
+            if (audio != null) audio.PlayEnemySpawnBurst(point, isAir);
         }
 
         private void GuardianDefeated(IEncounterEnemy enemy)
